@@ -1,0 +1,117 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { Game, damage } from "../src/game";
+import { nodes, position, nearest, total, rules } from "../src/data";
+const advance = (g: Game, n: number) => {
+  for (let i = 0; i < n; i++) g.step(rules.step);
+};
+test("交易、护甲和路线", () => {
+  const g = new Game();
+  assert.equal(g.build(0, "arrow"), true);
+  assert.equal(g.gold, 400);
+  assert.equal(g.build(0, "mage"), false);
+  g.upgrade(0);
+  assert.equal(g.slots[0]?.level, 2);
+  g.sell(0);
+  assert.equal(g.gold, 420);
+  assert.equal(damage(20, 0.5), 10);
+  assert.equal(damage(20, 0.5, true), 20);
+  assert.deepEqual(position(total + 1), { x: 11, z: -3 });
+});
+test("输入与暂停、休整、士兵复活", () => {
+  const g = new Game();
+  g.build(0, "barracks");
+  assert.equal(g.armies.length, 2);
+  g.armies[0].hp = 0;
+  g.armies[0].timer = 1;
+  g.start();
+  g.pause();
+  advance(g, 100);
+  assert.equal(g.time, 0);
+  g.pause();
+  advance(g, 60);
+  assert.ok(g.armies[0].hp > 0);
+  assert.ok(g.enemies.length > 0);
+  g.move(nodes[0]);
+  assert.equal(g.hero.goal, nearest(nodes[0]));
+  for (let i = 0; i < 4; i++) assert.ok(g.skill(i, nodes[0]));
+  assert.ok(!g.skill(0));
+  g.toggleSpeed();
+  assert.equal(g.speed, 2);
+});
+test("飞行过滤与目标策略", () => {
+  const g = new Game(),
+    p = nodes[0];
+  g.enemies = ["bat", "goblin"].map((id, i) => ({
+    id: i,
+    type: id as "bat" | "goblin",
+    p,
+    d: 4 - i,
+    hp: 20 + i,
+    max: 55,
+    stun: 0,
+    flash: 0,
+  }));
+  for (const type of ["arrow", "mage", "cannon", "barracks"] as const) {
+    const t = { type, level: 1, spent: 0, cd: 0, priority: 0 };
+    assert.equal(
+      g.targets(t, p)[0].type,
+      ["arrow", "mage"].includes(type) ? "bat" : "goblin",
+    );
+  }
+});
+test("固定波次回归，可从准备阶段守完十波", () => {
+  const g = new Game();
+  for (const [i, id] of [
+    [1, "arrow"],
+    [5, "mage"],
+    [0, "cannon"],
+  ] as const)
+    g.build(i, id);
+  for (let w = 1; w <= 10; w++) {
+    for (const [i, id] of [
+      [3, "mage"],
+      [6, "arrow"],
+      [4, "barracks"],
+      [2, "arrow"],
+      [7, "mage"],
+    ] as const)
+      if (!g.slots[i]) g.build(i, id);
+    for (const i of [1, 5, 0, 3, 6, 7, 2, 4]) g.upgrade(i);
+    g.start();
+    for (let j = 0; j < 5000 && g.phase === "fight"; j++) g.step(rules.step);
+    assert.notEqual(g.phase, "lose");
+  }
+  assert.equal(g.phase, "win");
+  assert.ok(g.stars > 0);
+  assert.ok(g.kills > 0);
+});
+test("空防漏怪并进入失败结算", () => {
+  const g = new Game();
+  g.start();
+  for (let i = 0; i < 24000 && !g.ended; i++) g.step(rules.step);
+  assert.equal(g.phase, "lose");
+  assert.equal(g.hp, 0);
+});
+
+test("英雄沿弯道转身，反向折返并在停稳后保持朝向", () => {
+  const g = new Game();
+  g.hero.d = 0;
+  g.move(position(9));
+  const headings = new Set<number>();
+  for (let i = 0; i < 200; i++) {
+    const previous = position(g.hero.d);
+    g.step(rules.step);
+    const current = position(g.hero.d);
+    if (previous.x === current.x && previous.z === current.z) continue;
+    assert.equal(g.hero.facing, Math.atan2(current.x - previous.x, current.z - previous.z));
+    headings.add(Math.round(g.hero.facing * 10));
+  }
+  assert.ok(headings.size > 3);
+  const arrived = g.hero.facing;
+  advance(g, 20);
+  assert.equal(g.hero.facing, arrived);
+  g.move(position(0));
+  g.step(rules.step);
+  assert.ok(Math.cos(arrived - g.hero.facing) < -.9);
+});

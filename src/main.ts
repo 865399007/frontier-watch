@@ -1,0 +1,335 @@
+import "./style.css";
+import { TowerMenu } from "./tower-menu";
+import { Game } from "./game";
+import { enemyTypes, Point, rules, waves } from "./data";
+import { View } from "./view";
+import { svg } from "./icons";
+import { BrowserAdapter, PlatformAdapter } from "./platform";
+const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
+  document.getElementById(id) as T;
+document
+  .querySelectorAll<HTMLElement>("[data-icon]")
+  .forEach((e) => (e.innerHTML = svg(e.dataset.icon!)));
+const platform =
+  (window as Window & { frontierPlatform?: PlatformAdapter })
+    .frontierPlatform ?? new BrowserAdapter();
+let game = new Game(),
+  aim = -1,
+  modal = "",
+  saved = false;
+const view = new View($("map")),
+  dialog = $<HTMLDialogElement>("dialog");
+const menu = new TowerMenu($("wheel"), $("catalog"), view.icons);
+const skills = ["盾击", "圣光治疗", "王国援军", "皇家轰炸"],
+  skillIcons = ["shield", "heal", "army", "bomb"],
+  desc = [
+    "震晕身边地面敌人",
+    "治疗自己与附近士兵",
+    "点选道路，召唤三名临时士兵",
+    "点选区域，造成范围伤害",
+  ];
+function bind() {
+  game.onChange = refresh;
+  game.onSound = (id) => platform.play(id);
+}
+function clear() {
+  menu.close();
+  aim = -1;
+}
+function status() {
+  return {
+    ready: "战前布防",
+    rest: "波间休整",
+    fight: "交战中",
+    win: "守望成功",
+    lose: "防线失守",
+  }[game.phase];
+}
+function updateSmall() {
+  $("hp").innerHTML = game.hp + "<em> / 20</em>";
+  $("gold").textContent = String(game.gold);
+  $("hero-hp").textContent =
+    game.hero.hp > 0
+      ? Math.ceil(game.hero.hp) + " / " + rules.heroHP
+      : Math.ceil(game.hero.dead) + " 秒后复活";
+  $("hero-bar").style.width =
+    Math.max(0, (game.hero.hp / rules.heroHP) * 100) + "%";
+  $("speed").textContent = game.speed + "×";
+  $("stage").textContent = game.paused ? "已暂停" : status();
+  const b = $<HTMLButtonElement>("start");
+  b.disabled = game.phase === "fight" || game.ended || game.paused;
+  b.innerHTML =
+    svg(game.phase === "fight" ? "flag" : "play") +
+    (game.phase === "ready"
+      ? "开始第一波"
+      : game.phase === "rest"
+        ? "提前迎敌 · " + Math.max(0, Math.ceil(game.rest)) + " 秒"
+        : game.ended
+          ? "战斗结束"
+          : "第 " + game.wave + " 波进行中");
+  document.querySelectorAll<HTMLButtonElement>("[data-skill]").forEach((b) => {
+    const i = Number(b.dataset.skill);
+    b.disabled =
+      game.cd[i] > 0 ||
+      game.paused ||
+      game.ended ||
+      (i < 2 && game.hero.hp <= 0);
+    b.classList.toggle("pick", aim === i);
+    b.querySelector("span:last-of-type")!.textContent =
+      game.cd[i] > 0 ? Math.ceil(game.cd[i]) + " 秒" : skills[i];
+  });
+}
+function refresh() {
+  view.selected = menu.index;
+  view.previewRange = menu.previewRange;
+  view.aim = aim >= 2;
+  $("sound").innerHTML = svg(platform.sound ? "sound" : "mute");
+  $("pause").innerHTML = svg(game.paused ? "play" : "pause");
+  updateSmall();
+  const preview = Math.min(
+    9,
+    Math.max(
+      0,
+      game.phase === "fight" || game.ended ? game.wave - 1 : game.wave,
+    ),
+  );
+  $("wave-num").innerHTML =
+    String(preview + 1).padStart(2, "0") + " <em>/ 10</em>";
+  $("progress").innerHTML = waves
+    .map(
+      (_, i) =>
+        '<i class="' +
+        (i < preview ? "done" : i === preview ? "active" : "") +
+        '"></i>',
+    )
+    .join("");
+  const count = new Map<string, number>();
+  waves[preview].forEach(([id, n]) => count.set(id, (count.get(id) || 0) + n));
+  const first =
+    waves[preview].find((v) => v[0] === "king")?.[0] || waves[preview][0][0];
+  $("enemy-info").innerHTML =
+    '<img alt="" src="' +
+    view.icons[first] +
+    '"><span><small>' +
+    (game.phase === "fight" ? "来袭敌军" : "敌军预告") +
+    "</small><br>" +
+    Array.from(
+      count,
+      ([id, n]) => enemyTypes[id as keyof typeof enemyTypes].name + " ×" + n,
+    ).join(" · ") +
+    "</span>";
+  const tip = menu.render(game);
+  $("map-tip").textContent =
+    tip ||
+    (aim >= 0
+      ? "选择" + skills[aim] + "的目标位置"
+      : game.phase === "ready"
+        ? "点击 ＋ 据点布置防御塔"
+        : "");
+  $("map-tip").hidden = !$("map-tip").textContent;
+  if (game.ended && !saved) {
+    saved = true;
+    platform.save(game.stars);
+    show("result");
+  }
+}
+view.select = (i) => {
+  if (game.ended || game.paused) return;
+  aim = -1;
+  menu.select(i);
+  view.selectAnchor(i);
+  refresh();
+};
+view.anchor = (x, y) => {
+  const style = $("wheel").style;
+  style.setProperty("--x", x + "%");
+  style.setProperty("--y", y + "%");
+};
+view.dismiss = () => {
+  clear();
+  refresh();
+};
+view.ground = (p: Point) => {
+  if (menu.index >= 0) {
+    clear();
+  } else if (aim >= 2) {
+    game.skill(aim, p);
+    clear();
+  } else game.move(p);
+  refresh();
+};
+$("dismiss").onclick = () => {
+  clear();
+  refresh();
+};
+$("catalog").onclick = (e) => {
+  const b = (e.target as Element).closest<HTMLButtonElement>("button");
+  if (b && !b.disabled) {
+    menu.act(game, b.dataset.act as Parameters<TowerMenu["act"]>[1]);
+    refresh();
+  }
+};
+$("intel").onclick = () => {
+  const el = $("enemy-info");
+  el.hidden = !el.hidden;
+  $("intel").setAttribute("aria-expanded", String(!el.hidden));
+};
+function skill(i: number) {
+  if (game.paused || game.ended || game.cd[i] > 0) return;
+  menu.close();
+  if (i < 2) {
+    aim = -1;
+    game.skill(i);
+  } else aim = aim === i ? -1 : i;
+  refresh();
+}
+skills.forEach((s, i) => {
+  const b = document.createElement("button");
+  b.dataset.skill = String(i);
+  b.className = "skill";
+  b.title = s + " · " + desc[i] + "（" + rules.skillCD[i] + " 秒冷却）";
+  b.innerHTML =
+    '<span class="skill-icon">' +
+    svg(skillIcons[i]) +
+    "</span><span>" +
+    s +
+    "</span><kbd>" +
+    ["Q", "W", "1", "2"][i] +
+    "</kbd>";
+  b.onclick = () => skill(i);
+  $(i < 2 ? "hero-skills" : "tactics").append(b);
+});
+function show(id: string) {
+  clear();
+  refresh();
+  modal = id;
+  if (!game.ended && !game.paused) game.pause();
+  const m = $("modal");
+  let title = "",
+    body = "";
+  if (id === "guide") {
+    title = "守望手册";
+    body =
+      "<p>守住林间哨站的 10 波进攻。点击空塔位，在圆盘上选择塔型，再点同一按钮确认建造。点击已建塔，上方升级，下方出售，均需再次点击确认。点空白处或按 Esc 收起圆盘。</p><p>箭塔与法师塔可对空。法师对付重甲，炮塔清理集群，兵营士兵拦截地面敌人。</p><p>点击道路移动圣骑士。Q 盾击、W 治疗，按 1 或 2 再点击战场释放援军或轰炸。空格迎敌，Esc 暂停。</p>";
+  } else if (id === "result") {
+    title = game.stars ? "哨站守住了" : "防线失守";
+    body =
+      '<div class="stars">' +
+      "★".repeat(game.stars) +
+      "☆".repeat(3 - game.stars) +
+      "</div><p>王国生命 " +
+      game.hp +
+      " / 20　击败 " +
+      game.kills +
+      " 名敌人<br>战斗波次 " +
+      game.wave +
+      " / 10　历史最佳 " +
+      platform.best +
+      " 星</p>";
+  } else if (id === "restart") {
+    title = "重新驻防？";
+    body = "<p>本局将结束，重新从 500 金币和第一波开始。</p>";
+  } else {
+    title = "战斗已暂停";
+    body =
+      "<p>林间哨站 · 第 " +
+      game.wave +
+      " / 10 波<br>王国生命 " +
+      game.hp +
+      "　王国金币 " +
+      game.gold +
+      "</p>";
+  }
+  m.innerHTML =
+    "<h2>" +
+    title +
+    "</h2>" +
+    body +
+    (id === "result"
+      ? '<button class="primary" data-action="reset">再次驻防</button>'
+      : id === "restart"
+        ? '<button class="primary" data-action="reset">重新开始</button><button class="secondary" data-action="resume">返回战场</button>'
+        : '<button class="primary" data-action="resume">返回战场</button>' +
+          (id === "pause"
+            ? '<button class="secondary" data-action="restart">重新驻防</button>'
+            : ""));
+  if (!dialog.open) dialog.showModal();
+}
+function resume() {
+  if (game.ended) return;
+  modal = "";
+  dialog.close();
+  if (game.paused) game.pause();
+}
+function reset() {
+  dialog.close();
+  modal = "";
+  game = new Game();
+  saved = false;
+  clear();
+  bind();
+  refresh();
+}
+$("modal").onclick = (e) => {
+  const a = (e.target as HTMLElement).dataset.action;
+  if (a === "reset") reset();
+  if (a === "resume") resume();
+  if (a === "restart") show("restart");
+};
+dialog.oncancel = (e) => {
+  e.preventDefault();
+  resume();
+};
+$("help").onclick = () => show("guide");
+$("pause").onclick = () => show("pause");
+$("speed").onclick = () => game.toggleSpeed();
+$("start").onclick = () => game.start();
+$("sound").onclick = () => {
+  platform.toggle();
+  refresh();
+};
+document.onkeydown = (e) => {
+  if (e.repeat || modal) return;
+  const k = e.key.toLowerCase();
+  if (k === "escape") {
+    if (aim >= 0 || menu.index >= 0) {
+      clear();
+      refresh();
+    } else show("pause");
+  }
+  if (k === " ") {
+    e.preventDefault();
+    game.start();
+  }
+  const i = ["q", "w", "1", "2"].indexOf(k);
+  if (i >= 0) skill(i);
+};
+$("hero-img").setAttribute("src", view.icons.hero);
+bind();
+refresh();
+let last = performance.now(),
+  acc = 0,
+  uiTime = 0;
+document.addEventListener("visibilitychange", () => {
+  last = performance.now();
+  acc = 0;
+  if (document.hidden && game.phase === "fight" && !game.paused) show("pause");
+});
+function frame(now: number) {
+  const delta = Math.min(0.2, (now - last) / 1000);
+  last = now;
+  if (!document.hidden && !game.paused && !game.ended) {
+    acc += delta * game.speed;
+    while (acc >= rules.step) {
+      game.step(rules.step);
+      acc -= rules.step;
+    }
+  }
+  if (now - uiTime > 150) {
+    updateSmall();
+    uiTime = now;
+  }
+  view.draw(game);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);

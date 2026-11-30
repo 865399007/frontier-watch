@@ -1,0 +1,436 @@
+import { Pool } from "./pool";
+import {
+  dist,
+  enemyTypes as types,
+  nearest,
+  nodes,
+  Point,
+  position,
+  rules as R,
+  total,
+  TowerId,
+  towers,
+  waves,
+  EnemyId,
+  validate,
+} from "./data";
+function heading(from: Point, to: Point, previous: number) {
+  const dx = to.x - from.x, dz = to.z - from.z;
+  return dx * dx + dz * dz > 1e-10 ? Math.atan2(dx, dz) : previous;
+}
+export type Enemy = {
+  facing: number;
+  id: number;
+  type: EnemyId;
+  d: number;
+  hp: number;
+  max: number;
+  stun: number;
+  flash: number;
+  p: Point;
+};
+type Soldier = {
+  facing: number;
+  stance: Point;
+  hp: number;
+  timer: number;
+  cd: number;
+  p: Point;
+  home: number;
+  level: number;
+  expires: number;
+};
+export type Tower = {
+  type: TowerId;
+  level: number;
+  spent: number;
+  cd: number;
+  priority: number;
+};
+export type Shot = {
+  a: Point;
+  b: Point;
+  target: number;
+  type: TowerId;
+  damage: number;
+  t: number;
+  duration: number;
+};
+export type Effect = { p: Point; type: string; age: number };
+export const range = (t: Tower) => towers[t.type].range + (t.level - 1) * 0.35;
+export const power = (t: Tower) =>
+  Math.round(towers[t.type].damage * (1 + 0.78 * (t.level - 1)));
+export function damage(raw: number, armor: number, magic = false) {
+  return Math.max(1, raw * (magic ? 1 : 1 - armor));
+}
+export class Game {
+  gold = R.gold;
+  hp = R.hp;
+  wave = 0;
+  phase: "ready" | "fight" | "rest" | "win" | "lose" = "ready";
+  paused = false;
+  speed = 1;
+  time = 0;
+  rest = 0;
+  kills = 0;
+  seq = 0;
+  hero = {
+    facing: 0.3,
+    d: nearest(nodes[6]),
+    goal: nearest(nodes[6]),
+    hp: R.heroHP,
+    dead: 0,
+    cd: 0,
+  };
+  cd = [0, 0, 0, 0];
+  armies: Soldier[] = [];
+  enemies: Enemy[] = [];
+  shots: Shot[] = [];
+  fx: Effect[] = [];
+  slots: (Tower | null)[] = nodes.map(() => null);
+  private queue: { at: number; type: EnemyId }[] = [];
+  private elapsed = 0;
+  private enemyPool = new Pool<Enemy>(160);
+  private shotPool = new Pool<Shot>(200);
+  private effectPool = new Pool<Effect>(200);
+  onChange = () => {};
+  onSound = (_id: string) => {};
+  constructor() {
+    validate();
+  }
+  get ended() {
+    return this.phase === "win" || this.phase === "lose";
+  }
+  get stars() {
+    return this.phase === "win"
+      ? this.hp >= 16
+        ? 3
+        : this.hp >= 10
+          ? 2
+          : 1
+      : 0;
+  }
+  build(i: number, type: TowerId) {
+    const t = towers[type];
+    if (this.ended || !nodes[i] || this.slots[i] || this.gold < t.cost)
+      return false;
+    this.gold -= t.cost;
+    this.slots[i] = { type, level: 1, spent: t.cost, cd: 0, priority: 0 };
+    if (type === "barracks")
+      for (let j = 0; j < 2; j++)
+        this.soldier(i, position(nearest(nodes[i]) + j * 0.7), 1, Infinity);
+    this.effect(nodes[i], "build");
+    this.onChange();
+    return true;
+  }
+  upgrade(i: number) {
+    const t = this.slots[i];
+    if (!t || this.ended) return;
+    const cost = R.upgrades[t.level - 1];
+    if (!cost || this.gold < cost) return;
+    this.gold -= cost;
+    t.spent += cost;
+    t.level++;
+    this.armies
+      .filter((s) => s.home === i)
+      .forEach((s) => {
+        s.level = t.level;
+        if (s.hp > 0) s.hp += R.soldierHP;
+      });
+    this.effect(nodes[i], "build");
+    this.onChange();
+  }
+  sell(i: number) {
+    const t = this.slots[i];
+    if (!t || this.ended) return;
+    this.gold += Math.floor(t.spent * R.refund);
+    this.slots[i] = null;
+    this.armies = this.armies.filter((s) => s.home !== i);
+    this.onChange();
+  }
+  priority(i: number) {
+    const t = this.slots[i];
+    if (t) {
+      t.priority = (t.priority + 1) % 4;
+      this.onChange();
+    }
+  }
+  pause() {
+    if (!this.ended) {
+      this.paused = !this.paused;
+      this.onChange();
+    }
+  }
+  toggleSpeed() {
+    this.speed = 3 - this.speed;
+    this.onChange();
+  }
+  start() {
+    if (this.paused || (this.phase !== "rest" && this.phase !== "ready"))
+      return;
+    if (this.phase === "rest") this.gold += Math.ceil(this.rest / 2);
+    this.phase = "fight";
+    this.elapsed = 0;
+    this.queue = waves[this.wave++]
+      .flatMap(([type, count, gap, at]) =>
+        Array.from({ length: count }, (_, i) => ({ at: at + i * gap, type })),
+      )
+      .sort((a, b) => a.at - b.at);
+    this.onSound("wave");
+    this.onChange();
+  }
+  move(p: Point) {
+    if (!this.ended) {
+      this.hero.goal = nearest(p);
+      this.effect(position(this.hero.goal), "move");
+    }
+  }
+  private soldier(home: number, p: Point, level: number, expires: number) {
+    this.armies.push({
+      home,
+      p,
+      stance: { x: p.x + (this.armies.length % 2 ? 0.27 : -0.25), z: p.z },
+      facing: -0.6,
+      level,
+      expires,
+      hp: R.soldierHP * level,
+      timer: 0,
+      cd: 0,
+    });
+  }
+  effect(p: Point, type: string) {
+    this.fx.push(this.effectPool.acquire({ p: { ...p }, type, age: 0 }));
+    this.onSound(type);
+  }
+  hit(e: Enemy, raw: number, magic = false) {
+    if (e.hp <= 0) return;
+    e.hp -= damage(raw, types[e.type].armor, magic);
+    e.flash = 0.13;
+    if (e.hp <= 0) {
+      this.gold += types[e.type].reward;
+      this.kills++;
+      this.effect(e.p, "kill");
+      this.onChange();
+    }
+  }
+  skill(i: number, p?: Point) {
+    if (
+      this.paused ||
+      this.ended ||
+      this.cd[i] > 0 ||
+      !Number.isInteger(i) ||
+      i < 0 ||
+      i > 3 ||
+      (i < 2 && this.hero.hp <= 0) ||
+      (i >= 2 && !p)
+    )
+      return false;
+    const h = position(this.hero.d),
+      spot = p || h;
+    if (i === 0) {
+      this.enemies
+        .filter((e) => e.type !== "bat" && dist(h, e.p) < 2.8)
+        .forEach((e) => {
+          e.stun = 1.8;
+          this.hit(e, R.shieldDamage);
+        });
+      this.effect(h, "shield");
+    }
+    if (i === 1) {
+      this.hero.hp = Math.min(R.heroHP, this.hero.hp + R.heal);
+      this.armies
+        .filter((s) => s.hp > 0 && dist(s.p, h) < 4)
+        .forEach(
+          (s) => (s.hp = Math.min(R.soldierHP * s.level, s.hp + R.heal)),
+        );
+      this.effect(h, "heal");
+    }
+    if (i === 2) {
+      const d = nearest(spot);
+      for (let j = 0; j < 3; j++)
+        this.soldier(-1, position(d + j * 0.5), 1, R.reinforceTime);
+      this.effect(position(d), "build");
+    }
+    if (i === 3) {
+      this.enemies
+        .filter((e) => dist(e.p, spot) <= R.blastRadius)
+        .forEach((e) => this.hit(e, R.blast, true));
+      this.effect(spot, "blast");
+    }
+    this.cd[i] = R.skillCD[i];
+    this.onChange();
+    return true;
+  }
+  targets(t: Tower, p: Point) {
+    return this.enemies
+      .filter(
+        (e) =>
+          e.hp > 0 &&
+          (e.type !== "bat" || t.type === "arrow" || t.type === "mage") &&
+          dist(p, e.p) <= range(t),
+      )
+      .sort(
+        (a, b) =>
+          [b.d - a.d, dist(a.p, p) - dist(b.p, p), b.hp - a.hp, a.hp - b.hp][
+            t.priority
+          ],
+      );
+  }
+  step(dt: number) {
+    if (this.paused || this.ended) return;
+    this.time += dt;
+    this.cd = this.cd.map((c) => Math.max(0, c - dt));
+    this.fx.forEach((f) => (f.age += dt));
+    this.fx = this.fx.filter((f) => {
+      if (f.age < 0.65) return true;
+      this.effectPool.release(f);
+      return false;
+    });
+    if (this.phase === "rest" && (this.rest -= dt) <= 0) this.start();
+    if (this.phase === "fight") {
+      this.elapsed += dt;
+      while (this.queue.length && this.queue[0].at <= this.elapsed) {
+        const { type } = this.queue.shift()!,
+          hp = types[type].hp;
+        this.enemies.push(
+          this.enemyPool.acquire({
+            type,
+            hp,
+            max: hp,
+            id: ++this.seq,
+            d: 0,
+            p: position(0),
+            facing: heading(position(0), position(0.1), 0),
+            flash: 0,
+            stun: 0,
+          }),
+        );
+      }
+    }
+    const blocked = new Set<number>(),
+      h = this.hero;
+    if (h.hp <= 0) {
+      if ((h.dead -= dt) <= 0) {
+        h.hp = R.heroHP;
+        h.d = h.goal;
+      }
+    } else {
+      const gap = h.goal - h.d;
+      const previous = position(h.d);
+      h.d += Math.sign(gap) * Math.min(Math.abs(gap), dt * 4.4);
+      const current = position(h.d);
+      h.facing = heading(previous, current, h.facing);
+      h.cd -= dt;
+      const foe = this.enemies.find(
+        (e) => e.hp > 0 && e.type !== "bat" && dist(e.p, current) < 1.35,
+      );
+      if (foe && Math.abs(gap) < 0.1) {
+        h.facing = heading(current, foe.p, h.facing);
+        foe.facing = heading(foe.p, current, foe.facing);
+        blocked.add(foe.id);
+        if (h.cd <= 0) {
+          this.hit(foe, 13);
+          h.cd = 0.85;
+        }
+        if (foe.stun <= 0) h.hp -= dt * (foe.type === "king" ? 18 : 5);
+        if (h.hp <= 0) h.dead = R.revive;
+      } else h.hp = Math.min(R.heroHP, h.hp + dt * 1.6);
+    }
+    for (const s of this.armies) {
+      s.expires -= dt;
+      if (s.hp <= 0) {
+        if ((s.timer -= dt) <= 0) s.hp = R.soldierHP * s.level;
+        continue;
+      }
+      const foe = this.enemies.find(
+        (e) =>
+          e.hp > 0 &&
+          e.type !== "bat" &&
+          !blocked.has(e.id) &&
+          dist(e.p, s.p) < 1.3,
+      );
+      s.cd -= dt;
+      if (!foe) continue;
+      s.facing = heading(s.stance, foe.p, s.facing);
+      foe.facing = heading(foe.p, s.stance, foe.facing);
+      blocked.add(foe.id);
+      if (s.cd <= 0) {
+        this.hit(foe, 7 * s.level);
+        s.cd = 1;
+      }
+      if (foe.stun <= 0) s.hp -= dt * (foe.type === "king" ? 25 : 8);
+      if (s.hp <= 0) s.timer = R.soldierRevive;
+    }
+    this.armies = this.armies.filter((s) => s.expires > 0);
+    this.slots.forEach((t, i) => {
+      if (!t || t.type === "barracks" || (t.cd -= dt) > 0) return;
+      const e = this.targets(t, nodes[i])[0];
+      if (!e) {
+        t.cd = 0.15;
+        return;
+      }
+      this.shots.push(
+        this.shotPool.acquire({
+          a: nodes[i],
+          b: { ...e.p },
+          target: e.id,
+          type: t.type,
+          damage: power(t),
+          t: 0,
+          duration: t.type === "cannon" ? 0.43 : 0.22,
+        }),
+      );
+      t.cd = towers[t.type].interval;
+    });
+    for (const s of this.shots) {
+      const e = this.enemies.find((e) => e.id === s.target && e.hp > 0);
+      if (e && s.type !== "cannon") s.b = e.p;
+      s.t += dt;
+      if (s.t < s.duration) continue;
+      if (s.type === "cannon") {
+        this.enemies
+          .filter((f) => f.type !== "bat" && dist(f.p, s.b) < 1.65)
+          .forEach((f) => this.hit(f, s.damage));
+        this.effect(s.b, "burst");
+      } else if (e) this.hit(e, s.damage, s.type === "mage");
+    }
+    this.shots = this.shots.filter((s) => {
+      if (s.t < s.duration) return true;
+      this.shotPool.release(s);
+      return false;
+    });
+    for (const e of this.enemies) {
+      if (e.hp <= 0) continue;
+      e.flash = Math.max(0, e.flash - dt);
+      e.stun = Math.max(0, e.stun - dt);
+      if (!blocked.has(e.id) && !e.stun) e.d += types[e.type].speed * dt;
+      const next = position(e.d);
+      e.facing = heading(e.p, next, e.facing);
+      e.p = next;
+      if (e.d >= total) {
+        this.hp = Math.max(0, this.hp - types[e.type].leak);
+        e.hp = 0;
+        this.effect(e.p, "leak");
+        this.onChange();
+      }
+    }
+    this.enemies = this.enemies.filter((e) => {
+      if (e.hp > 0) return true;
+      this.enemyPool.release(e);
+      return false;
+    });
+    if (!this.hp) {
+      this.phase = "lose";
+      this.onChange();
+    } else if (
+      this.phase === "fight" &&
+      !this.enemies.length &&
+      !this.queue.length
+    ) {
+      this.gold += R.waveReward;
+      this.phase = this.wave === waves.length ? "win" : "rest";
+      this.rest = R.rest;
+      this.onChange();
+    }
+  }
+}

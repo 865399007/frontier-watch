@@ -1,0 +1,193 @@
+import { Game, power, range } from "./game";
+import { TowerId, towers, rules } from "./data";
+import { svg } from "./icons";
+type Action = TowerId | "upgrade" | "sell" | "priority";
+const positions = ["nw", "ne", "sw", "se"];
+const priorities = ["最前", "最近", "最高生命", "最低生命"];
+export class TowerMenu {
+  index = -1;
+  pending: Action | null = null;
+  private signature = "";
+  constructor(
+    private wheel: HTMLElement,
+    private catalog: HTMLElement,
+    private icons: Record<string, string>,
+  ) {}
+  select(i: number) {
+    this.index = this.index === i ? -1 : i;
+    this.pending = null;
+  }
+  close() {
+    this.index = -1;
+    this.pending = null;
+  }
+  get previewRange() {
+    return this.pending && this.pending in towers
+      ? towers[this.pending as TowerId].range
+      : 0;
+  }
+  act(g: Game, id: Action) {
+    if (this.index < 0 || g.ended || g.paused) return;
+    const t = g.slots[this.index];
+    if (id === "priority") {
+      if (t && t.type !== "barracks") g.priority(this.index);
+      this.pending = null;
+      return;
+    }
+    if (id in towers && (t || g.gold < towers[id as TowerId].cost)) return;
+    if (
+      id === "upgrade" &&
+      (!t ||
+        !rules.upgrades[t.level - 1] ||
+        rules.upgrades[t.level - 1] > g.gold)
+    )
+      return;
+    if (id === "sell" && !t) return;
+    if (this.pending !== id) {
+      this.pending = id;
+      return;
+    }
+    const slot = this.index;
+    this.close();
+    if (id === "upgrade") g.upgrade(slot);
+    else if (id === "sell") g.sell(slot);
+    else g.build(slot, id as TowerId);
+  }
+  render(g: Game) {
+    this.wheel.hidden = this.index < 0;
+    if (this.index < 0) {
+      this.signature = "";
+      return "";
+    }
+    const t = g.slots[this.index],
+      cost = t ? rules.upgrades[t.level - 1] : 0,
+      ret = t ? Math.floor(t.spent * rules.refund) : 0;
+    const button = (
+      id: Action,
+      pos: string,
+      label: string,
+      icon: string,
+      price: string,
+      disabled: boolean,
+      title: string,
+    ) => {
+      const pending = this.pending === id,
+        art = pending
+          ? "✓"
+          : id in towers
+            ? '<img alt="" src="' + this.icons[id] + '">'
+            : svg(icon);
+      return (
+        '<button class="choice ' +
+        (pending ? "pending" : "") +
+        '" data-pos="' +
+        pos +
+        '" data-act="' +
+        id +
+        '" aria-label="' +
+        (pending ? "确认" : "") +
+        label +
+        " " +
+        price +
+        '" title="' +
+        title +
+        '" ' +
+        (disabled ? "disabled" : "") +
+        ">" +
+        art +
+        "<span>" +
+        (pending ? "确认" : label) +
+        "</span>" +
+        (price ? "<small>" + price + "</small>" : "") +
+        "</button>"
+      );
+    };
+    const key = [
+      this.index,
+      this.pending,
+      t?.level,
+      t?.type,
+      t?.priority,
+      g.gold,
+    ].join("/");
+    if (key !== this.signature) {
+      this.signature = key;
+      this.catalog.innerHTML = t
+        ? button(
+            "upgrade",
+            "n",
+            cost ? "升级" : "满级",
+            "upgrade",
+            cost ? String(cost) : "",
+            !cost || g.gold < cost,
+            cost && g.gold < cost
+              ? "还差 " + (cost - g.gold) + " 金币"
+              : "升级防御塔",
+          ) +
+          button(
+            "sell",
+            "s",
+            "出售",
+            "coin",
+            "+" + ret,
+            false,
+            "出售返还 " + ret + " 金币",
+          ) +
+          (t.type !== "barracks"
+            ? button(
+                "priority",
+                "e",
+                "索敌",
+                "target",
+                "",
+                false,
+                "切换索敌 · " + priorities[t.priority],
+              )
+            : "")
+        : (Object.keys(towers) as TowerId[])
+            .map((id, i) => {
+              const v = towers[id];
+              return button(
+                id,
+                positions[i],
+                v.name,
+                "",
+                String(v.cost),
+                v.cost > g.gold,
+                v.cost > g.gold
+                  ? "还差 " + (v.cost - g.gold) + " 金币"
+                  : v.desc,
+              );
+            })
+            .join("");
+    }
+    if (this.pending === "sell")
+      return (
+        "出售" + towers[t!.type].name + " · 返还 " + ret + " 金币 · 再点确认"
+      );
+    if (this.pending === "upgrade")
+      return (
+        "升至 " +
+        (t!.level + 1) +
+        " 级 · 伤害 " +
+        power(t!) +
+        " → " +
+        power({ ...t!, level: t!.level + 1 }) +
+        " · 再点确认"
+      );
+    if (this.pending && this.pending in towers) {
+      const v = towers[this.pending as TowerId];
+      return v.name + " · " + v.desc + " · " + v.cost + " 金币 · 再点确认";
+    }
+    return t
+      ? towers[t.type].name +
+          " " +
+          t.level +
+          " 级 · 伤害 " +
+          power(t) +
+          " · 射程 " +
+          range(t).toFixed(1) +
+          (t.type === "barracks" ? "" : " · 索敌 " + priorities[t.priority])
+      : "选择塔型查看射程与造价";
+  }
+}
