@@ -104,7 +104,10 @@ test("英雄沿弯道转身，反向折返并在停稳后保持朝向", () => {
     g.step(rules.step);
     const current = position(g.hero.d);
     if (previous.x === current.x && previous.z === current.z) continue;
-    assert.equal(g.hero.facing, Math.atan2(current.x - previous.x, current.z - previous.z));
+    assert.equal(
+      g.hero.facing,
+      Math.atan2(current.x - previous.x, current.z - previous.z),
+    );
     headings.add(Math.round(g.hero.facing * 10));
   }
   assert.ok(headings.size > 3);
@@ -113,5 +116,26 @@ test("英雄沿弯道转身，反向折返并在停稳后保持朝向", () => {
   assert.equal(g.hero.facing, arrived);
   g.move(position(0));
   g.step(rules.step);
-  assert.ok(Math.cos(arrived - g.hero.facing) < -.9);
+  assert.ok(Math.cos(arrived - g.hero.facing) < -0.9);
+});
+
+test("命中反馈使用减伤后的数值，同一死亡只触发一次", () => {
+  const g = new Game();
+  g.start();
+  advance(g, 1);
+  const e = g.enemies[0];
+  e.type = "orc";
+  e.hp = 40;
+  const impacts: number[] = [],
+    sounds: string[] = [];
+  g.onImpact = (h) => impacts.push(h.amount);
+  g.onSound = (id) => sounds.push(id);
+  g.hit(e, 20, false, "arrow", nodes[0]);
+  assert.equal(impacts[0], damage(20, 0.65));
+  assert.equal(e.hp, 40 - impacts[0]);
+  g.hit(e, 50, true, "mage", nodes[1]);
+  g.hit(e, 50, true, "mage", nodes[1]);
+  assert.deepEqual(sounds, ["hurt-arrow", "hurt-mage"]);
+  assert.equal(g.kills, 1);
+  assert.equal(impacts.length, 2);
 });

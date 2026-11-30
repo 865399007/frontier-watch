@@ -1,3 +1,5 @@
+import { cliffDepth } from "./biomes";
+import { CombatFeedback, unitScale } from "./combat-feedback";
 import * as T from "three";
 import { batch, creature, cyl, knight, towerModel } from "./art";
 import { Game, range } from "./game";
@@ -5,6 +7,7 @@ import {
   dist,
   enemyTypes,
   nodes,
+  path,
   Point,
   position,
   pt,
@@ -57,7 +60,9 @@ export class View {
   select = (_i: number) => {};
   hover: Point | null = null;
   aim = false;
+  readonly feedback: CombatFeedback;
   constructor(private host: HTMLElement) {
+    this.feedback = new CombatFeedback(host, this.camera);
     const r = this.renderer;
     r.setPixelRatio(Math.min(devicePixelRatio, 1.65));
     r.setClearColor(0, 0);
@@ -116,7 +121,7 @@ export class View {
       new T.ShadowMaterial({ opacity: 0.18 }),
     );
     ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -1.4;
+    ground.position.y = -cliffDepth - 0.04;
     ground.receiveShadow = true;
     this.scene.add(ground);
     nodes.forEach((p, i) => {
@@ -146,8 +151,16 @@ export class View {
     this.scene.add(this.ring);
     this.resources.set("hero", batch(knight()));
     this.resources.set("soldier", batch(knight(false)));
-    for (const id of Object.keys(enemyTypes))
-      this.resources.set(id, batch(creature(id)));
+    const white = new T.MeshBasicMaterial({ color: 0xfffdf0 });
+    for (const id of Object.keys(enemyTypes)) {
+      const normal = batch(creature(id)),
+        flash = normal.clone();
+      flash.traverse((m) => {
+        if (m instanceof T.Mesh) m.material = white;
+      });
+      this.resources.set(id, normal);
+      this.resources.set("white-" + id, flash);
+    }
     for (const [id, col] of Object.entries({
       arrow: 0xc29a46,
       mage: 0xc388ff,
@@ -193,24 +206,41 @@ export class View {
     new ResizeObserver(() => this.resize()).observe(host);
     this.resize();
   }
+  private angle = 0;
+  // Camera-space offsets in fractions of the unzoomed view's half extents.
+  private zoomCenter = new T.Vector2();
   private resize() {
     const w = this.host.clientWidth,
       h = this.host.clientHeight;
     if (!w || !h) return;
     this.renderer.setSize(w, h, false);
-    const aspect = w / h,
-      span = Math.max(26, 23.6 / aspect);
+    this.feedback.resize(w, h, this.renderer.getPixelRatio());
+    this.updateCamera(w / h);
+  }
+  private updateCamera(aspect: number) {
+    const yaw = Math.atan2(30, 15) + this.angle;
+    const cos = Math.cos(yaw),
+      sin = Math.sin(yaw);
+    const halfWidth = Math.max(
+      ...this.environment.rim.map((p) => Math.abs(p.x * cos - p.z * sin)),
+    );
+    // Reserve 4% on either side at neutral zoom, including room for the waterfall.
+    const span = Math.max(25.42, (2 * halfWidth) / (0.92 * aspect));
     Object.assign(this.camera, {
-      left: (-span * aspect) / 2,
-      right: (span * aspect) / 2,
-      top: span / 2,
-      bottom: -span / 2,
+      left: ((this.zoomCenter.x - 1) * span * aspect) / 2,
+      right: ((this.zoomCenter.x + 1) * span * aspect) / 2,
+      top: ((this.zoomCenter.y + 1) * span) / 2,
+      bottom: ((this.zoomCenter.y - 1) * span) / 2,
       near: 0.1,
       far: 100,
     });
-    // Fixed three-quarter view: the forest entrance is upper left and the gate lower right.
-    this.camera.position.set(30, 23.5, 15);
-    this.camera.lookAt(0, 0.35, 0);
+    const radius = Math.hypot(30, 15);
+    this.camera.position.set(
+      radius * Math.sin(yaw),
+      0.11 + radius * Math.tan(T.MathUtils.degToRad(34.5)),
+      radius * Math.cos(yaw),
+    );
+    this.camera.lookAt(0, 0.11, 0);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
   }
@@ -230,35 +260,115 @@ export class View {
   private inputs() {
     const c = this.renderer.domElement;
     c.oncontextmenu = (e) => e.preventDefault();
-    c.onwheel = (e) => e.preventDefault();
-    c.onpointerdown = (e) => {
-      if (e.button !== 0) return;
-      c.setPointerCapture(e.pointerId);
+    this.host.addEventListener(
+      "wheel",
+      (e) => {
+        if (
+          e.target !== c &&
+          !(e.target instanceof Element && e.target.closest(".marker"))
+        )
+          return;
+        e.preventDefault();
+        const bounds = this.host.getBoundingClientRect();
+        const unit =
+          e.deltaMode === WheelEvent.DOM_DELTA_LINE
+            ? 16
+            : e.deltaMode === WheelEvent.DOM_DELTA_PAGE
+              ? bounds.height
+              : 1;
+        const previous = this.camera.zoom;
+        const next = T.MathUtils.clamp(
+          previous * Math.exp(-e.deltaY * unit * 0.0018),
+          0.6,
+          3,
+        );
+        if (previous === next) return;
+        const shift = 1 / previous - 1 / next;
+        this.zoomCenter.x +=
+          (((e.clientX - bounds.left) / bounds.width) * 2 - 1) * shift;
+        this.zoomCenter.y +=
+          (1 - ((e.clientY - bounds.top) / bounds.height) * 2) * shift;
+        this.zoomCenter.clampScalar(-0.9, 0.9);
+        this.camera.zoom = next;
+        this.updateCamera(bounds.width / bounds.height);
+        if (this.aim) this.hover = this.point(e.clientX, e.clientY);
+      },
+      { passive: false },
+    );
+    const onRoad = (p: Point) =>
+      path.slice(1).some((b, i) => {
+        const a = path[i],
+          dx = b.x - a.x,
+          dz = b.z - a.z;
+        const t = Math.max(
+          0,
+          Math.min(
+            1,
+            ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz || 1),
+          ),
+        );
+        return Math.hypot(p.x - a.x - t * dx, p.z - a.z - t * dz) < 0.96;
+      });
+    let dragAngle: number | null = null;
+    const background = (e: PointerEvent) =>
+      e.target === c || e.target === document.body;
+    document.body.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || !background(e)) return;
+      (e.target as HTMLElement).setPointerCapture(e.pointerId);
       this.pointer.set(e.pointerId, pt(e.clientX, e.clientY));
       this.moved = this.pointer.size > 1;
-    };
-    c.onpointermove = (e) => {
-      this.hover = this.point(e.clientX, e.clientY);
+      const p = this.point(e.clientX, e.clientY);
+      const blank =
+        e.target !== c ||
+        (!onRoad(p) && nodes.every((n) => dist(n, p) >= 1.15));
+      dragAngle =
+        blank && !this.moved && !this.aim && this.selected < 0
+          ? this.angle
+          : null;
+    });
+    document.body.addEventListener("pointermove", (e) => {
+      if (e.target === c) this.hover = this.point(e.clientX, e.clientY);
       const start = this.pointer.get(e.pointerId);
-      if (start && dist(start, pt(e.clientX, e.clientY)) >= 4) this.moved = true;
-    };
-    c.onpointercancel = (e) => {
-      this.pointer.delete(e.pointerId);
+      if (!start) return;
+      if (dist(start, pt(e.clientX, e.clientY)) >= 6) this.moved = true;
+      if (this.moved && dragAngle !== null) {
+        this.angle =
+          dragAngle - ((e.clientX - start.x) * Math.PI) / this.host.clientWidth;
+        this.updateCamera(this.host.clientWidth / this.host.clientHeight);
+      }
+    });
+    const cancel = (e: PointerEvent) => {
+      if (!this.pointer.delete(e.pointerId)) return;
       this.moved = true;
+      dragAngle = null;
     };
-    c.onpointerup = (e) => {
-      if (!this.pointer.has(e.pointerId)) return;
-      this.pointer.delete(e.pointerId);
+    document.body.addEventListener("pointercancel", cancel);
+    document.body.addEventListener("lostpointercapture", cancel);
+    document.body.addEventListener("pointerup", (e) => {
+      if (!this.pointer.delete(e.pointerId)) return;
+      dragAngle = null;
       if (this.moved) return;
       const p = this.point(e.clientX, e.clientY);
-      if ((p.x / 15) ** 2 + (p.z / 9.5) ** 2 > 1) {
+      const inside = e.target === c && (p.x / 15) ** 2 + (p.z / 9.5) ** 2 <= 1;
+      const i = inside ? nodes.findIndex((n) => dist(n, p) < 1.15) : -1;
+      if (this.aim) {
+        if (inside) this.ground(p);
+        else this.dismiss();
+        return;
+      }
+      if (i >= 0) {
+        this.select(i);
+        return;
+      }
+      if (this.selected >= 0) {
         this.dismiss();
         return;
       }
-      const i = nodes.findIndex((n) => dist(n, p) < 1.15);
-      if (i >= 0 && !this.aim) this.select(i);
-      else this.ground(p);
-    };
+      if (inside && onRoad(p)) {
+        this.ground(p);
+        return;
+      }
+    });
   }
   private take(id: string) {
     let list = this.pools.get(id);
@@ -276,6 +386,7 @@ export class View {
     return list[i];
   }
   draw(g: Game) {
+    this.feedback.shakeCamera();
     if (g.time !== this.lastEnvironmentTime) {
       this.environment.update(g.time);
       this.lastEnvironmentTime = g.time;
@@ -322,7 +433,10 @@ export class View {
       );
     }
     for (const e of g.enemies) {
-      const m = this.take(e.type);
+      const reaction = this.feedback.contact(e.id);
+      const m = this.take(
+        reaction && reaction.age < 0.075 ? "white-" + e.type : e.type,
+      );
       m.position.set(
         e.p.x,
         (e.type === "bat" ? 1.05 : 0.07) +
@@ -330,34 +444,42 @@ export class View {
         e.p.z,
       );
       m.rotation.y = e.facing;
-      m.scale.setScalar(e.flash > 0 ? 1.11 : 1);
+      this.feedback.pose(m, reaction);
       if (e.hp < e.max || e.type === "king") {
         const top = e.type === "king" ? 3.4 : e.type === "stone" ? 2 : 1.6;
         for (const id of ["bar", "health"]) {
           const bar = this.take(id);
           bar.position.copy(m.position);
-          bar.position.y += top + (id === "health" ? 0.009 : 0);
+          bar.position.y += top * unitScale + (id === "health" ? 0.009 : 0);
           bar.quaternion.copy(this.camera.quaternion);
-          bar.scale.x = id === "bar" ? 1 : e.hp / e.max;
+          bar.scale.x = (id === "bar" ? 1 : e.hp / e.max) * unitScale;
           if (id === "health") bar.translateZ(0.015);
         }
       }
+    }
+    for (const hit of this.feedback.deathPoses()) {
+      if (!hit.lethal || hit.age >= 0.215) continue;
+      const m = this.take(hit.age < 0.075 ? "white-" + hit.type : hit.type);
+      m.position.set(hit.p.x, hit.type === "bat" ? 1.05 : 0.07, hit.p.z);
+      m.rotation.y = hit.facing;
+      this.feedback.pose(m, hit);
     }
     const h = g.hero;
     if (h.hp > 0) {
       const p = position(h.d),
         m = this.take("hero");
       m.position.set(p.x, 0.07, p.z);
+      m.scale.setScalar(unitScale);
       m.rotation.y = h.facing;
       const halo = this.take("fxmove");
       halo.position.set(p.x, 0.09, p.z);
-      halo.scale.setScalar(0.61);
+      halo.scale.setScalar(0.61 * unitScale);
     }
     g.armies.forEach((s) => {
       if (s.hp <= 0) return;
       const m = this.take("soldier");
       m.position.set(s.stance.x, 0.06, s.stance.z);
-      m.scale.setScalar(0.65);
+      m.scale.setScalar(0.65 * unitScale);
       m.rotation.y = s.facing;
     });
     for (const s of g.shots) {
@@ -366,7 +488,7 @@ export class View {
       m.position.set(
         s.a.x + (s.b.x - s.a.x) * t,
         2.05 * (1 - t) +
-          0.68 * t +
+          0.68 * unitScale * t +
           (s.type === "cannon" ? 2.6 : 0.36) * Math.sin(t * Math.PI),
         s.a.z + (s.b.z - s.a.z) * t,
       );
@@ -384,5 +506,6 @@ export class View {
         list[i].visible = false;
     });
     this.renderer.render(this.scene, this.camera);
+    this.feedback.draw();
   }
 }

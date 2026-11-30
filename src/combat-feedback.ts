@@ -1,0 +1,265 @@
+import * as T from "three";
+import type { AttackCue, ImpactCue, Strike } from "./game";
+import type { Point } from "./data";
+
+const style: Record<Strike, { color: string; force: number }> = {
+  arrow: { color: "#ffe8a1", force: 0.5 },
+  mage: { color: "#ddb0ff", force: 0.72 },
+  cannon: { color: "#ffbd69", force: 1.18 },
+  melee: { color: "#fff0bb", force: 0.61 },
+  claw: { color: "#e8a787", force: 0.55 },
+  shield: { color: "#a4efff", force: 0.94 },
+  blast: { color: "#ffae69", force: 1.35 },
+};
+type Contact = ImpactCue & {
+  age: number;
+  force: number;
+  dx: number;
+  dz: number;
+  lane: number;
+  seed: number;
+};
+type Swing = AttackCue & { age: number };
+export const unitScale = 0.85;
+const height = (type: string) =>
+  type === "bat"
+    ? 1.05 + 0.6 * unitScale
+    : type === "king"
+      ? 2.0 * unitScale
+      : type === "stone"
+        ? 1.25 * unitScale
+        : 0.75 * unitScale;
+
+export class CombatFeedback {
+  private canvas = document.createElement("canvas");
+  private ctx = this.canvas.getContext("2d")!;
+  private hits: Contact[] = [];
+  private swings: Swing[] = [];
+  private recent = new Map<number, Contact>();
+  private clock = 0;
+  private serial = 0;
+  private stop = 0;
+  private lastStop = -1;
+  private shake = 0;
+  private shakeAge = 1;
+  private width = 1;
+  private screenHeight = 1;
+  private ratio = 1;
+  private projected = new T.Vector3();
+  private camera: T.OrthographicCamera;
+  constructor(host: HTMLElement, camera: T.OrthographicCamera) {
+    this.camera = camera;
+    this.canvas.className = "combat-layer";
+    this.canvas.setAttribute("aria-hidden", "true");
+    host.append(this.canvas);
+  }
+  resize(w: number, h: number, dpr: number) {
+    this.width = w;
+    this.screenHeight = h;
+    this.ratio = dpr;
+    this.canvas.width = Math.round(w * dpr);
+    this.canvas.height = Math.round(h * dpr);
+  }
+  reset() {
+    this.hits.length = this.swings.length = 0;
+    this.recent.clear();
+    this.stop = this.shake = 0;
+    this.lastStop = -1;
+    this.clock = 0;
+    this.shakeAge = 1;
+  }
+  attack(cue: AttackCue) {
+    if (this.swings.length >= 96) this.swings.shift();
+    this.swings.push({ ...cue, age: 0 });
+  }
+  impact(cue: ImpactCue) {
+    const force = style[cue.kind].force,
+      dx = cue.p.x - cue.source.x,
+      dz = cue.p.z - cue.source.z,
+      len = Math.hypot(dx, dz);
+    const seed = this.serial++,
+      h: Contact = {
+        ...cue,
+        force,
+        age: 0,
+        dx: len > 0.01 ? dx / len : -Math.sin(cue.facing),
+        dz: len > 0.01 ? dz / len : -Math.cos(cue.facing),
+        lane: ((seed % 5) - 2) * 5,
+        seed,
+      };
+    if (this.hits.length >= 160) this.hits.shift();
+    this.hits.push(h);
+    this.recent.set(cue.id, h);
+    // A volley gets one pause. A heavy impact can strengthen that same contact.
+    const hold = 0.015 + force * 0.033;
+    if (this.clock - this.lastStop > 0.21 || this.clock === this.lastStop) {
+      this.stop = Math.max(this.stop, hold);
+      this.lastStop = this.clock;
+    }
+    const power = force * force * 3.8;
+    if (this.shakeAge > 0.12 || power >= this.shake) {
+      this.shake = power;
+      this.shakeAge = 0;
+    }
+  }
+  get holding() {
+    return this.stop > 0;
+  }
+  advance(real: number) {
+    const held = Math.min(real, this.stop);
+    this.stop -= held;
+    this.clock += real;
+    this.shakeAge += real;
+    // Let text use real presentation time, even at 2× battle speed.
+    for (const h of this.hits) h.age += real;
+    for (const s of this.swings) s.age += real;
+    this.hits = this.hits.filter((h) => h.age < 0.91);
+    this.swings = this.swings.filter((s) => s.age < 0.19);
+    for (const [id, h] of this.recent) if (h.age > 0.31) this.recent.delete(id);
+    return real - held;
+  }
+  contact(id: number) {
+    return this.recent.get(id);
+  }
+  deathPoses() {
+    return this.recent.values();
+  }
+  pose(m: T.Object3D, h: Contact | undefined) {
+    m.scale.setScalar(unitScale);
+    m.rotation.z = 0;
+    if (!h) return;
+    const t = h.age,
+      force = h.force,
+      mass = h.type === "king" ? 0.54 : h.type === "stone" ? 0.74 : 1;
+    const recoil =
+      t < 0.068
+        ? 0.27 + 0.73 * Math.sin(((t / 0.068) * Math.PI) / 2)
+        : Math.cos((t - 0.068) * 21) * Math.exp(-(t - 0.068) * 17);
+    const displacement = recoil * 0.56 * force * mass;
+    m.position.x += h.dx * displacement;
+    m.position.z += h.dz * displacement;
+    const compression =
+      t < 0.045 ? 1 : Math.cos((t - 0.045) * 29) * Math.exp(-(t - 0.045) * 17);
+    const y = 1 - 0.31 * force * mass * compression,
+      wide = 1 / Math.sqrt(y);
+    m.scale.set(wide, y, wide).multiplyScalar(unitScale);
+    m.rotation.z =
+      -0.14 *
+      force *
+      recoil *
+      (h.dx * Math.cos(h.facing) - h.dz * Math.sin(h.facing));
+    if (h.lethal)
+      m.scale.multiplyScalar(
+        Math.max(0.001, 1 - Math.max(0, t - 0.075) / 0.14),
+      );
+  }
+  shakeCamera() {
+    if (this.shakeAge >= 0.17) {
+      if (this.camera.view?.enabled) this.camera.clearViewOffset();
+      return;
+    }
+    const a = this.shake * (1 - this.shakeAge / 0.17) ** 2,
+      t = this.shakeAge;
+    this.camera.setViewOffset(
+      this.width,
+      this.screenHeight,
+      Math.cos(t * 130) * a,
+      Math.sin(t * 154 + 0.7) * a * 0.68,
+      this.width,
+      this.screenHeight,
+    );
+  }
+  private pixel(p: Point, y: number) {
+    const v = this.projected.set(p.x, y, p.z).project(this.camera);
+    return {
+      x: (v.x + 1) * this.width * 0.5,
+      y: (1 - v.y) * this.screenHeight * 0.5,
+    };
+  }
+  draw() {
+    const ctx = this.ctx;
+    ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
+    ctx.clearRect(0, 0, this.width, this.screenHeight);
+    for (const s of this.swings) {
+      const t = s.age / 0.19,
+        unitAttack = s.kind === "melee" || s.kind === "claw" || s.kind === "shield",
+        p = this.pixel(s.source, s.height * (unitAttack ? unitScale : 1)),
+        q = this.pixel(s.target, 0.7 * unitScale);
+      const angle = Math.atan2(q.y - p.y, q.x - p.x);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(angle);
+      ctx.globalAlpha = 1 - t;
+      ctx.strokeStyle = style[s.kind].color;
+      ctx.fillStyle = style[s.kind].color;
+      if (unitAttack) {
+        ctx.lineWidth = 3 * (1 - t) + 1;
+        ctx.beginPath();
+        ctx.arc(0, 0, 6 + t * 11, -1.25 + t, 1.0 + t);
+        ctx.stroke();
+      } else if (s.kind === "mage") {
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 3 + 9 * t, 0, 2 * Math.PI);
+        ctx.stroke();
+      } else {
+        const size = (s.kind === "arrow" ? 9 : 18) * (1 - t);
+        ctx.beginPath();
+        ctx.moveTo(-2, -3);
+        ctx.lineTo(size, 0);
+        ctx.lineTo(-2, 3);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    for (const h of this.hits) {
+      const p = this.pixel(h.p, height(h.type)),
+        t = h.age,
+        color = style[h.kind].color;
+      if (t < 0.21) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.globalAlpha = 1 - t / 0.21;
+        ctx.fillStyle = color;
+        const arms = h.force >= 1 ? 9 : 6;
+        for (let i = 0; i < arms; i++) {
+          const a = (i * Math.PI * 2) / arms + h.seed * 0.87;
+          const inner = 2 + t * 44 * h.force,
+            outer = inner + (1 - t / 0.21) * (6 + (i % 3) * 3) * h.force;
+          ctx.save();
+          ctx.rotate(a);
+          ctx.beginPath();
+          ctx.moveTo(inner, -1.8);
+          ctx.lineTo(outer, 0);
+          ctx.lineTo(inner, 1.8);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+      const rise = Math.max(0, (t - 0.1) / 0.81),
+        travel = 1 - (1 - rise) ** 3;
+      const scale =
+        t < 0.045
+          ? 0.65 + (0.8 * t) / 0.045
+          : t < 0.1
+            ? 1.45 - (0.45 * (t - 0.045)) / 0.055
+            : 1;
+      ctx.save();
+      ctx.translate(p.x + h.lane * (0.45 + travel), p.y - 10 - 46 * travel);
+      ctx.scale(scale, scale);
+      ctx.globalAlpha = Math.min(1, Math.max(0, (0.91 - t) / 0.24));
+      ctx.font = "bold " + (h.force >= 1 ? 20 : 16) + "px Georgia,serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 3.3;
+      ctx.strokeStyle = "#392c29";
+      ctx.fillStyle = color;
+      const label = String(Math.round(h.amount));
+      ctx.strokeText(label, 0, 0);
+      ctx.fillText(label, 0, 0);
+      ctx.restore();
+    }
+  }
+}

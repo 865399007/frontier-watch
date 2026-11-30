@@ -15,7 +15,8 @@ import {
   validate,
 } from "./data";
 function heading(from: Point, to: Point, previous: number) {
-  const dx = to.x - from.x, dz = to.z - from.z;
+  const dx = to.x - from.x,
+    dz = to.z - from.z;
   return dx * dx + dz * dz > 1e-10 ? Math.atan2(dx, dz) : previous;
 }
 export type Enemy = {
@@ -27,6 +28,7 @@ export type Enemy = {
   max: number;
   stun: number;
   flash: number;
+  nextSwing?: number;
   p: Point;
 };
 type Soldier = {
@@ -55,6 +57,30 @@ export type Shot = {
   damage: number;
   t: number;
   duration: number;
+};
+export type Strike =
+  | "arrow"
+  | "mage"
+  | "cannon"
+  | "melee"
+  | "claw"
+  | "shield"
+  | "blast";
+export type AttackCue = {
+  kind: Strike;
+  source: Point;
+  target: Point;
+  height: number;
+};
+export type ImpactCue = {
+  kind: Strike;
+  source: Point;
+  p: Point;
+  id: number;
+  type: EnemyId;
+  facing: number;
+  amount: number;
+  lethal: boolean;
 };
 export type Effect = { p: Point; type: string; age: number };
 export const range = (t: Tower) => towers[t.type].range + (t.level - 1) * 0.35;
@@ -94,6 +120,8 @@ export class Game {
   private shotPool = new Pool<Shot>(200);
   private effectPool = new Pool<Effect>(200);
   onChange = () => {};
+  onAttack = (_cue: AttackCue) => {};
+  onImpact = (_cue: ImpactCue) => {};
   onSound = (_id: string) => {};
   constructor() {
     validate();
@@ -200,11 +228,39 @@ export class Game {
   }
   effect(p: Point, type: string) {
     this.fx.push(this.effectPool.acquire({ p: { ...p }, type, age: 0 }));
-    this.onSound(type);
+    if (!["shield", "blast", "burst", "kill"].includes(type))
+      this.onSound(type);
   }
-  hit(e: Enemy, raw: number, magic = false) {
+  private attack(kind: Strike, source: Point, target: Point, height: number) {
+    this.onAttack({ kind, source, target, height });
+    this.onSound("attack-" + kind);
+  }
+  private enemySwing(e: Enemy, target: Point) {
+    if (this.time < (e.nextSwing ?? 0)) return;
+    e.nextSwing = this.time + 0.92;
+    this.attack("claw", e.p, target, 0.68);
+  }
+  hit(
+    e: Enemy,
+    raw: number,
+    magic = false,
+    kind: Strike = magic ? "mage" : "melee",
+    source: Point = e.p,
+  ) {
     if (e.hp <= 0) return;
-    e.hp -= damage(raw, types[e.type].armor, magic);
+    const amount = damage(raw, types[e.type].armor, magic);
+    e.hp -= amount;
+    this.onImpact({
+      kind,
+      source: { ...source },
+      p: { ...e.p },
+      id: e.id,
+      type: e.type,
+      facing: e.facing,
+      amount,
+      lethal: e.hp <= 0,
+    });
+    this.onSound("hurt-" + kind);
     e.flash = 0.13;
     if (e.hp <= 0) {
       this.gold += types[e.type].reward;
@@ -228,11 +284,12 @@ export class Game {
     const h = position(this.hero.d),
       spot = p || h;
     if (i === 0) {
+      this.attack("shield", h, h, 0.8);
       this.enemies
         .filter((e) => e.type !== "bat" && dist(h, e.p) < 2.8)
         .forEach((e) => {
           e.stun = 1.8;
-          this.hit(e, R.shieldDamage);
+          this.hit(e, R.shieldDamage, false, "shield", h);
         });
       this.effect(h, "shield");
     }
@@ -252,9 +309,10 @@ export class Game {
       this.effect(position(d), "build");
     }
     if (i === 3) {
+      this.attack("blast", spot, spot, 2.8);
       this.enemies
         .filter((e) => dist(e.p, spot) <= R.blastRadius)
-        .forEach((e) => this.hit(e, R.blast, true));
+        .forEach((e) => this.hit(e, R.blast, true, "blast", spot));
       this.effect(spot, "blast");
     }
     this.cd[i] = R.skillCD[i];
@@ -302,6 +360,7 @@ export class Game {
             p: position(0),
             facing: heading(position(0), position(0.1), 0),
             flash: 0,
+            nextSwing: 0,
             stun: 0,
           }),
         );
@@ -329,10 +388,14 @@ export class Game {
         foe.facing = heading(foe.p, current, foe.facing);
         blocked.add(foe.id);
         if (h.cd <= 0) {
-          this.hit(foe, 13);
+          this.attack("melee", current, foe.p, 0.83);
+          this.hit(foe, 13, false, "melee", current);
           h.cd = 0.85;
         }
-        if (foe.stun <= 0) h.hp -= dt * (foe.type === "king" ? 18 : 5);
+        if (foe.hp > 0 && foe.stun <= 0) {
+          this.enemySwing(foe, current);
+          h.hp -= dt * (foe.type === "king" ? 18 : 5);
+        }
         if (h.hp <= 0) h.dead = R.revive;
       } else h.hp = Math.min(R.heroHP, h.hp + dt * 1.6);
     }
@@ -355,10 +418,14 @@ export class Game {
       foe.facing = heading(foe.p, s.stance, foe.facing);
       blocked.add(foe.id);
       if (s.cd <= 0) {
-        this.hit(foe, 7 * s.level);
+        this.attack("melee", s.stance, foe.p, 0.56);
+        this.hit(foe, 7 * s.level, false, "melee", s.stance);
         s.cd = 1;
       }
-      if (foe.stun <= 0) s.hp -= dt * (foe.type === "king" ? 25 : 8);
+      if (foe.hp > 0 && foe.stun <= 0) {
+        this.enemySwing(foe, s.stance);
+        s.hp -= dt * (foe.type === "king" ? 25 : 8);
+      }
       if (s.hp <= 0) s.timer = R.soldierRevive;
     }
     this.armies = this.armies.filter((s) => s.expires > 0);
@@ -369,6 +436,7 @@ export class Game {
         t.cd = 0.15;
         return;
       }
+      this.attack(t.type, nodes[i], e.p, 2.05);
       this.shots.push(
         this.shotPool.acquire({
           a: nodes[i],
@@ -390,9 +458,24 @@ export class Game {
       if (s.type === "cannon") {
         this.enemies
           .filter((f) => f.type !== "bat" && dist(f.p, s.b) < 1.65)
-          .forEach((f) => this.hit(f, s.damage));
+          .forEach((f) =>
+            this.hit(
+              f,
+              s.damage,
+              false,
+              "cannon",
+              dist(f.p, s.b) > 0.12 ? s.b : s.a,
+            ),
+          );
         this.effect(s.b, "burst");
-      } else if (e) this.hit(e, s.damage, s.type === "mage");
+      } else if (e)
+        this.hit(
+          e,
+          s.damage,
+          s.type === "mage",
+          s.type === "mage" ? "mage" : "arrow",
+          s.a,
+        );
     }
     this.shots = this.shots.filter((s) => {
       if (s.t < s.duration) return true;

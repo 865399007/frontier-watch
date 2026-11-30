@@ -1,21 +1,8 @@
+import { mission } from "./missions";
 export type Point = { x: number; z: number };
 export const pt = (x: number, z: number): Point => ({ x, z });
 export const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
-export const route = [
-  [-12, -1],
-  [-9, -1],
-  [-7, -4],
-  [-3, -4],
-  [-1, -2],
-  [-1, 2],
-  [-3, 4],
-  [-1, 5],
-  [3, 5],
-  [5, 3],
-  [5, -1],
-  [7, -3],
-  [11, -3],
-].map(([x, z]) => pt(x, z));
+export const route = mission.road.map(([x, z]) => pt(x, z));
 // Round each bend with a short quadratic curve, shared by motion and road geometry.
 export const path: Point[] = [route[0]];
 const mix = (a: Point, b: Point, t: number) =>
@@ -51,16 +38,7 @@ export function nearest(p: Point) {
   }
   return best;
 }
-export const nodes = [
-  [-8, 1.1],
-  [-5, -1.65],
-  [-3.6, -6.05],
-  [1, -3.6],
-  [-4.3, 1.65],
-  [1.9, 2.6],
-  [7.35, 1.45],
-  [7, -5.25],
-].map(([x, z]) => pt(x, z));
+export const nodes = mission.sites.map(([x, z]) => pt(x, z));
 export const towers = {
   arrow: {
     name: "箭塔",
@@ -142,52 +120,54 @@ export const enemyTypes = {
 };
 export type EnemyId = keyof typeof enemyTypes;
 type Group = [EnemyId, number, number, number];
-export const waves: Group[][] = [
-  [
-    ["goblin", 8, 0.9, 0],
-    ["goblin", 6, 1.1, 8],
-  ],
-  [
-    ["goblin", 10, 0.7, 0],
-    ["wolf", 8, 0.95, 4],
-  ],
-  [
-    ["orc", 8, 1.4, 0],
-    ["goblin", 12, 0.66, 2],
-  ],
-  [
-    ["bat", 14, 0.85, 0],
-    ["goblin", 12, 0.72, 3],
-  ],
-  [
-    ["stone", 3, 5, 1],
-    ["goblin", 18, 0.6, 0],
-  ],
-  [
-    ["orc", 12, 1, 0],
-    ["wolf", 18, 0.65, 3],
-  ],
-  [
-    ["stone", 5, 3, 0],
-    ["bat", 18, 0.7, 2],
-  ],
-  [
-    ["goblin", 22, 0.45, 0],
-    ["orc", 16, 0.8, 3],
-    ["wolf", 12, 0.65, 9],
-  ],
-  [
-    ["stone", 8, 2, 0],
-    ["bat", 22, 0.6, 3],
-    ["orc", 14, 0.9, 4],
-  ],
-  [
-    ["orc", 16, 0.85, 0],
-    ["king", 1, 1, 5],
-    ["stone", 5, 2, 8],
-    ["bat", 20, 0.65, 7],
-  ],
-];
+export const waves: Group[][] = mission.assaults.length
+  ? mission.assaults
+  : [
+      [
+        ["goblin", 8, 0.9, 0],
+        ["goblin", 6, 1.1, 8],
+      ],
+      [
+        ["goblin", 10, 0.7, 0],
+        ["wolf", 8, 0.95, 4],
+      ],
+      [
+        ["orc", 8, 1.4, 0],
+        ["goblin", 12, 0.66, 2],
+      ],
+      [
+        ["bat", 14, 0.85, 0],
+        ["goblin", 12, 0.72, 3],
+      ],
+      [
+        ["stone", 3, 5, 1],
+        ["goblin", 18, 0.6, 0],
+      ],
+      [
+        ["orc", 12, 1, 0],
+        ["wolf", 18, 0.65, 3],
+      ],
+      [
+        ["stone", 5, 3, 0],
+        ["bat", 18, 0.7, 2],
+      ],
+      [
+        ["goblin", 22, 0.45, 0],
+        ["orc", 16, 0.8, 3],
+        ["wolf", 12, 0.65, 9],
+      ],
+      [
+        ["stone", 8, 2, 0],
+        ["bat", 22, 0.6, 3],
+        ["orc", 14, 0.9, 4],
+      ],
+      [
+        ["orc", 16, 0.85, 0],
+        ["king", 1, 1, 5],
+        ["stone", 5, 2, 8],
+        ["bat", 20, 0.65, 7],
+      ],
+    ];
 export const rules = {
   gold: 500,
   hp: 20,

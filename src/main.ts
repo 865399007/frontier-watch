@@ -1,3 +1,4 @@
+import { mission, missions } from "./missions";
 import "./style.css";
 import { TowerMenu } from "./tower-menu";
 import { Game } from "./game";
@@ -28,7 +29,22 @@ const skills = ["盾击", "圣光治疗", "王国援军", "皇家轰炸"],
     "点选道路，召唤三名临时士兵",
     "点选区域，造成范围伤害",
   ];
+$("level-name").textContent = mission.name;
+$("map").setAttribute("aria-label", mission.name + "战场");
+document.title = mission.name + " · 微境王国";
+const nextMission = missions[missions.indexOf(mission) + 1];
+const openingPicker = new URLSearchParams(location.search).get("level") !== mission.id;
+let pickerReturn = "";
+function enterMission(id: string) {
+  if (!missions.some((m) => m.id === id)) return;
+  const url = new URL(location.href);
+  url.searchParams.set("level", id);
+  location.assign(url.href);
+}
 function bind() {
+  view.feedback.reset();
+  game.onAttack = (cue) => view.feedback.attack(cue);
+  game.onImpact = (cue) => view.feedback.impact(cue);
   game.onChange = refresh;
   game.onSound = (id) => platform.play(id);
 }
@@ -200,6 +216,7 @@ skills.forEach((s, i) => {
   $(i < 2 ? "hero-skills" : "tactics").append(b);
 });
 function show(id: string) {
+  if (id === "campaign") pickerReturn = modal;
   clear();
   refresh();
   modal = id;
@@ -207,12 +224,47 @@ function show(id: string) {
   const m = $("modal");
   let title = "",
     body = "";
-  if (id === "guide") {
+  if (id === "campaign") {
+    title = "选择地图";
+    body =
+      (game.ended || (game.phase === "ready" && game.slots.every((t) => !t))
+        ? ""
+        : "<p>进入其他关卡将结束当前驻防。</p>") +
+      missions
+        .map((m, i) => {
+          const line = m.road.map(([x, z]) => x + 15 + "," + (z + 9)).join(" ");
+          const stars =
+            platform.bestFor?.(m.id) ??
+            (m.id === mission.id ? platform.best : 0);
+          return (
+            '<button class="mission-card" data-level="' +
+            m.id +
+            '" ' +
+            (!openingPicker && m.id === mission.id ? "disabled" : "") +
+            '><svg aria-hidden="true" viewBox="0 0 30 18"><polyline points="' +
+            line +
+            '" fill="none" stroke="#ba9a59" stroke-width="1.5" stroke-linejoin="round"/></svg><span><strong>' +
+            String(i + 1).padStart(2, "0") +
+            " · " +
+            m.name +
+            "</strong><small>" +
+            m.brief +
+            "</small></span><b>" +
+            (stars
+              ? "★".repeat(stars)
+              : !openingPicker && m.id === mission.id
+                ? "当前"
+                : "进入") +
+            "</b></button>"
+          );
+        })
+        .join("");
+  } else if (id === "guide") {
     title = "守望手册";
     body =
-      "<p>守住林间哨站的 10 波进攻。点击空塔位，在圆盘上选择塔型，再点同一按钮确认建造。点击已建塔，上方升级，下方出售，均需再次点击确认。点空白处或按 Esc 收起圆盘。</p><p>箭塔与法师塔可对空。法师对付重甲，炮塔清理集群，兵营士兵拦截地面敌人。</p><p>点击道路移动圣骑士。Q 盾击、W 治疗，按 1 或 2 再点击战场释放援军或轰炸。空格迎敌，Esc 暂停。</p>";
+      "<p>守住当前关卡的 10 波进攻。点击左上角「选择地图」可切换战场。点击空塔位，在圆盘上选择塔型，再点同一按钮确认建造。点击已建塔，上方升级，下方出售，均需再次点击确认。点空白处或按 Esc 收起圆盘。</p><p>箭塔与法师塔可对空。法师对付重甲，炮塔清理集群，兵营士兵拦截地面敌人。</p><p>按住空白处左右拖动可旋转地图。点击道路移动圣骑士。Q 盾击、W 治疗，按 1 或 2 再点击战场释放援军或轰炸。空格迎敌，Esc 暂停。</p>";
   } else if (id === "result") {
-    title = game.stars ? "哨站守住了" : "防线失守";
+    title = game.stars ? mission.name + "守住了" : "防线失守";
     body =
       '<div class="stars">' +
       "★".repeat(game.stars) +
@@ -232,7 +284,9 @@ function show(id: string) {
   } else {
     title = "战斗已暂停";
     body =
-      "<p>林间哨站 · 第 " +
+      "<p>" +
+      mission.name +
+      " · 第 " +
       game.wave +
       " / 10 波<br>王国生命 " +
       game.hp +
@@ -245,15 +299,30 @@ function show(id: string) {
     title +
     "</h2>" +
     body +
-    (id === "result"
-      ? '<button class="primary" data-action="reset">再次驻防</button>'
-      : id === "restart"
-        ? '<button class="primary" data-action="reset">重新开始</button><button class="secondary" data-action="resume">返回战场</button>'
-        : '<button class="primary" data-action="resume">返回战场</button>' +
-          (id === "pause"
-            ? '<button class="secondary" data-action="restart">重新驻防</button>'
-            : ""));
+    (id === "campaign"
+      ? openingPicker ? "" : '<button class="secondary" data-action="back">返回</button>'
+      : id === "result"
+        ? (game.stars && nextMission
+            ? '<button class="primary" data-level="' +
+              nextMission.id +
+              '">下一关 · ' +
+              nextMission.name +
+              "</button>"
+            : "") +
+          '<button class="secondary" data-action="campaign">选择地图</button><button class="secondary" data-action="reset">再次驻防</button>'
+        : id === "restart"
+          ? '<button class="primary" data-action="reset">重新开始</button><button class="secondary" data-action="resume">返回战场</button>'
+          : '<button class="primary" data-action="resume">返回战场</button>' +
+            (id === "pause"
+              ? '<button class="secondary" data-action="campaign">选择地图</button><button class="secondary" data-action="restart">重新驻防</button>'
+              : ""));
   if (!dialog.open) dialog.showModal();
+}
+function leavePicker() {
+  if (openingPicker) { enterMission(mission.id); return; }
+  if (game.ended) show("result");
+  else if (pickerReturn === "pause") show("pause");
+  else resume();
 }
 function resume() {
   if (game.ended) return;
@@ -271,15 +340,25 @@ function reset() {
   refresh();
 }
 $("modal").onclick = (e) => {
-  const a = (e.target as HTMLElement).dataset.action;
+  const button = (e.target as Element).closest<HTMLButtonElement>("button");
+  if (!button || button.disabled) return;
+  if (button.dataset.level) {
+    enterMission(button.dataset.level);
+    return;
+  }
+  const a = button.dataset.action;
+  if (a === "campaign") show("campaign");
+  if (a === "back") leavePicker();
   if (a === "reset") reset();
   if (a === "resume") resume();
   if (a === "restart") show("restart");
 };
 dialog.oncancel = (e) => {
   e.preventDefault();
-  resume();
+  if (modal === "campaign") leavePicker();
+  else resume();
 };
+$("campaign").onclick = () => show("campaign");
 $("help").onclick = () => show("guide");
 $("pause").onclick = () => show("pause");
 $("speed").onclick = () => game.toggleSpeed();
@@ -307,6 +386,7 @@ document.onkeydown = (e) => {
 $("hero-img").setAttribute("src", view.icons.hero);
 bind();
 refresh();
+if (openingPicker) show("campaign");
 let last = performance.now(),
   acc = 0,
   uiTime = 0;
@@ -318,11 +398,17 @@ document.addEventListener("visibilitychange", () => {
 function frame(now: number) {
   const delta = Math.min(0.2, (now - last) / 1000);
   last = now;
-  if (!document.hidden && !game.paused && !game.ended) {
-    acc += delta * game.speed;
+  const available =
+    !document.hidden && !game.paused ? view.feedback.advance(delta) : 0;
+  if (available > 0 && !game.ended) {
+    acc += available * game.speed;
     while (acc >= rules.step) {
       game.step(rules.step);
       acc -= rules.step;
+      if (view.feedback.holding) {
+        acc = 0;
+        break;
+      }
     }
   }
   if (now - uiTime > 150) {

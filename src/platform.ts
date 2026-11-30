@@ -1,5 +1,8 @@
+import { CombatAudio } from "./combat-audio";
+import { mission } from "./missions";
 export interface PlatformAdapter {
   best: number;
+  bestFor?(id: string): number;
   sound: boolean;
   save(stars: number): void;
   toggle(): void;
@@ -10,24 +13,37 @@ export class BrowserAdapter implements PlatformAdapter {
   best = 0;
   sound = true;
   private audio?: AudioContext;
-  private last = 0;
+  private last = new Map<string, number>();
+  private combatAudio = new CombatAudio();
+  private records: Record<string, number> = {};
   constructor() {
     try {
       const s = JSON.parse(localStorage.getItem("frontier.watch") || "{}");
-      if (s.schemaVersion === 1) {
-        this.best = Math.min(3, Math.max(0, Number(s.best) || 0));
-        this.sound = s.sound !== false;
-      }
+      this.records =
+        s.schemaVersion === 2 && s.records && typeof s.records === "object"
+          ? s.records
+          : { outpost: s.best || 0 };
+      this.sound = s.sound !== false;
+      this.best = this.bestFor(mission.id);
     } catch {}
   }
+  bestFor(id: string) {
+    return Math.max(0, Math.min(3, Number(this.records[id]) || 0));
+  }
   save(stars: number) {
-    this.best = Math.max(stars, this.best);
+    try {
+      const latest = JSON.parse(localStorage.getItem("frontier.watch") || "{}");
+      if (latest.schemaVersion === 2)
+        Object.assign(this.records, latest.records);
+    } catch {}
+    this.best = Math.max(this.best, this.bestFor(mission.id), stars);
+    this.records[mission.id] = this.best;
     try {
       localStorage.setItem(
         "frontier.watch",
         JSON.stringify({
-          schemaVersion: 1,
-          best: this.best,
+          schemaVersion: 2,
+          records: this.records,
           sound: this.sound,
         }),
       );
@@ -43,8 +59,20 @@ export class BrowserAdapter implements PlatformAdapter {
     try {
       const a = (this.audio ??= new AudioContext());
       if (a.state === "suspended") void a.resume();
-      if (a.currentTime - this.last < 0.065) return;
-      this.last = a.currentTime;
+      const channel = id.startsWith("attack-")
+        ? "attack"
+        : id.startsWith("hurt-")
+          ? "hurt"
+          : "event";
+      const key =
+        channel +
+        (id.endsWith("-blast") || id.endsWith("-cannon") ? "-heavy" : "");
+      if (a.currentTime - (this.last.get(key) ?? -1) < 0.055) return;
+      this.last.set(key, a.currentTime);
+      if (channel !== "event") {
+        this.combatAudio.play(a, id);
+        return;
+      }
       const osc = a.createOscillator(),
         gain = a.createGain();
       osc.type = id === "burst" || id === "blast" ? "triangle" : "sine";
