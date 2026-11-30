@@ -96,7 +96,7 @@ export class CombatFeedback {
       this.stop = Math.max(this.stop, hold);
       this.lastStop = this.clock;
     }
-    const power = force * force * 3.8;
+    const power = force * force * 1.5;
     if (this.shakeAge > 0.12 || power >= this.shake) {
       this.shake = power;
       this.shakeAge = 0;
@@ -135,7 +135,7 @@ export class CombatFeedback {
       t < 0.068
         ? 0.27 + 0.73 * Math.sin(((t / 0.068) * Math.PI) / 2)
         : Math.cos((t - 0.068) * 21) * Math.exp(-(t - 0.068) * 17);
-    const displacement = recoil * 0.56 * force * mass;
+    const displacement = recoil * 0.28 * force * mass;
     m.position.x += h.dx * displacement;
     m.position.z += h.dz * displacement;
     const compression =
@@ -154,11 +154,12 @@ export class CombatFeedback {
       );
   }
   shakeCamera() {
-    if (this.shakeAge >= 0.17) {
+    const duration = 0.12;
+    if (this.shakeAge >= duration) {
       if (this.camera.view?.enabled) this.camera.clearViewOffset();
       return;
     }
-    const a = this.shake * (1 - this.shakeAge / 0.17) ** 2,
+    const a = this.shake * (1 - this.shakeAge / duration) ** 2,
       t = this.shakeAge;
     this.camera.setViewOffset(
       this.width,
