@@ -714,8 +714,8 @@ export function makeTown() {
   }
   wheel.scale.setScalar(1.24);
   const millWheel=batch(wheel);
-  // Angle the wheel over the channel and carry its axle back to the mill wall.
-  const wheelYaw=Math.PI/3, wheelX=millX-3.15, wheelZ=millZ-.65;
+  // Run the paddles alongside the bank, just outside the overhanging eaves.
+  const wheelYaw=76*Math.PI/180, wheelX=millX-2.55, wheelZ=millZ+.69;
   millWheel.position.set(wheelX,1.38,wheelZ);
   millWheel.rotation.y=wheelYaw;
   scene.add(millWheel);
