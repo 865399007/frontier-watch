@@ -1,3 +1,4 @@
+import { TownWalking } from "./town-walking";
 import { harborBirds } from "./frontier-scenery";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { outline } from "./biomes";
@@ -949,6 +950,22 @@ export function makeTown() {
   scene.add(millWheel);
   const axleLength=(millX-1.26-wheelX)/Math.sin(wheelYaw);
   beam(env,dark,[wheelX,1.38,wheelZ],[millX-1.26,1.38,wheelZ+axleLength*Math.cos(wheelYaw)],.18);
+  const walking=new TownWalking((x,z)=>{
+    if(Math.abs(x)>20.9 || z < -11.4 || z > 21.3)return false;
+    const onBridge=crossings.some(center=>Math.abs(z-center)<.68);
+    return onBridge || Math.abs(x-canalX(z))>canalWidth(z)+.92;
+  });
+  const bounds=new T.Box3();
+  for(const root of [env,tavern,jewels,arsenal]){
+    root.updateMatrixWorld(true);
+    root.traverse(part=>{
+      if(!(part instanceof T.Mesh))return;
+      bounds.setFromObject(part);
+      if(bounds.max.y>.32 && bounds.min.y<1.52)
+        walking.block(bounds.min.x,bounds.min.z,bounds.max.x,bounds.max.z);
+    });
+  }
+  for(const {x,z} of treeSites)walking.block(x-.18,z-.18,x+.18,z+.18);
   const waterClock=addRiver(env,scene,nightAmount);
   const birds=harborBirds(13,7,.23);
   birds.model.position.set(-2,9,2);
@@ -1105,7 +1122,9 @@ export function makeTown() {
   const shirts=["#587f76","#a7614e","#6e7793","#ad894f","#7f9161","#a37484"];
   const models=shirts.map((c,i)=>civilian(c,i%2===0,i));
   for(const [i,[x,z]] of booths.entries()){
-    const vendor=models[i%models.length].clone();vendor.position.set(x,.16,z-.82);scene.add(vendor);
+    const vendor=models[i%models.length].clone();const cell=walking.nearest(x,z-1.15);
+    vendor.position.set(walking.x(cell),.16,walking.z(cell));scene.add(vendor);
+    walking.block(vendor.position.x-.26,vendor.position.z-.26,vendor.position.x+.26,vendor.position.z+.26);
   }
   const routes=[
     [[-1.4,-10.6],[-1.4,-6.1],[2.85,-6.1],[2.85,-2.3],[2.05,-1.8],[2.05,4.9],[-2.05,5],[-2.05,-2.2],[-1.4,-10.6]],
@@ -1114,12 +1133,19 @@ export function makeTown() {
     [[10.8,-10.6],[19.4,-10.6],[19.4,.2],[10.8,.2],[10.8,10.6],[18.5,10.6],[10.8,10.6],[10.8,-10.6]],
     [[-1.2,-2.45],[6.5,-2.45],[6.5,-.65],[5.95,1.9],[5.95,4.1],[2.2,5.1],[-1.2,5.1],[-1.2,-2.45]]
   ];
+  walking.keepConnected(0,12);
   const walkers=Array.from({length:50},(_,i)=>{
     const model=models[i%models.length].clone();
     (i<40?scene:nightLights).add(model);
     const route=routes[i%routes.length].slice();
     if(i%2)route.reverse();
-    return {model,route,index:i%(route.length-1),progress:(i*.37)%1,wait:0,speed:.77+(i%4)*.11,phase:i*1.7};
+    const index=i%(route.length-1), a=route[index], b=route[index+1], t=(i*.37)%1;
+    const cell=walking.spawn(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t);
+    const goals=route.slice(0,-1).map(([x,z])=>walking.nearest(x,z));
+    model.position.set(walking.x(cell),.16,walking.z(cell));
+    const active=i<40;
+    if(!active)walking.release(cell);
+    return {model,goals,active,index:(index+1)%goals.length,cell,next:cell,stalled:0,wait:0,speed:.77+(i%4)*.11,phase:i*1.7};
   });
   const nightButton=document.querySelector<HTMLButtonElement>("#town-night")!;
   const mapElement=document.getElementById("map")!;
@@ -1193,19 +1219,46 @@ export function makeTown() {
     cargoBoat.position.set(bx,.33+.016*Math.sin(voyage*28),bz);
     cargoBoat.rotation.y=-Math.atan2(speed,.18975*Math.cos((bz-2)*.115)*speed-.42*Math.sin(voyage));
     for(const w of walkers){
-      if(!nightAmount.value && w.model.parent===nightLights)continue;
-      const a=w.route[w.index],b=w.route[w.index+1];
-      if(w.wait<=0){
-        w.progress+=dt*w.speed/Math.max(.01,Math.hypot(b[0]-a[0],b[1]-a[1]));
-        w.phase+=dt*w.speed*10;
-      } else w.wait-=dt;
-      const t=Math.min(1,w.progress),stride=w.wait>0?0:Math.sin(w.phase);
-      const x=a[0]+(b[0]-a[0])*t, z=a[1]+(b[1]-a[1])*t;
-      const bridgeLift=crossings.some(center=>Math.abs(center-z)<.96) ? bridgeHeight(x,z) : 0;
-      w.model.position.set(x,.16+bridgeLift+.025*Math.abs(stride),z);
-      w.model.rotation.y=w.wait>0&&a[1]===.17?Math.PI:Math.atan2(b[0]-a[0],b[1]-a[1]);
-      w.model.children[1].rotation.x=stride*.46;w.model.children[2].rotation.x=-stride*.46;
-      if(w.progress>=1){w.progress=0;w.index=(w.index+1)%(w.route.length-1);if(b[1]===.17)w.wait=1.7;}
+      const p=w.model.position;
+      if(w.model.parent===nightLights && !nightLights.visible){
+        if(w.active){
+          walking.release(w.cell);walking.release(w.next);w.active=false;
+        }
+        continue;
+      }
+      if(!w.active){
+        w.cell=walking.spawn(p.x,p.z);w.next=w.cell;w.active=true;w.wait=0;
+        p.set(walking.x(w.cell),.16,walking.z(w.cell));
+      }
+      if(w.cell===w.next){
+        if(w.cell===w.goals[w.index])w.index=(w.index+1)%w.goals.length;
+        w.wait-=dt;
+        if(w.wait<=0){
+          w.next=walking.next(w.cell,w.goals[w.index]);
+          if(w.next===w.cell){
+            w.stalled++;
+            if(w.stalled>=8){
+              w.index=(w.index+1)%w.goals.length;
+              w.stalled=0;
+            }
+          }else w.stalled=0;
+          w.wait=.24;
+        }
+      }
+      const dx=walking.x(w.next)-p.x,dz=walking.z(w.next)-p.z;
+      const distance=Math.hypot(dx,dz),travel=Math.min(distance,dt*w.speed);
+      if(travel>0){
+        p.x+=dx*travel/distance;p.z+=dz*travel/distance;
+        w.model.rotation.y=Math.atan2(dx,dz);
+        w.phase+=travel*10;
+      }
+      if(w.next!==w.cell && travel>=distance){
+        walking.release(w.cell);w.cell=w.next;w.wait=0;
+      }
+      const onBridge=crossings.some(center=>Math.abs(center-p.z)<.96);
+      p.y=.16+(onBridge?bridgeHeight(p.x,p.z):0)+(travel>0?.025*Math.abs(Math.sin(w.phase)):0);
+      const stride=travel>0?Math.sin(w.phase)*.46:0;
+      w.model.children[1].rotation.x=stride;w.model.children[2].rotation.x=-stride;
     }
     const {clientWidth:w,clientHeight:h}=renderer.domElement;
     const half=Math.max(28.6,w/pageHeight*18.05);
