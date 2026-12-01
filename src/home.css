@@ -88,17 +88,41 @@
   padding: 7px 14px; background: var(--panel); color: #fff1c3;
   border: 1px solid var(--gold); border-radius: 6px;
 }
+@font-face {
+  font-family: "Town Sign Song";
+  src: url("./fonts/town-signs.woff") format("woff");
+  font-weight: 700;
+  font-display: swap;
+}
 #mission-home .town-sign {
-  position: absolute; transform: translate(-50%,-100%); cursor: pointer;
-  touch-action: none; white-space: nowrap; padding: 2px 7px;
-  color: #fff0c3; background: #55422f; border: 1px solid #cbad70;
-  border-radius: 3px; box-shadow: 0 2px 3px #33281d55;
-  font: bold clamp(11px, 1.6dvh, 16px)/1.25 Georgia,SimSun,serif;
+  --plaque: polygon(50% 0, 74% 5px, 100% 7px, 100% calc(100% - 5px),
+    50% 100%, 0 calc(100% - 5px), 0 7px, 26% 5px);
+  position: absolute;
+  transform: translate(-50%, -77%);
+  isolation: isolate;
+  cursor: pointer;
+  touch-action: none;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  white-space: nowrap;
+  width: auto;
+  height: auto;
+  padding: .65em .25em .60em;
+  border: 0;
+  background: transparent;
+  color: #493727;
+  font: 700 clamp(14px, 2.05dvh, 24px)/1 "Town Sign Song", SimSun, serif;
+  letter-spacing: .07em;
+  filter: drop-shadow(0 1px 1px #392b244d);
 }
-.town-sign::after {
-  content: ""; position: absolute; top: 100%; left: calc(50% - 3px);
-  border: 3px solid transparent; border-top-color: #cbad70;
+.town-sign::before, .town-sign::after {
+  content: "";
+  position: absolute;
+  clip-path: var(--plaque);
+  pointer-events: none;
 }
+.town-sign::before { inset: 0; z-index: -2; background: #83684e }
+.town-sign::after { inset: 2px; z-index: -1; background: #f4e9cd }
 #town-page { overflow: hidden }
 .lobby-subpage > canvas { visibility: hidden }
 .lobby-page {
