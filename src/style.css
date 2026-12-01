@@ -52,7 +52,7 @@ body { background: radial-gradient(ellipse at center,#52684f,#20372c); }
   position: relative;
   isolation: isolate;
   margin-inline: auto;
-  width: min(100%,80dvh);
+  width: 100%;
   box-shadow:0 0 32px #10231966;
   height: 100%;
   height: 100dvh;
@@ -727,3 +727,18 @@ dialog::backdrop {
 .combat-layer {position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:2}
 
 .mission-home > :is(.hud,.wave-action,.marker,#map-tip) { display:none }
+
+#rotate-prompt { display: none }
+@media (orientation: portrait) {
+  #map { visibility: hidden }
+  #rotate-prompt {
+    position: fixed; inset: 0; display: grid; place-content: center;
+    justify-items: center; gap: 12px; color: #f9efcf;
+  }
+  #rotate-prompt svg { width: 64px; height: 52px; color: var(--gold) }
+  #rotate-prompt strong { font: bold 24px Georgia, SimSun, serif }
+}
+@media (orientation: landscape) and (max-height: 450px) {
+  .wave-action { bottom: var(--bottom) }
+  #map-tip { bottom: var(--bottom); left: 50%; right: auto; transform: translateX(-50%); max-width: 32% }
+}

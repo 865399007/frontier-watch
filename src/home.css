@@ -1,5 +1,5 @@
 #map.mission-home {
-  width: min(100%, 51dvh);
+  width: 100%;
   container-type: inline-size;
 }
 #mission-home {
@@ -28,12 +28,13 @@
   text-decoration: none;
   font-size: 18px;
 }
-#previous-map { left: 3% }
-#next-map { right: 3% }
+#previous-map { left: var(--left) }
+#next-map { right: 35% }
 #home-name {
   position: absolute;
-  top: 64%;
-  width: 100%;
+  top: 28%;
+  left: 67%;
+  width: 31%;
   margin: 0;
   text-align: center;
   font: bold clamp(22px, 6cqw, 34px) Georgia, SimSun, serif;
@@ -41,11 +42,12 @@
 }
 #home-medals, .launch-row {
   position: absolute;
-  width: 100%;
+  left: 67%;
+  width: 31%;
   display: flex;
   justify-content: center;
 }
-#home-medals { top: 71%; gap: 2cqw }
+#home-medals { top: 44%; gap: clamp(2px, 1cqw, 18px) }
 #home-medals button {
   display: grid;
   justify-items: center;
@@ -60,13 +62,13 @@
   background: url('./chest.svg') center / contain no-repeat;
 }
 .earned .chest { filter: drop-shadow(0 0 3px #cdac55) }
-.launch-row { top: 82% }
+.launch-row { top: 67% }
 #deploy, #home-close {
   padding: 10px 24px;
   font-weight: bold;
 }
 #deploy {
-  min-width: 42%;
+  min-width: 70%;
   min-height: 46px;
   font: bold clamp(18px, 4.8cqw, 26px) Georgia, SimSun, serif;
   letter-spacing: .08em;

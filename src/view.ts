@@ -210,6 +210,11 @@ export class View {
   private angle = 0;
   // Camera-space offsets in fractions of the unzoomed view's half extents.
   private zoomCenter = new T.Vector2();
+  frameMissionPreview() {
+    this.camera.zoom = 0.85;
+    this.zoomCenter.x = 0.36 / this.camera.zoom;
+    this.resize();
+  }
   private resize() {
     const w = this.host.clientWidth,
       h = this.host.clientHeight;
