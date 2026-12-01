@@ -78,6 +78,43 @@ function plaque(text:string) {
   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
   return new T.Mesh(new T.PlaneGeometry(1.49,.49),new T.MeshBasicMaterial({map:texture}));
 }
+function southGate(g:T.Group) {
+  const face=new T.Shape();
+  face.moveTo(-2.85,0); face.lineTo(-1.17,0); face.lineTo(-1.17,1.08);
+  face.absarc(0,1.08,1.17,Math.PI,0,true);
+  face.lineTo(1.17,0); face.lineTo(2.85,0); face.lineTo(2.66,2.85);
+  face.lineTo(-2.66,2.85); face.closePath();
+  const platform=new T.Mesh(new T.ExtrudeGeometry(face,{depth:2.05,bevelEnabled:false,curveSegments:16}),
+    new T.MeshStandardMaterial({color:"#968c79"}));
+  platform.position.z=-1.05;g.add(platform);
+  for(let i=0;i<11;i++){
+    const angle=(i+.5)*Math.PI/11;
+    const block=box(g,i%2?"#c2b49b":"#b7a88f",1.31*Math.cos(angle),1.08+1.31*Math.sin(angle),1.035,.30,.38,.14);
+    block.rotation.z=angle;
+  }
+  for(const side of [-1,1]){
+    for(let i=0;i<3;i++)box(g,"#bcaf98",side*1.30,.19+i*.36,1.035,.28,.34,.14);
+    const leaf=new T.Group();leaf.position.set(side*1.16,.14,.26);
+    leaf.rotation.y=-side*.80;g.add(leaf);
+    box(leaf,"#823e31",-side*.54,.84,0,1.08,1.70,.16);
+    for(const y of [.40,1.22]){
+      box(leaf,dark,-side*.54,y,.09,1.06,.085,.05);
+      for(const x of [.23,.55,.86])rock(leaf,"#d1a35d",-side*x,y,.13,.044,.044,.025);
+    }
+  }
+  box(g,"#c0b197",0,2.87,0,5.68,.22,2.37);
+  // An enclosed guardroom rises from the stone passage.
+  box(g,"#a76a50",0,3.44,0,3.55,1.03,1.36);
+  for(const z of [-.71,.71]){
+    for(const x of [-1.65,-.57,.57,1.65])box(g,vermilion,x,3.46,z,.15,1.04,.16);
+    for(const x of [-1.12,0,1.12]){
+      box(g,dark,x,3.48,z,.61,.49,.12);
+      for(const offset of [-.17,0,.17])box(g,"#bc925f",x+offset,3.48,z*1.12,.047,.45,.04);
+    }
+  }
+  box(g,wood,0,3.95,0,4.03,.18,1.65);
+  roof(g,4.83,2.35,4.05,1.03,roofColors);
+}
 function addCityWalls(env:T.Group) {
   const span=12.95, clay="#ac9676", coping="#857e6e";
   function wall(parent:T.Group,start:number,end:number) {
@@ -94,8 +131,10 @@ function addCityWalls(env:T.Group) {
     line.rotation.y=side*Math.PI/2;
     line.position.set(span*Math.sin(line.rotation.y),0,span*Math.cos(line.rotation.y));env.add(line);
     const center=side===1?-1.4:side===3?1.4:0;
-    wall(line,-span,center-1.08);wall(line,center+1.08,span);
+    const opening=side===0?2.65:1.08;
+    wall(line,-span,center-opening);wall(line,center+opening,span);
     const gate=new T.Group();gate.position.x=center;line.add(gate);
+    if(side===0){southGate(gate);continue;}
     for(const sign of [-1,1]){
       box(gate,clay,sign*1.34,1.07,0,.60,2.10,1.44);
       lantern(gate,sign*1.05,2.05,.82);
@@ -250,7 +289,7 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
   box(env,wood,4.25,1.99,-8.7,2.7,.09,.09);
   for(let i=0;i<3;i++)box(env,["#ba7767","#668e91","#cba561"][i],3.42+i*.76,1.46,-8.7,.61,1.04,.07);
 
-  // Orchard terraces and a public fountain in the southern square.
+  // Orchard terraces beside the paved southern approach.
   for(const x of [-8.4,-5.7,-3.0])for(const z of [6.15,8.55]){
     cyl(env,wood,x,.69,z,.13,.18,1.18);
     rock(env,"#738d60",x,1.56,z,.77,.81,.72);
@@ -259,12 +298,9 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
   }
   for(const x of [-8,-5.6,-3.2])box(env,wood,x,.52,9.67,2.22,.11,.12);
   for(const x of [-9.1,-6.8,-4.4,-2.12])box(env,wood,x,.49,9.67,.13,.74,.14);
-  cyl(env,"#bdad8f",0,.19,5.82,1.65,1.73,.18,12);
-  cyl(env,stone,0,.38,5.82,1.15,1.24,.31,12);
-  cyl(env,"#79b8b3",0,.54,5.82,.99,.99,.04,12);
-  cyl(env,"#c1b295",0,.84,5.82,.17,.31,.66);
-  cyl(env,"#d1c3a6",0,1.18,5.82,.55,.23,.23);
-  rock(env,"#a2d4c6",0,1.40,5.82,.12,.23,.12);
+  for(let row=0;row<19;row++)for(let col=0;col<3;col++){
+    box(env,["#b5a995","#bfb39d","#c9bda6"][(row+col)%3],(col-1)*.69,.144,3.36+row*.61,.675,.035,.596);
+  }
 
   // Stone-lined basin, footbridge, moored skiffs and a fish seller.
   box(env,stone,7.8,.13,7.02,10.9,.14,2.6);
