@@ -242,19 +242,19 @@ export class CombatFeedback {
         travel = 1 - (1 - rise) ** 3;
       const scale =
         t < 0.045
-          ? 0.65 + (0.8 * t) / 0.045
+          ? 0.75 + (0.40 * t) / 0.045
           : t < 0.1
-            ? 1.45 - (0.45 * (t - 0.045)) / 0.055
+            ? 1.15 - (0.15 * (t - 0.045)) / 0.055
             : 1;
       ctx.save();
       ctx.translate(p.x + h.lane * (0.45 + travel), p.y - 10 - 46 * travel);
       ctx.scale(scale, scale);
       ctx.globalAlpha = Math.min(1, Math.max(0, (0.91 - t) / 0.24));
-      ctx.font = "bold " + (h.force >= 1 ? 20 : 16) + "px Georgia,serif";
+      ctx.font = "bold " + (h.force >= 1 ? 14 : 12) + "px Georgia,serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.lineJoin = "round";
-      ctx.lineWidth = 3.3;
+      ctx.lineWidth = 2;
       ctx.strokeStyle = "#392c29";
       ctx.fillStyle = color;
       const label = String(Math.round(h.amount));
