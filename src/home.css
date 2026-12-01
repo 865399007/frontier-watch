@@ -88,7 +88,7 @@
   padding: 7px 14px; background: var(--panel); color: #fff1c3;
   border: 1px solid var(--gold); border-radius: 6px;
 }
-#mission-home .town-sign {
+#mission-home .town-sign, #town-portal span {
   position: absolute; transform: translate(-50%,-100%); cursor: pointer;
   touch-action: none; white-space: nowrap; padding: 2px 7px;
   color: #fff0c3; background: #55422f; border: 1px solid #cbad70;
@@ -166,5 +166,10 @@
   padding: 0;
   cursor: pointer;
   touch-action: none;
+}
+#town-portal span {
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
 }
 #town-portal:focus-visible { outline: 2px solid #fff1aa }
