@@ -3,8 +3,11 @@ import { box, beam, cyl, flag, rock } from "./art";
 import { total, position, pt } from "./data";
 import { mission } from "./missions";
 
+import { dressFrontier, frontierPalette } from "./frontier-scenery";
+
 const id = mission.id;
-export const groundColors =
+const palette = frontierPalette(id);
+export const groundColors = palette ? palette.slice(0,3) :
   id === "mill"
     ? ["#a49c5c", "#cda65f", "#e4c383"]
     : id === "stones"
@@ -12,7 +15,7 @@ export const groundColors =
       : id === "beacon"
         ? ["#8c9290", "#b7aea2", "#c9bfb2"]
         : ["#9da06a", "#d4b983", "#e4c996"];
-export const cliffColors =
+export const cliffColors = palette ? [palette[0],palette[4],palette[0],palette[3]] :
   id === "beacon"
     ? ["#626e7f", "#788392", "#556472", "#89949d"]
     : id === "stones"
@@ -20,6 +23,14 @@ export const cliffColors =
       : ["#a08b67", "#877961", "#b19b72", "#998964"];
 export const cliffDepth = id === "beacon" ? 2.9 : id === "mill" ? 0.96 : 1.48;
 export function outline() {
+  if (palette) {
+    const phase = mission.seed % 19;
+    return Array.from({length: 56}, (_, i) => {
+      const a = i * Math.PI / 28;
+      const radius = 1 + .035*Math.sin(3*a+phase) + .025*Math.cos(7*a-phase);
+      return pt(15.15*Math.cos(a)*radius, 9.6*Math.sin(a)*radius);
+    });
+  }
   if (id === "stones")
     return [
       [-14, -4.3],
@@ -265,14 +276,15 @@ function barn(g: T.Group, x: number, z: number, s: number) {
   box(b, "#887a68", 0.58, 2.15, -0.25, 0.25, 0.74, 0.29);
 }
 export function newScenery(g: T.Group) {
+  dressFrontier(g,id,mission.seed);
   if (id === "salt") {
-    for (const [x,z] of [[-5,6.4],[0,-6],[4,-6],[5,6.3]]) {
+    for (const [x,z] of [[-5,6.4],[4,-5.6],[5,6.3]]) {
       box(g,"#998a68",x,.12,z,2.8,.23,1.5);
       for (const dx of [-.85,0,.82]) cyl(g,"#eee6ce",x+dx,.62,z,0,.65,.94,5);
     }
     for (let i=0;i<7;i++) box(g,"#957957",-3+i*.45,.2,-7,.41,.32,1.45);
   } else if (id === "kiln") {
-    for (const [x,z] of [[-4,6.5],[1,-6],[5,6],[6,-5.8]]) {
+    for (const [x,z] of [[-4,6.5],[1,-6],[6,-5.8]]) {
       cyl(g,"#9f674e",x,.75,z,.86,1.15,1.5,12);
       cyl(g,"#b37c57",x,1.72,z,.42,.86,.48,12);
       cyl(g,"#865843",x,2.15,z,.42,.44,.46,10);
@@ -280,7 +292,7 @@ export function newScenery(g: T.Group) {
       box(g,"#e0954a",x,.29,z+1.04,.46,.34,.05);
     }
   } else if (id === "orchid") {
-    for(const [x,z] of [[-7,6],[-2,-6.6],[4,6],[7,3]]) {
+    for(const [x,z] of [[-7,6],[-2,-6.6],[7,3]]) {
       for(const dx of [-1,1]) box(g,"#957956",x+dx,1,z,.18,2,.22);
       box(g,"#ac916a",x,2,z,2.5,.18,.52);
       for(let j=0;j<7;j++) {
@@ -289,7 +301,7 @@ export function newScenery(g: T.Group) {
       }
     }
   } else if (id === "tide") {
-    for(const [x,z] of [[0,-6.1],[7,6.1]]) {
+    for(const [x,z] of [[0,-6.1]]) {
       cyl(g,"#e1d2ad",x,1.4,z,.64,1.04,2.8,10);
       cyl(g,"#a55e4e",x,1.45,z,.84,.91,.45,10);
       cyl(g,"#575b53",x,2.84,z,.83,.82,.22,10);

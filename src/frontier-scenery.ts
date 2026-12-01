@@ -1,0 +1,217 @@
+import * as T from "three";
+import { beam, box, cyl, rock, boulder, flag, pine } from "./art";
+import { nodes, dist, roadSpot, position, pt, approaches, path } from "./data";
+
+const palettes: Record<string, string[]> = {
+  amber: ["#99885c","#cba673","#e1c18c","#797651","#a59b70"],
+  marsh: ["#627e68","#a29775","#c4b48a","#547f73","#849e80"],
+  salt: ["#aba488","#ccc4a7","#ede3c7","#829998","#b3b498"],
+  kiln: ["#a17458","#c28c68","#e2b38a","#876f58","#bb8569"],
+  orchid: ["#869469","#bcb091","#e1cdb0","#71895d","#aca580"],
+  tide: ["#748d89","#a6b1a0","#d1cfb3","#678d86","#a0aaa0"],
+  crown: ["#818473","#a5a18e","#c9c3a6","#687758","#999a7f"],
+};
+export const frontierPalette = (id: string) => palettes[id];
+
+function hut(g:T.Group,x:number,z:number,wall:string,roof:string) {
+  box(g,wall,x,.95,z,2.55,1.85,1.9);
+  for(const side of [-1,1]){
+    const slope=box(g,roof,x,2.22,z+side*.55,3.06,.21,1.43);
+    slope.rotation.x=side*.52;
+    for(const dx of [-1.22,0,1.22]) box(g,"#79634a",x+dx,.96,z+side*.96,.12,1.85,.1);
+  }
+  box(g,"#4b4a40",x-.55,.65,z+.97,.65,1.3,.08);
+  box(g,"#e4bd76",x+.64,1.13,z+.98,.49,.51,.09);
+  box(g,"#8a7765",x+.84,2.57,z-.44,.42,1.05,.4);
+}
+function deck(g:T.Group,x:number,z:number,length:number) {
+  for(let i=0;i<length;i++) box(g,i%2?"#ae8a60":"#997959",x+i*.36,.29,z,.34,.19,1.18);
+  for(const dx of [0,(length-1)*.36]) for(const dz of [-.47,.47])
+    cyl(g,"#715b48",x+dx,.35,z+dz,.08,.10,.92,7);
+}
+function willow(g:T.Group,x:number,z:number,size:number,flower:boolean) {
+  const t=new T.Group();g.add(t);t.position.set(x,0,z);t.scale.setScalar(size);
+  cyl(t,"#766348",0,1,0,.19,.34,2.1,7);
+  for(let i=0;i<6;i++){
+    const a=i*2.4,x1=Math.cos(a),z1=Math.sin(a);
+    beam(t,"#79664a",[0,1,0],[x1,2.3,z1],.17);
+    rock(t,flower?"#8b809c":"#739569",x1*.78,2.39,z1*.78,.96,.55,.83);
+    for(let j=0;j<3;j++) rock(t,flower?(j%2?"#bba1bb":"#a58dad"):(j%2?"#93a778":"#809a70"),
+      x1*(1+.18*j),1.94+j*.09,z1+.22*j,.25,.54,.29);
+  }
+}
+
+export function dressFrontier(g:T.Group,id:string,seed:number) {
+  const colors=palettes[id];
+  if(!colors) return;
+  let state=seed;
+  const random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+  // Small patches follow the usable terrain while leaving the road and tower foundations legible.
+  for(let i=0;i<175;i++){
+    const x=(random()-.5)*28,z=(random()-.5)*17,p=pt(x,z);
+    if((x/13.7)**2+(z/8.6)**2>.94 || nodes.some(n=>dist(n,p)<1.35)) continue;
+    const road=roadSpot(p);
+    if(dist(p,position(road.d,road.lane))<1.24) continue;
+    const size=.23+random()*.67;
+    const patch=cyl(g,colors[i%2+3],x,.014,z,size,size,.018,9);
+    patch.scale.z=.4+random()*.4;patch.rotation.y=random()*6;
+    if(i%4===0) boulder(g,colors[4],x,.12,z,size*.42,size*.38,size*.43);
+    else if(i%3===0) for(let j=0;j<3;j++)
+      cyl(g,colors[3],x+j*.09,.13,z+.06*j,0,.065,.24+random()*.23,4).rotation.z=(j-1)*.22;
+  }
+  // Frame the entrances so players can read every approach before the first wave.
+  const entries = approaches.length ? approaches.map(road => road.points) : [path];
+  for (const entry of entries) {
+    const start=entry[0], next=entry[1];
+    const yaw=Math.atan2(next.x-start.x,next.z-start.z);
+    const gate=new T.Group();
+    gate.position.set(start.x,0,start.z);gate.rotation.y=yaw;g.add(gate);
+    for(const side of [-1,1]){
+      const x=side*1.06;
+      if(id==="amber" || id==="crown" || id==="kiln"){
+        for(let j=0;j<3;j++)
+          boulder(gate,colors[j%2?0:4],x+side*.28*j,.37+j*.17,-.38*j,.69,.65+j*.26,.81);
+      }else{
+        cyl(gate,"#856d51",x,.65,0,.1,.15,1.3,7);
+        if(id==="salt" || id==="tide") cyl(gate,"#e8d6ad",x,.91,0,.14,.14,.16,8);
+        else rock(gate,id==="marsh"?"#e2be6f":"#b8a1be",x,1.36,0,.19,.25,.18);
+      }
+    }
+  }
+  // Group substantial masses into groves and outcrops, leaving open ground between them.
+  for(let cluster=0;cluster<23;cluster++){
+    const a=cluster*2.4;
+    const x=12.3*Math.cos(a),z=7.7*Math.sin(a);
+    const p=pt(x,z), near=roadSpot(p);
+    if(dist(p,position(near.d,near.lane))<2.35 || nodes.some(n=>dist(n,p)<2.3)) continue;
+    if(g.children.some(o=>Math.hypot(o.position.x-x,o.position.z-z)<1.35 && o.position.y>.45)) continue;
+    for(let j=0;j<3;j++){
+      const dx=x+.55*Math.cos(j*2.1),dz=z+.5*Math.sin(j*2.1),h=.58+random()*.75;
+      if(id==="amber" || id==="kiln" || id==="tide" || id==="salt"){
+        const stone=id==="amber"?"#a68b68":id==="kiln"?"#a97155":id==="salt"?"#b5afa0":"#839993";
+        boulder(g,stone,dx,h*.36,dz,.78,h*.85,.68);
+        if(id==="amber" && j===0) cyl(g,"#e7b958",dx,h+.26,dz,.045,.22,.72,5);
+      }else if(id==="crown") pine(g,dx,dz,h*.88,j*.21);
+      else {
+        cyl(g,"#817051",dx,h*.5,dz,.08,.12,h,7);
+        rock(g,id==="marsh"?"#779269":"#85966e",dx,h+.32,dz,.49,h*.72,.48);
+      }
+    }
+  }
+  if(id==="amber"){
+    // A braced winding tower straddles the end of the cart rails.
+    for(const x of [-4.8,-3.2]) for(const z of [6.2,7.2]){
+      beam(g,"#6e5342",[x,0,z],[x*.94,3.25,z],.22);
+    }
+    for(const z of [6.2,7.2]){
+      beam(g,"#ac855c",[-4.8,.45,z],[-3.15,2.9,z],.17);
+      beam(g,"#ac855c",[-3.2,.45,z],[-4.65,2.9,z],.17);
+    }
+    box(g,"#675c4d",-3.8,3.15,6.7,2.5,.32,1.65);
+    cyl(g,"#8d7354",-3.8,3.61,6.68,.57,.57,.42,16).rotation.x=Math.PI/2;
+    beam(g,"#514f45",[-3.5,3.9,6.7],[.8,1.05,6.7],.055);
+    hut(g,2,-7,"#bba181","#897255");
+    for(let i=0;i<8;i++) boulder(g,i%2?"#90755a":"#a78965",-6+i*.8,.38,-6.6,.82,.48+i%3*.2,.76);
+  } else if(id==="marsh"){
+    deck(g,-5.4,5.9,14);hut(g,-.4,6.5,"#b2a382","#687a66");
+    willow(g,-7.9,-4.9,1.27,false);willow(g,5.5,-6.3,.88,false);
+    for(const [x,z] of [[-7.8,-4],[-4,6.2],[2,6.5],[1,-6.9],[8,3.7]]){
+      for(let j=0;j<4;j++) cyl(g,"#8ea777",x+Math.cos(j*2.1)*.8,.071,z+Math.sin(j*2.1)*.48,.23,.22,.03,9);
+    }
+  } else if(id==="salt" || id==="tide"){
+    const x=id==="salt"?-2.9:2.4,z=id==="salt"?-6.6:6.5;
+    const water=cyl(g,"#6e9e9a",x,.027,z,2.8,2.8,.045,32);water.scale.z=.59;
+    for(let j=0;j<5;j++) box(g,"#a6c3b7",x-1.7+j*.8,.056,z+.7*Math.sin(j*2),.53,.012,.075);
+    deck(g,x-2.4,z+1.13,12);
+    const boat=new T.Group();boat.position.set(x,0,z);g.add(boat);
+    const hull=cyl(boat,"#87694e",0,.29,0,.83,.55,.43,10);hull.scale.x=2;hull.scale.z=.63;
+    cyl(boat,"#72583f",0,1.63,0,.055,.085,2.8,7);
+    const sail=new T.Shape();sail.moveTo(.08,2.88);sail.lineTo(1.37,.85);sail.quadraticCurveTo(.69,.74,.08,.85);
+    const sailGeo=new T.ExtrudeGeometry(sail,{depth:.05,bevelEnabled:false});
+    boat.add(new T.Mesh(sailGeo,new T.MeshStandardMaterial({color:id==="salt"?"#e2c797":"#b77759"})));
+    hut(g,id==="salt"?2:-4,-6.3,"#d0c3a7",id==="salt"?"#70908b":"#827969");
+  } else if(id==="kiln"){
+    hut(g,-3,-6.3,"#bf9679","#925d48");
+    for(let k=0;k<3;k++)for(let j=0;j<6-k;j++)
+      box(g,j%2?"#c88661":"#af7053",-4+j*.54+k*.22,.15+.25*k,-4.9,.5,.23,.35);
+    for(let i=0;i<7;i++){
+      const x=2.2+i*.56,z=6.5;
+      cyl(g,"#c89166",x,.4,z,.25,.32,.59,12);
+      cyl(g,"#9b654d",x,.76,z,.2,.14,.16,12);
+    }
+  } else if(id==="orchid"){
+    willow(g,-5.4,-6.3,1.24,true);willow(g,4.4,6.4,1.08,true);
+    const x=1,z=-6.4;
+    cyl(g,"#aaa594",x,.18,z,1.62,1.8,.36,8);
+    for(const dx of [-.9,.9]) for(const dz of [-.77,.77]) cyl(g,"#926e59",x+dx,1.18,z+dz,.11,.14,2,8);
+    cyl(g,"#637b75",x,2.44,z,.52,1.9,.85,6);
+    cyl(g,"#89a09a",x,3.09,z,.05,.92,.58,6);
+    rock(g,"#cfb87e",x,3.47,z,.14,.22,.14);
+  } else if(id==="crown"){
+    const x=9.9,z=-3;
+    for(const dz of [-1.45,1.45]){
+      box(g,"#a4a28e",x,1.45,z+dz,1.55,2.9,1.38);
+      cyl(g,"#536472",x,3.55,z+dz,0,1.2,1.55,4).rotation.y=Math.PI/4;
+      box(g,"#b76552",x-.81,1.92,z+dz,.07,1.03,.42);
+    }
+    box(g,"#b4ad97",x,2.66,z,1.39,.6,2.1);
+    flag(g,x,2.92,z,"#b96752");
+    for(let j=0;j<7;j++)pine(g,-6+j*1.15,-6.8+.33*Math.cos(j),.79+.17*(j%3),j*.17);
+  }
+}
+
+// A small moving detail gives each landmark scale at the battle camera distance.
+export function frontierMotion(id: string) {
+  if (!palettes[id]) return;
+  const group = new T.Group();
+  if (id === "amber") {
+    cyl(group,"#846345",0,0,0,.32,.23,.43,9);
+    cyl(group,"#5f6258",0,.13,0,.34,.34,.08,9);
+    beam(group,"#74634f",[-.23,.22,0],[0,.66,0],.045);
+    beam(group,"#74634f",[.23,.22,0],[0,.66,0],.045);
+    return {model:group,update(t:number){group.position.set(-3.77,1.12+.63*Math.sin(t*.6),6.72);}};
+  }
+  if (id === "crown") {
+    for(let i=0;i<3;i++) {
+      const pennant=box(group,"#b6634c",.21+i*.33,0,0,.35,.47-i*.08,.05);
+      pennant.position.y=-i*.053;
+    }
+    group.position.set(9.9,4.06,-3);
+    return {model:group,update(t:number){group.rotation.y=.32*Math.sin(2*t);}};
+  }
+  const count=id==="salt"?3:10;
+  for(let i=0;i<count;i++) {
+    const particle=new T.Group();
+    group.add(particle);
+    if(id==="salt"){
+      for(const sign of [-1,1]) beam(particle,"#f2ead7",[0,0,0],[sign*.36,.14,-.08],.085);
+    } else if(id==="tide"){
+      box(particle,"#cfdfc5",0,0,0,.48,.014,.05);
+    } else {
+      const color=id==="marsh"?"#f7d974":id==="kiln"?"#ad9986":"#dbc0d2";
+      const size=id==="kiln"?.21:id==="marsh"?.062:.09;
+      rock(particle,color,0,0,0,size,size*(id==="orchid"?.35:1),size);
+    }
+  }
+  return {model:group,update(t:number){
+    group.children.forEach((p,i)=>{
+      const a=t*.65+i*2.4, phase=(t*.19+i*.113)%1;
+      if(id==="salt") {
+        p.position.set(-2.7+2.5*Math.cos(a),3+.25*Math.sin(2*a),-6.4+1.1*Math.sin(a));
+        p.rotation.y=-a;p.rotation.z=.12*Math.sin(a*4);
+      } else if(id==="marsh") {
+        p.position.set(-6+.8*i+.38*Math.sin(a),.65+.29*Math.cos(a*1.3),6.2+.63*Math.cos(a));
+        p.scale.setScalar(.7+.3*Math.sin(a*1.7));
+      } else if(id==="kiln"){
+        p.position.set(1+phase*.8,2.4+phase*2.1,-6+.15*Math.sin(a));
+        p.scale.setScalar(Math.sin(phase*Math.PI)*(1+phase));
+      } else if(id==="orchid"){
+        p.position.set(-5.4+1.6*Math.sin(i*3)+phase,2.8*(1-phase),-6.3+.8*Math.cos(a));
+        p.rotation.z=a;p.scale.setScalar(Math.sin(phase*Math.PI));
+      } else {
+        p.position.set(2.4+1.9*Math.sin(i*2.8),.067,5.5+phase*1.9);
+        p.scale.x=Math.sin(phase*Math.PI);
+      }
+    });
+  }};
+}

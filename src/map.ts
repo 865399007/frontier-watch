@@ -6,6 +6,7 @@ import {
   newScenery,
   stonePaving,
 } from "./biomes";
+import { frontierMotion } from "./frontier-scenery";
 import { mission } from "./missions";
 import { battlefieldLandmark, landmarkSite } from "./landmark";
 import * as T from "three";
@@ -321,6 +322,8 @@ export function makeMap() {
     flag(g, 8.9, 0.05, -1.85, "#b54f39");
   } else newScenery(g);
   const model = batch(g);
+  const motion = frontierMotion(mission.id);
+  if (motion) model.add(motion.model);
   const landmark = ["mill", "stones", "beacon"].includes(mission.id) ? battlefieldLandmark() : undefined;
   if (landmark) model.add(landmark.model);
   const wind = trees.children.length ? forestWind(trees) : undefined;
@@ -332,6 +335,7 @@ export function makeMap() {
     rim: ring,
     model,
     update(time: number) {
+      motion?.update(time);
       landmark?.update(time);
       wind?.update(time);
       current.update(time);
