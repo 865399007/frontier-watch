@@ -2,7 +2,7 @@ import { towerScale, towerShotHeight } from "./data";
 import { cliffDepth } from "./biomes";
 import { CombatFeedback, unitScale, attackColor } from "./combat-feedback";
 import * as T from "three";
-import { batch, creature, cyl, flag, knight, towerModel } from "./art";
+import { batch, creature, cyl, flag, knight, poseKnight, towerModel } from "./art";
 import { effectLifetime, Game, range } from "./game";
 import {
   branches,
@@ -222,12 +222,12 @@ export class View {
     this.ring = new T.Mesh(new T.RingGeometry(0.978, 1, 80), ringMat);
     this.ring.rotation.x = -Math.PI / 2;
     this.scene.add(this.ring);
-    this.resources.set("hero", batch(knight()));
+    this.resources.set("hero", knight());
     const rallyFlag = new T.Group();
     flag(rallyFlag, 0, 0, 0, "#49869a");
     this.resources.set("rallyFlag", batch(rallyFlag));
     for (const role of ["soldier", "pike", "hammer"] as const)
-      this.resources.set(role, batch(knight(false, role)));
+      this.resources.set(role, knight(false, role));
     const allyBar = new T.Group();
     const barGeometry = new T.PlaneGeometry(1, 1);
     for (const color of [0x344839, 0x95da73]) {
@@ -678,6 +678,7 @@ export class View {
       m.position.set(p.x, 0.07, p.z);
       m.scale.setScalar(unitScale);
       m.rotation.y = h.facing;
+      poseKnight(m, "soldier", h, g.time);
       this.drawAllyBar(p, h.hp, rules.heroHP, true);
       if (this.heroSelected) {
         const halo = this.take("fxmove") as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>;
@@ -698,11 +699,12 @@ export class View {
       if (s.hp <= 0) return;
       const branch = g.slots[s.home]?.branch;
       const skin = s.level === 1 ? s.role : s.role + s.level + (branch ?? "");
-      if (!this.resources.has(skin)) this.resources.set(skin, batch(knight(false, s.role, s.level, branch)));
+      if (!this.resources.has(skin)) this.resources.set(skin, knight(false, s.role, s.level, branch));
       const m = this.take(skin);
       m.position.set(s.stance.x, 0.06, s.stance.z);
       m.scale.setScalar(0.65 * unitScale);
       m.rotation.y = s.facing;
+      poseKnight(m, s.role, s, g.time);
       this.drawAllyBar(s.stance, s.hp, rules.soldierHP * s.level, false);
     });
     for (const s of g.shots) {

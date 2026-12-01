@@ -371,8 +371,8 @@ export function towerModel(type: TowerId, level = 1, branch?: Branch) {
   return g;
 }
 export function knight(hero = true, role: import("./game").SoldierRole = "soldier", level = 1, branch?: Branch) {
-  const g = new T.Group();
-  for (const x of [-0.16, 0.16]) box(g, "#464d4d", x, 0.22, 0, 0.22, 0.4, 0.24);
+  const g = new T.Group(), weapon = new T.Group(), shieldArm = new T.Group();
+
   box(g, hero ? "#375676" : "#39706c", 0, 0.63, 0, 0.6, 0.55, 0.4);
   box(g, "#d5a850", 0, 0.48, 0.02, 0.63, 0.12, 0.43);
   rock(g, "#e8bb8b", 0, 1.06, 0.03, 0.36, 0.36, 0.3);
@@ -381,25 +381,25 @@ export function knight(hero = true, role: import("./game").SoldierRole = "soldie
   box(g, "#d7d8c8", 0, 1.11, 0.31, 0.09, 0.18, 0.04);
   rock(g, hero ? "#c4553c" : "#438183", 0, 1.49, -0.04, 0.13, 0.3, 0.28);
   for (const x of [-0.34, 0.34])
-    rock(g, "#c0c9bd", x, 0.82, 0, 0.22, 0.18, 0.24);
-  const shield = cyl(g, "#dab46b", -0.38, 0.64, 0.27, 0.3, 0.24, 0.17, 5);
+    rock(x < 0 ? shieldArm : weapon, "#c0c9bd", x, 0.82, 0, 0.22, 0.18, 0.24);
+  const shield = cyl(shieldArm, "#dab46b", -0.38, 0.64, 0.27, 0.3, 0.24, 0.17, 5);
   shield.rotation.x = Math.PI / 2;
-  box(g, "#416f8b", -0.38, 0.66, 0.38, 0.29, 0.28, 0.04);
-  box(g, "#eee3a8", -0.38, 0.66, 0.41, 0.07, 0.22, 0.02);
+  box(shieldArm, "#416f8b", -0.38, 0.66, 0.38, 0.29, 0.28, 0.04);
+  box(shieldArm, "#eee3a8", -0.38, 0.66, 0.41, 0.07, 0.22, 0.02);
   if (role === "pike") {
-    beam(g, "#886338", [0.38,.15,.17],[.55,1.97,.36],.085);
-    cyl(g,"#c6d5c8",.55,2.14,.36,0,.13,.38,4);
+    beam(weapon, "#886338", [0.38,.15,.17],[.55,1.97,.36],.085);
+    cyl(weapon,"#c6d5c8",.55,2.14,.36,0,.13,.38,4);
   } else if (role === "hammer") {
-    beam(g,"#91623e",[.38,.45,.15],[.58,1.45,.20],.14);
-    box(g,"#766d67",.58,1.48,.20,.64,.34,.36);
-    box(g,"#bb945d",.58,1.48,.20,.16,.36,.38);
+    beam(weapon,"#91623e",[.38,.45,.15],[.58,1.45,.20],.14);
+    box(weapon,"#766d67",.58,1.48,.20,.64,.34,.36);
+    box(weapon,"#bb945d",.58,1.48,.20,.16,.36,.38);
   } else {
-    beam(g, "#dce0cc", [0.43, 0.57, 0.18], [0.58, 1.35, 0.2], 0.1);
-  box(g, "#d4a344", 0.45, 0.71, 0.18, 0.3, 0.09, 0.11);
+    beam(weapon, "#dce0cc", [0.43, 0.57, 0.18], [0.58, 1.35, 0.2], 0.1);
+  box(weapon, "#d4a344", 0.45, 0.71, 0.18, 0.3, 0.09, 0.11);
   }
   if(!hero && level>=2) {
     box(g,"#879a9c",0,.76,.18,.57,.42,.18);
-    for(const x of [-.33,.33]) rock(g,"#a9b8ae",x,.9,0,.25,.18,.26);
+    for(const x of [-.33,.33]) rock(x < 0 ? shieldArm : weapon,"#a9b8ae",x,.9,0,.25,.18,.26);
     box(g,"#517586",0,.58,-.24,.59,.68,.09);
   }
   if(!hero && level>=3) {
@@ -409,7 +409,49 @@ export function knight(hero = true, role: import("./game").SoldierRole = "soldie
     for(const x of [-.26,.26]) box(g,metal,x,1.02,.09,.13,.35,.31);
     if(branch===1) box(g,"#71544c",0,.66,.25,.64,.52,.16);
   }
-  return g;
+  const root = new T.Group();
+  function joint(parts: T.Object3D, x: number, y: number) {
+    const pivot = batch(parts);
+    pivot.children[0].position.set(-x, -y, 0);
+    pivot.position.set(x, y, 0);
+    return pivot;
+  }
+  for (const x of [-.16, .16]) {
+    const leg = new T.Group();
+    box(leg, "#464d4d", x, .22, 0, .22, .4, .24);
+    box(leg, "#474442", x, .10, .055, .24, .16, .32);
+    root.add(joint(leg, x, .43));
+  }
+  const torso = joint(g, 0, .43);
+  root.add(torso);
+  for (const [pieces, x] of [[shieldArm, -.34], [weapon, .34]] as const) {
+    rock(pieces, "#a18d72", x, .62, .15, .12, .14, .13);
+    const arm = joint(pieces, x, .82);
+    arm.position.y -= .43;
+    torso.add(arm);
+  }
+  return root;
+}
+
+export function poseKnight(model: T.Object3D, role: import("./game").SoldierRole,
+  motion: { walkDistance: number; lastStep: number; lastStrike: number }, time: number) {
+  const [left, right, torso] = model.children;
+  const [, shield, weapon] = torso.children;
+  const moving = Math.max(0, 1 - (time - motion.lastStep) / .12);
+  const stride = Math.sin(motion.walkDistance * 5.4) * moving;
+  const duration = role === "hammer" ? .6 : .38;
+  const progress = Math.min(1, (time - motion.lastStrike) / duration);
+  const strike = progress < 1 ? Math.sin(Math.PI * Math.pow(progress, .56)) : 0;
+  left.rotation.x = .64 * stride + .15 * strike;
+  right.rotation.x = -.64 * stride - .2 * strike;
+  torso.position.y = .43 + .044 * Math.abs(stride);
+  torso.position.z = strike * (role === "pike" ? .22 : .09);
+  torso.rotation.x = .07 * moving + .18 * strike;
+  torso.rotation.y = (role === "soldier" ? .67 : .2) * strike;
+  shield.rotation.x = .38 * stride - .32 * strike;
+  weapon.rotation.x = -.48 * stride + strike * (role === "hammer" ? 1.98 : role === "pike" ? 1.49 : 1.25);
+  weapon.rotation.z = role === "soldier" ? .76 * strike : 0;
+  weapon.position.z = role === "pike" ? .37 * strike : 0;
 }
 export function creature(id: string) {
   const g = new T.Group();

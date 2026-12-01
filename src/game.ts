@@ -35,6 +35,9 @@ export type Enemy = {
 };
 export type SoldierRole = "soldier" | "pike" | "hammer";
 type Soldier = {
+  walkDistance: number;
+  lastStep: number;
+  lastStrike: number;
   role: SoldierRole;
   facing: number;
   stance: Point;
@@ -120,6 +123,7 @@ export class Game {
   kills = 0;
   seq = 0;
   hero = {
+    walkDistance: 0, lastStep: -Infinity, lastStrike: -Infinity,
     facing: 0.3,
     p: position(nearest(nodes[6]), roadSpot(nodes[6]).lane),
     route: [] as Point[],
@@ -305,6 +309,7 @@ export class Game {
   private soldier(home: number, p: Point, level: number, expires: number, role: SoldierRole) {
     const post = roadSpot(p);
     this.armies.push({
+      walkDistance: 0, lastStep: -Infinity, lastStrike: -Infinity,
       post, road: {...post},
       role,
       home,
@@ -325,6 +330,8 @@ export class Game {
     if (gap !== 0) {
       s.road.d = Math.abs(gap) <= step ? (crossing ? 0 : goal) : s.road.d + Math.sign(gap)*step;
       const next = position(s.road.d, s.road.lane);
+      s.walkDistance += dist(s.p, next);
+      s.lastStep = this.time;
       s.facing = heading(s.p, next, s.facing);
       s.stance.x += next.x - s.p.x;
       s.stance.z += next.z - s.p.z;
@@ -487,6 +494,8 @@ export class Game {
       let remaining = dt * 4.4;
       while (remaining > 0 && h.route.length) {
         const next = h.route[0], gap = dist(h.p, next);
+        h.walkDistance += Math.min(remaining, gap);
+        if (gap > 0) h.lastStep = this.time;
         h.facing = heading(h.p, next, h.facing);
         if (gap <= remaining) {
           h.p = h.route.shift()!;
@@ -511,6 +520,7 @@ export class Game {
         foe.facing = heading(foe.p, current, foe.facing);
         blocked.add(foe.id);
         if (h.cd <= 0) {
+          h.lastStrike = this.time;
           this.attack("melee", current, foe.p, 0.83);
           this.hit(foe, 13, false, "melee", current);
           h.cd = 0.85;
@@ -571,6 +581,7 @@ export class Game {
       if (defending) foe.facing = heading(foe.p, s.stance, foe.facing);
       blocked.add(foe.id);
       if (s.cd <= 0) {
+        s.lastStrike = this.time;
         this.attack("melee", s.stance, foe.p, 0.56, s.level, this.slots[s.home]?.branch);
         this.hit(foe, (s.role === "hammer" ? 12 : 7) * s.level, false, "melee", s.stance, s.level, this.slots[s.home]?.branch);
         if (s.role === "hammer") foe.stun = Math.max(foe.stun, 0.45);
