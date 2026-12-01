@@ -216,7 +216,7 @@ export class View {
   // Camera-space offsets in fractions of the unzoomed view's half extents.
   private zoomCenter = new T.Vector2();
   frameMissionPreview() {
-    this.camera.zoom = 0.85;
+    this.camera.zoom = 0.765;
     this.zoomCenter.x = 0.36 / this.camera.zoom;
     this.resize();
   }
