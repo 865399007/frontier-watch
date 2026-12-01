@@ -968,26 +968,6 @@ export function makeTown() {
     [-18,-8,27],[-18,10,29],[17,-12.5,26],[17,10.6,31]]){
     const flame=new T.PointLight(0xffbb70,power,13,2);flame.position.set(x,3.8,z);nightLights.add(flame);
   }
-  const nightButton=document.querySelector<HTMLButtonElement>("#town-night")!;
-  const daySilk=lanternBodies[0].material;
-  function setNight(night:boolean){
-    for(const body of lanternBodies)body.material=night?litSilk:daySilk;
-    nightAmount.value=Number(night);nightLights.visible=night;
-    for(const halo of halos)halo.visible=night;
-    sky.color.setHex(night?0xabc7ed:0xe1ecf6);sky.groundColor.setHex(night?0x5a5665:0xd9c4a5);
-    sky.intensity=night ? .78 : 1.58;
-    sun.color.setHex(night?0xadc6ea:0xffe9cf);sun.intensity=night ? .74 : 3.48;
-    document.getElementById("map")!.classList.toggle("town-night",night);
-    nightButton.setAttribute("aria-pressed",String(night));
-    nightButton.title=night?"切换至白天":"切换至夜晚";
-  }
-  let initialNight=false;
-  try { initialNight=localStorage.getItem("frontier.town.night")==="1"; } catch {}
-  setNight(initialNight);
-  nightButton.onclick=()=>{
-    const night=!nightAmount.value;setNight(night);
-    try { localStorage.setItem("frontier.town.night",night?"1":"0"); } catch {}
-  };
   const shirts=["#587f76","#a7614e","#6e7793","#ad894f","#7f9161","#a37484"];
   const models=shirts.map((c,i)=>civilian(c,i%2===0,i));
   for(const [i,[x,z]] of booths.entries()){
@@ -1007,12 +987,66 @@ export function makeTown() {
     if(i%2)route.reverse();
     return {model,route,index:i%(route.length-1),progress:(i*.37)%1,wait:0,speed:.77+(i%4)*.11,phase:i*1.7};
   });
+  const nightButton=document.querySelector<HTMLButtonElement>("#town-night")!;
+  const mapElement=document.getElementById("map")!;
+  const daySilk=lanternBodies[0].material, silkColor=litSilk.color.clone();
+  for(const body of lanternBodies)body.material=litSilk;
+  const fades=new Map<T.Material,T.Material>();
+  const pointLights:{light:T.PointLight,power:number}[]=[];
+  nightLights.traverse(object=>{
+    if(object instanceof T.PointLight)pointLights.push({light:object,power:object.intensity});
+    if(!(object instanceof T.Mesh) || object.material.transparent)return;
+    // The daytime characters and fittings also use these source materials.
+    const source:T.Material=object.material;
+    let fade=fades.get(source);
+    if(!fade){fade=source.clone();fade.transparent=true;fades.set(source,fade);}
+    object.material=fade;
+  });
+  const daySky=sky.color.clone(),dayGround=sky.groundColor.clone(),daySun=sun.color.clone();
+  const blueSky=new T.Color(0xabc7ed),blueGround=new T.Color(0x5a5665),moon=new T.Color(0xadc6ea);
+  const amber=new T.Color(0xffab72);
+  let target=0;
+  try { target=Number(localStorage.getItem("frontier.town.night")==="1"); } catch {}
+  let progress=target,from=target,started=0;
+  function reflectChoice(){
+    mapElement.classList.toggle("town-night",Boolean(target));
+    nightButton.setAttribute("aria-pressed",String(Boolean(target)));
+    nightButton.title=target?"切换至白天":"切换至夜晚";
+  }
+  function paintTime(t:number){
+    const lamps=T.MathUtils.smoothstep(t,.20,.92);
+    nightAmount.value=t;nightLights.visible=lamps>0;
+    sky.color.lerpColors(daySky,blueSky,t);sky.groundColor.lerpColors(dayGround,blueGround,t);
+    sky.intensity=T.MathUtils.lerp(1.58,.78,t);
+    sun.color.lerpColors(daySun,moon,t).lerp(amber,.55*Math.sin(Math.PI*t));
+    sun.intensity=T.MathUtils.lerp(3.48,.74,t);
+    for(const {light,power} of pointLights)light.intensity=power*lamps;
+    for(const material of fades.values())material.opacity=lamps;
+    litSilk.color.lerpColors(daySilk.color,silkColor,lamps);litSilk.emissiveIntensity=lamps;
+    for(const halo of halos)halo.visible=lamps>0;
+    haloMaterial.opacity=.60*lamps;poolMaterial.opacity=.27*lamps;spills.material.opacity=.63*lamps;
+    mapElement.style.setProperty("--town-dusk",(t*100).toFixed(2)+"%");
+  }
+  function advanceTime(now:number){
+    if(progress===target)return;
+    const duration=2000*Math.abs(target-from);
+    const fraction=T.MathUtils.smoothstep(now-started,0,duration);
+    progress=T.MathUtils.lerp(from,target,fraction);
+    paintTime(progress);
+  }
+  reflectChoice();paintTime(progress);
+  nightButton.onclick=()=>{
+    const now=performance.now();advanceTime(now);
+    from=progress;started=now;target=1-target;reflectChoice();
+    try { localStorage.setItem("frontier.town.night",String(target)); } catch {}
+  };
   // At this distance the front wall appears about a fifth wider than the rear wall.
   const distance = 166;
   const pitch = Math.PI * .192;
   const radius = distance * Math.cos(pitch);
   const render = (renderer:T.WebGLRenderer,dt:number,pageHeight:number,
     {angle,zoomCenter,camera}: {angle:number; zoomCenter:T.Vector2; camera:T.PerspectiveCamera})=>{
+    advanceTime(performance.now());
     arcs.rotation.z += dt * .85;
     glow.opacity = .50 + .16 * Math.sin(arcs.rotation.z * 3);
     millWheel.rotation.z+=dt*.42;
