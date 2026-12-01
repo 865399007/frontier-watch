@@ -94,7 +94,7 @@ function house(x:number,z:number,w:number,h:number,tavern=false) {
   for(const side of [-1,1]) {
     for(const end of [-1,1]) box(g,vermilion,side*(w/2-.06),h/2+.2,end*d/2,.16,h,.15);
     const windowX=side*w*.31;
-    box(g,dark,windowX,h*.56,d*.5+.03,.65,.65,.09);
+    box(g,dark,windowX,h*.56,d*.5+.03,.65,.65,.09).name="paper-window";
     for(const offset of [-.16,.16]) box(g,"#d2a871",windowX+offset,h*.56,d*.5+.09,.055,.58,.05);
     box(g,wood,windowX,h*.55,d*.5+.10,.67,.07,.06);
   }
@@ -227,7 +227,7 @@ function bridgeHeight(x:number,z:number) {
   const offset = (x-canalX(z))/(canalWidth(z)+.68);
   return Math.max(0,1-offset*offset)*1.46;
 }
-function addRiver(env:T.Group, scene:T.Scene) {
+function addRiver(env:T.Group, scene:T.Scene, night:{value:number}) {
   const vertices:number[]=[];
   for(let z=-20;z<21;z+=.5){
     const next=z+.5, l=canalX(z)-canalWidth(z), r=canalX(z)+canalWidth(z);
@@ -241,10 +241,10 @@ function addRiver(env:T.Group, scene:T.Scene) {
   water.setAttribute("position",new T.Float32BufferAttribute(vertices,3));water.computeVertexNormals();
   const clock={value:0};
   const waterMaterial=new T.ShaderMaterial({
-    uniforms:{clock},
+    uniforms:{clock,night},
     vertexShader:`varying vec2 river; void main(){river=position.xz;
       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-    fragmentShader:`varying vec2 river; uniform float clock;
+    fragmentShader:`varying vec2 river; uniform float clock; uniform float night;
       void main(){
         float bank=-12.7+1.65*sin((river.y-2.0)*.115);
         float width=2.0+1.34*exp(-pow(abs(river.y+15.0),2.0)/18.0);
@@ -252,7 +252,8 @@ function addRiver(env:T.Group, scene:T.Scene) {
         float wave=sin(river.y*9.0+sin(river.x*3.1+clock*.28)*1.7-clock*.82);
         float flicker=smoothstep(.84,.98,wave)*smoothstep(.3,.85,sin(river.x*7.0+river.y*2.1));
         vec3 col=mix(vec3(.17,.47,.53),vec3(.36,.63,.58),margin*.8);
-        gl_FragColor=vec4(col+flicker*.11,1.);
+        col=mix(col,vec3(.019,.061,.095)+margin*.018,night);
+        gl_FragColor=vec4(col+flicker*mix(.11,.045,night),1.);
         #include <colorspace_fragment>
       }`
   });
@@ -602,11 +603,31 @@ export function makeTown() {
   }
   roof(arsenal,3.05,1.40,2.22,.60,roofColors);
   arsenal.rotation.y=.02;
+  const nightAmount={value:0};
+  const nightLights=new T.Group();scene.add(nightLights);
+  const windowFrames:T.Matrix4[]=[];
+  const halos:T.Sprite[]=[];
+  const lightCanvas=document.createElement("canvas");lightCanvas.width=lightCanvas.height=64;
+  const brush=lightCanvas.getContext("2d")!;
+  const glowGradient=brush.createRadialGradient(32,32,0,32,32,32);
+  for(const [stop,color] of [[0,"#fff1bd"],[.14,"rgba(255,192,88,.91)"],[.42,"rgba(255,132,38,.28)"],[1,"rgba(255,101,25,0)"]] as const)
+    glowGradient.addColorStop(stop,color);
+  brush.fillStyle=glowGradient;brush.fillRect(0,0,64,64);
+  const haloTexture=new T.CanvasTexture(lightCanvas);haloTexture.colorSpace=T.SRGBColorSpace;
+  const haloMaterial=new T.SpriteMaterial({map:haloTexture,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+  const poolMaterial=new T.MeshBasicMaterial({map:haloTexture,color:"#ffc380",transparent:true,opacity:.48,depthWrite:false,blending:T.AdditiveBlending});
+  const poolGeometry=new T.PlaneGeometry(1,1);
+  function lightPool(x:number,z:number,width:number){
+    const pool=new T.Mesh(poolGeometry,poolMaterial);
+    pool.rotation.x=-Math.PI/2;pool.scale.set(width,width*.82,1);
+    pool.position.set(x,.26,z);nightLights.add(pool);
+  }
   const windUpdates:((time:number)=>void)[]=[];
   function extractWindProps(root:T.Group){
     const props:T.Object3D[]=[];
     root.updateMatrixWorld(true);
     root.traverse(obj=>{
+      if(obj.name==="paper-window")windowFrames.push(obj.matrixWorld.clone());
       if(["corner-pennant","hanging-banner","hanging-lantern"].includes(obj.name))props.push(obj);
     });
     for(const prop of props){
@@ -616,6 +637,9 @@ export function makeTown() {
       const phase=mount.matrix.elements[12]*.42+mount.matrix.elements[14]*.31;
       mount.add(prop);prop.position.set(0,0,0);prop.rotation.set(0,0,0);prop.scale.setScalar(1);
       if(prop.name==="hanging-lantern"){
+        const halo=new T.Sprite(haloMaterial);halo.position.set(0,-.44,.06);
+        halo.scale.setScalar(1.35);prop.add(halo);halos.push(halo);
+        lightPool(mount.matrix.elements[12],mount.matrix.elements[14],3.2);
         windUpdates.push(t=>{
           prop.rotation.z=.072*Math.sin(t*1.85+phase)+.017*Math.sin(t*2.9+phase);
           prop.rotation.x=.035*Math.sin(t*1.62+phase);
@@ -850,7 +874,7 @@ export function makeTown() {
   scene.add(millWheel);
   const axleLength=(millX-1.26-wheelX)/Math.sin(wheelYaw);
   beam(env,dark,[wheelX,1.38,wheelZ],[millX-1.26,1.38,wheelZ+axleLength*Math.cos(wheelYaw)],.18);
-  const waterClock=addRiver(env,scene);
+  const waterClock=addRiver(env,scene,nightAmount);
   const cargoBoat=riverBoat(true);scene.add(cargoBoat);
   let voyage=-.83;
   for(const z of [7.6,12.0]){
@@ -888,6 +912,41 @@ export function makeTown() {
   const wind=forestWind(trees);
   extractWindProps(env);
   scene.add(batch(env),wind.model);
+  const paper=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:"#ffd290"}),windowFrames.length);
+  const pane=new T.Matrix4().makeTranslation(0,0,.53).scale(new T.Vector3(.90,.90,1));
+  windowFrames.forEach((frame,i)=>paper.setMatrixAt(i,frame.multiply(pane)));
+  nightLights.add(paper);
+  const shade=new T.SphereGeometry(1,10,8);
+  const silk=new T.MeshBasicMaterial({color:"#ffb15c"});
+  for(const [x,z] of booths){
+    const shadeMesh=new T.Mesh(shade,silk);
+    shadeMesh.position.set(x-.79,1.57,z+.67);shadeMesh.scale.set(.12,.17,.12);
+    nightLights.add(shadeMesh);
+    beam(nightLights,wood,[x-.79,1.74,z+.67],[x-.79,1.99,z+.67],.025);
+    const lamp=new T.Sprite(haloMaterial);lamp.position.set(x-.79,1.57,z+.67);
+    lamp.scale.setScalar(.94);nightLights.add(lamp);lightPool(x,z+.96,4.7);
+  }
+  for(const [x,z,power] of [[-3,-4,70],[4,4,83],[-4,7,52],[0,-18,65],[0,22,55],[16,-4,55]]){
+    const flame=new T.PointLight(0xffbb70,power,13,2);flame.position.set(x,3.3,z);nightLights.add(flame);
+  }
+  const nightButton=document.querySelector<HTMLButtonElement>("#town-night")!;
+  function setNight(night:boolean){
+    nightAmount.value=Number(night);nightLights.visible=night;
+    for(const halo of halos)halo.visible=night;
+    sky.color.setHex(night?0xabc7ed:0xe1ecf6);sky.groundColor.setHex(night?0x5a5665:0xd9c4a5);
+    sky.intensity=night ? .78 : 1.58;
+    sun.color.setHex(night?0xadc6ea:0xffe9cf);sun.intensity=night ? .74 : 3.48;
+    document.getElementById("map")!.classList.toggle("town-night",night);
+    nightButton.setAttribute("aria-pressed",String(night));
+    nightButton.title=night?"切换至白天":"切换至夜晚";
+  }
+  let initialNight=false;
+  try { initialNight=localStorage.getItem("frontier.town.night")==="1"; } catch {}
+  setNight(initialNight);
+  nightButton.onclick=()=>{
+    const night=!nightAmount.value;setNight(night);
+    try { localStorage.setItem("frontier.town.night",night?"1":"0"); } catch {}
+  };
   const shirts=["#587f76","#a7614e","#6e7793","#ad894f","#7f9161","#a37484"];
   const models=shirts.map((c,i)=>civilian(c,i%2===0,i));
   for(const [i,[x,z]] of booths.entries()){
@@ -900,8 +959,9 @@ export function makeTown() {
     [[10.8,-10.6],[19.4,-10.6],[19.4,.2],[10.8,.2],[10.8,10.6],[18.5,10.6],[10.8,10.6],[10.8,-10.6]],
     [[-1.2,-2.45],[6.5,-2.45],[6.5,-.65],[5.95,1.9],[5.95,4.1],[2.2,5.1],[-1.2,5.1],[-1.2,-2.45]]
   ];
-  const walkers=Array.from({length:40},(_,i)=>{
-    const model=models[i%models.length].clone();scene.add(model);
+  const walkers=Array.from({length:50},(_,i)=>{
+    const model=models[i%models.length].clone();
+    (i<40?scene:nightLights).add(model);
     const route=routes[i%routes.length].slice();
     if(i%2)route.reverse();
     return {model,route,index:i%(route.length-1),progress:(i*.37)%1,wait:0,speed:.77+(i%4)*.11,phase:i*1.7};
@@ -924,6 +984,7 @@ export function makeTown() {
     cargoBoat.position.set(bx,.33+.016*Math.sin(voyage*28),bz);
     cargoBoat.rotation.y=-Math.atan2(speed,.18975*Math.cos((bz-2)*.115)*speed-.42*Math.sin(voyage));
     for(const w of walkers){
+      if(!nightAmount.value && w.model.parent===nightLights)continue;
       const a=w.route[w.index],b=w.route[w.index+1];
       if(w.wait<=0){
         w.progress+=dt*w.speed/Math.max(.01,Math.hypot(b[0]-a[0],b[1]-a[1]));
