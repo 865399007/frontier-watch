@@ -316,7 +316,8 @@ export class View {
         );
         return Math.hypot(p.x - a.x - t * dx, p.z - a.z - t * dz) < 0.96;
       });
-    let dragAngle: number | null = null;
+    let dragMode: "pan" | "rotate" | null = null;
+    let lastX = 0, lastY = 0;
     const background = (e: PointerEvent) =>
       e.target === c || e.target === document.body;
     document.body.addEventListener("pointerdown", (e) => {
@@ -328,32 +329,43 @@ export class View {
       const blank =
         e.target !== c ||
         (!onRoad(p) && nodes.every((n) => dist(n, p) >= 1.15));
-      dragAngle =
-        blank && !this.moved && !this.aim && this.selected < 0
-          ? this.angle
-          : null;
+      dragMode = null;
+      if (blank && !this.moved && !this.aim && this.selected < 0) {
+        dragMode = this.host.classList.contains("mission-home") || e.shiftKey ? "rotate" : "pan";
+        lastX = e.clientX;
+        lastY = e.clientY;
+      }
     });
     document.body.addEventListener("pointermove", (e) => {
       if (e.target === c) this.hover = this.point(e.clientX, e.clientY);
       const start = this.pointer.get(e.pointerId);
       if (!start) return;
       if (dist(start, pt(e.clientX, e.clientY)) >= 6) this.moved = true;
-      if (this.moved && dragAngle !== null) {
-        this.angle =
-          dragAngle - ((e.clientX - start.x) * Math.PI) / this.host.clientWidth;
-        this.updateCamera(this.host.clientWidth / this.host.clientHeight);
+      if (this.moved && dragMode) {
+        const width = this.host.clientWidth, height = this.host.clientHeight;
+        const dx = e.clientX - lastX, dy = e.clientY - lastY;
+        if (dragMode === "rotate") {
+          this.angle -= dx * Math.PI / width;
+        } else {
+          this.zoomCenter.x -= 2 * dx / (width * this.camera.zoom);
+          this.zoomCenter.y += 2 * dy / (height * this.camera.zoom);
+          this.zoomCenter.clampScalar(-0.9, 0.9);
+        }
+        lastX = e.clientX;
+        lastY = e.clientY;
+        this.updateCamera(width / height);
       }
     });
     const cancel = (e: PointerEvent) => {
       if (!this.pointer.delete(e.pointerId)) return;
       this.moved = true;
-      dragAngle = null;
+      dragMode = null;
     };
     document.body.addEventListener("pointercancel", cancel);
     document.body.addEventListener("lostpointercapture", cancel);
     document.body.addEventListener("pointerup", (e) => {
       if (!this.pointer.delete(e.pointerId)) return;
-      dragAngle = null;
+      dragMode = null;
       if (this.moved) return;
       const p = this.point(e.clientX, e.clientY);
       const inside = e.target === c && (p.x / 15) ** 2 + (p.z / 9.5) ** 2 <= 1;
