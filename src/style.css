@@ -255,6 +255,7 @@ body { background: radial-gradient(ellipse at center,#52684f,#20372c); }
   height: 100%;
   object-fit: contain;
 }
+.hp-track, .hp-track i { border-radius: 999px; }
 .hp-track {
   position: absolute;
   inset: auto 2px 2px;

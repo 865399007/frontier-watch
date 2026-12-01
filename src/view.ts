@@ -29,6 +29,36 @@ const light = (s: T.Scene) => {
 const initialYaw = Math.atan2(30, 15);
 const battleIntroSeconds = 0.8;
 
+// Keep the cap radius circular as the fill width and camera scale change.
+function healthBarPart(geometry: T.PlaneGeometry, color: number, depthTest: boolean) {
+  return new T.Mesh(geometry, new T.ShaderMaterial({
+    uniforms: { tint: { value: new T.Color(color) } },
+    transparent: true,
+    depthTest,
+    depthWrite: false,
+    vertexShader: `
+      varying vec2 offset;
+      varying vec2 halfSize;
+      void main() {
+        halfSize = 0.5 * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz));
+        offset = (uv * 2.0 - 1.0) * halfSize;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform vec3 tint;
+      varying vec2 offset;
+      varying vec2 halfSize;
+      void main() {
+        float radius = min(halfSize.x, halfSize.y);
+        vec2 corner = abs(offset) - halfSize + radius;
+        float edge = length(max(corner, 0.0)) + min(max(corner.x, corner.y), 0.0) - radius;
+        float alpha = 1.0 - smoothstep(-fwidth(edge), 0.0, edge);
+        gl_FragColor = vec4(tint, alpha);
+        #include <colorspace_fragment>
+      }`,
+  }));
+}
+
 export class View {
   renderer = new T.WebGLRenderer({
     antialias: true,
@@ -200,7 +230,7 @@ export class View {
     const allyBar = new T.Group();
     const barGeometry = new T.PlaneGeometry(1, 1);
     for (const color of [0x344839, 0x95da73]) {
-      const part = new T.Mesh(barGeometry, new T.MeshBasicMaterial({color, depthTest: false, depthWrite: false}));
+      const part = healthBarPart(barGeometry, color, false);
       part.renderOrder = 10 + allyBar.children.length;
       allyBar.add(part);
     }
@@ -248,14 +278,11 @@ export class View {
     for (const [id, col] of [
       ["bar", 0x454940],
       ["health", 0xcf5947],
-    ] as const)
-      this.resources.set(
-        id,
-        new T.Mesh(
-          new T.PlaneGeometry(1, 0.092),
-          new T.MeshBasicMaterial({ color: col }),
-        ),
-      );
+    ] as const) {
+      const part = healthBarPart(barGeometry, col, true);
+      part.renderOrder = id === "bar" ? 8 : 9;
+      this.resources.set(id, part);
+    }
     this.inputs();
     this.camera.zoom = 1.15;
     new ResizeObserver(() => this.resize()).observe(host);
@@ -632,7 +659,7 @@ export class View {
           bar.position.copy(m.position);
           bar.position.y += top * unitScale + (id === "health" ? 0.009 : 0);
           bar.quaternion.copy(this.camera.quaternion);
-          bar.scale.x = (id === "bar" ? 1 : e.hp / e.max) * unitScale;
+          bar.scale.set((id === "bar" ? 1 : T.MathUtils.clamp(e.hp / e.max, 0, 1)) * unitScale, 0.092, 1);
           if (id === "health") bar.translateZ(0.015);
         }
       }
