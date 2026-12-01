@@ -1,6 +1,6 @@
 import * as T from "three";
 import { beam, boulder, box, cyl, pine, rock } from "./art";
-import { dist, nodes, position, pt, roadSpot, type Point } from "./data";
+import { dist, nodes, path, position, pt, roadSpot, type Point } from "./data";
 import { mission } from "./missions";
 
 type Motif = "fir" | "orchard" | "pool" | "terrace" | "ridge" | "ruin" | "crop" | "crystals" | "caps" | "bones" | "kiln" | "cloth";
@@ -157,6 +157,7 @@ function habitat(g: T.Group, kind: Motif, [soil, stone, accent]: Landscape, phas
 export function dressOuterLandscape(g: T.Group, land: Point[][]) {
   const theme=landscapes[mission.id];
   if (!theme) return;
+  const village=path[path.length-1];
   const woodland=mission.id==="outpost";
   const size=woodland?13.4:15;
   const phase=(mission.seed%360)*Math.PI/180;
@@ -173,6 +174,7 @@ export function dressOuterLandscape(g: T.Group, land: Point[][]) {
     for(const shift of [0,.95,-.95,1.9,-1.9,2.85,-2.85]) {
       const x=u*size+shift;
       const center=pt(x,z);
+      if (dist(center,village)<2.15+3.23*scale) continue;
       if (occupied.some(p=>dist(p.center,center)<p.radius+1.85*scale)) continue;
       const footprint=[center];
       for(let k=0;k<16;k++) {
@@ -203,7 +205,7 @@ export function dressOuterLandscape(g: T.Group, land: Point[][]) {
     const r=size*inset/(x**8+z**8)**.125;
     const p=pt(x*r,z*r);
     if(Math.abs(p.z)<7.8 && Math.abs(p.x)<12) continue;
-    if(occupied.some(o=>dist(o.center,p)<o.radius+0.45)) continue;
+    if(dist(p,village)<3 || occupied.some(o=>dist(o.center,p)<o.radius+0.45)) continue;
     if(!land.some(piece=>[p,pt(p.x+.8,p.z),pt(p.x-.8,p.z),pt(p.x,p.z+.8),pt(p.x,p.z-.8)].every(q=>inside(q,piece)))) continue;
     const near=roadSpot(p);
     if(dist(p,position(near.d,near.lane))<2.3 || nodes.some(n=>dist(n,p)<2.1)) continue;

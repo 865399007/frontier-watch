@@ -55,6 +55,7 @@ export function dressFrontier(g:T.Group,id:string,seed:number) {
   if(!colors) return;
   let state=seed;
   const random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+  const village = path[path.length-1];
   // Small patches follow the usable terrain while leaving the road and tower foundations legible.
   for(let i=0;i<175;i++){
     const x=(random()-.5)*28,z=(random()-.5)*17,p=pt(x,z);
@@ -92,7 +93,7 @@ export function dressFrontier(g:T.Group,id:string,seed:number) {
     const a=cluster*2.4;
     const x=12.3*Math.cos(a),z=7.7*Math.sin(a);
     const p=pt(x,z), near=roadSpot(p);
-    if(dist(p,position(near.d,near.lane))<2.35 || nodes.some(n=>dist(n,p)<2.3)) continue;
+    if(dist(p,village)<3.45 || dist(p,position(near.d,near.lane))<2.35 || nodes.some(n=>dist(n,p)<2.3)) continue;
     if(g.children.some(o=>Math.hypot(o.position.x-x,o.position.z-z)<1.35 && o.position.y>.45)) continue;
     for(let j=0;j<3;j++){
       const dx=x+.55*Math.cos(j*2.1),dz=z+.5*Math.sin(j*2.1),h=.58+random()*.75;
@@ -261,14 +262,6 @@ export function dressFrontier(g:T.Group,id:string,seed:number) {
     cyl(g,"#89a09a",x,3.09,z,.05,.92,.58,6);
     rock(g,"#cfb87e",x,3.47,z,.14,.22,.14);
   } else if(id==="crown"){
-    const x=9.9,z=-3;
-    for(const dz of [-1.45,1.45]){
-      box(g,"#a4a28e",x,1.45,z+dz,1.55,2.9,1.38);
-      cyl(g,"#536472",x,3.55,z+dz,0,1.2,1.55,4).rotation.y=Math.PI/4;
-      box(g,"#b76552",x-.81,1.92,z+dz,.07,1.03,.42);
-    }
-    box(g,"#b4ad97",x,2.66,z,1.39,.6,2.1);
-    flag(g,x,2.92,z,"#b96752");
     for(let j=0;j<7;j++)pine(g,-6+j*1.15,-6.8+.33*Math.cos(j),.79+.17*(j%3),j*.17);
   }
 }
@@ -363,7 +356,9 @@ export function frontierMotion(id: string) {
       const pennant=box(group,"#b6634c",.21+i*.33,0,0,.35,.47-i*.08,.05);
       pennant.position.y=-i*.053;
     }
-    group.position.set(9.9,4.06,-3);
+    const village=path[path.length-1];
+    cyl(group,"#815737",0,-.43,0,.04,.06,1.25,7);
+    group.position.set(village.x,3.08,village.z);
     return {model:group,update(t:number){group.rotation.y=.32*Math.sin(2*t);}};
   }
   const count=id==="salt"?3:10;
