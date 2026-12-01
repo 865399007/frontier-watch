@@ -47,7 +47,7 @@ export class SceneMusic {
     this.bus = bus;
     bus.connect(ctx.destination);
     bus.gain.setValueAtTime(0, ctx.currentTime);
-    bus.gain.linearRampToValueAtTime(.19, ctx.currentTime + .35);
+    bus.gain.linearRampToValueAtTime(.25, ctx.currentTime + .35);
     this.step = 0;
     this.next = ctx.currentTime + .035;
     const tick = () => {
