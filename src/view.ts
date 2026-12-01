@@ -638,6 +638,11 @@ export class View {
         this.aim ? 3 : t ? range(t) : this.previewRange || 1.2,
       );
     }
+    if (this.host.classList.contains("mission-home")) {
+      this.heroPosition = null;
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
     for (const e of g.enemies) {
       const reaction = this.feedback.contact(e.id);
       const m = this.take(
