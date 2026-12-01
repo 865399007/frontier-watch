@@ -78,6 +78,31 @@ function plaque(text:string) {
   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
   return new T.Mesh(new T.PlaneGeometry(1.49,.49),new T.MeshBasicMaterial({map:texture}));
 }
+function gateGuard(side: number) {
+  const guard = new T.Group(), iron = "#4b6266", brass = "#bc965c";
+  guard.position.set(side * 1.64, .13, 1.48);
+  guard.rotation.y = -side * .16;
+  for (const leg of [-1, 1]) {
+    rock(guard, dark, leg*.095, .19, .035, .094, .18, .12);
+    rock(guard, iron, leg*.19, .79, 0, .10, .14, .13);
+  }
+  cyl(guard, vermilion, 0, .45, 0, .18, .24, .30, 10);
+  for (let row=0; row<3; row++)
+    cyl(guard, row===0 ? dark : iron, 0, .57+row*.094, 0, .21+row*.009, .23+row*.009, .12, 10);
+  box(guard, brass, 0, .56, .21, .095, .07, .04);
+  rock(guard, "#d3a17b", 0, .99, .026, .16, .18, .15);
+  cyl(guard, iron, 0, 1.12, 0, .08, .195, .16, 12);
+  cyl(guard, brass, 0, 1.047, 0, .193, .196, .035, 12);
+  rock(guard, "#a54336", 0, 1.26, -.045, .067, .13, .094);
+  const grip = side*.28;
+  beam(guard, wood, [grip,.16,.12], [grip,1.66,.12], .05);
+  cyl(guard, vermilion, grip, 1.61, .12, .042, .078, .16, 8);
+  cyl(guard, "#bdccca", grip, 1.79, .12, 0, .073, .25, 4);
+  beam(guard, iron, [side*.18,.78,0], [grip,.67,.12], .105);
+  rock(guard, "#d3a17b", grip, .67, .12, .063,.063,.06);
+  rock(guard, dark, -side*.20,.63,.03,.074,.12,.076);
+  return guard;
+}
 function southGate(g:T.Group) {
   const face=new T.Shape();
   face.moveTo(-2.85,0); face.lineTo(-1.17,0); face.lineTo(-1.17,1.08);
@@ -93,6 +118,7 @@ function southGate(g:T.Group) {
     block.rotation.z=angle;
   }
   for(const side of [-1,1]){
+    g.add(gateGuard(side));
     for(let i=0;i<3;i++)box(g,"#bcaf98",side*1.30,.19+i*.36,1.035,.28,.34,.14);
     const leaf=new T.Group();leaf.position.set(side*1.16,.14,.26);
     leaf.rotation.y=-side*.80;g.add(leaf);
