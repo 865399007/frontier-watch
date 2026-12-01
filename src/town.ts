@@ -1160,8 +1160,8 @@ export function makeTown() {
     from=progress;started=now;target=1-target;reflectChoice();
     try { localStorage.setItem("frontier.town.night",String(target)); } catch {}
   };
-  // At this distance the front wall appears about a fifth wider than the rear wall.
-  const distance = 166;
+  // A long viewing distance keeps the side walls nearly parallel in the overview.
+  const distance = 480;
   const pitch = Math.PI * .192;
   const radius = distance * Math.cos(pitch);
   const render = (renderer:T.WebGLRenderer,dt:number,pageHeight:number,
@@ -1196,8 +1196,8 @@ export function makeTown() {
     const {clientWidth:w,clientHeight:h}=renderer.domElement;
     const half=Math.max(28.6,w/pageHeight*18.05);
     const vertical=half*h/w;
-    camera.position.set(radius*Math.sin(angle),2.0+distance*Math.sin(pitch),1.6+radius*Math.cos(angle));
-    camera.lookAt(0,2.0,1.6);
+    camera.position.set(radius*Math.sin(angle),2.0+distance*Math.sin(pitch),radius*Math.cos(angle));
+    camera.lookAt(0,2.0,0);
     camera.fov=T.MathUtils.radToDeg(2*Math.atan(vertical/distance));
     const offsetX=zoomCenter.x*w*camera.zoom/2;
     const offsetY=-zoomCenter.y*h*camera.zoom/2+(h-pageHeight)/2+1.35*w/(2*half)*camera.zoom;
