@@ -574,11 +574,6 @@ export function makeTown() {
     [3.9,3.15,"#678c95",3],[1.85,8.2,"#bf734c",1],[-8.2,-3.0,"#7c9d86",3]
   ] as const;
   for(const [x,z,color,goods] of booths)env.add(stall(x,z,color,goods));
-  for(const [x,z,color] of [[3.8,7.3,"#c26c43"],[-2.95,.82,"#c7a255"],[6.8,-2.0,"#bc9459"]] as const){
-    cyl(env,wood,x,1.10,z,.058,.075,2.15);
-    cyl(env,color,x,2.32,z,.10,1.08,.52,10);
-    cyl(env,"#d8b474",x,2.62,z,.07,.09,.13,8);
-  }
 
   // Reuse the battlefield crown geometry and its three evergreen palettes.
   function plantPine(x:number,z:number,size:number){
