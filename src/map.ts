@@ -6,6 +6,7 @@ import {
   newScenery,
   stonePaving,
 } from "./biomes";
+import { dressOuterLandscape } from "./outer-landscape";
 import { frontierMotion } from "./frontier-scenery";
 import { mission } from "./missions";
 import { battlefieldLandmark, landmarkSite } from "./landmark";
@@ -262,15 +263,6 @@ export function makeMap() {
         blade.rotation.z = (j - 1) * 0.28;
       }
     }
-    // Extend the woodland into the newly exposed northern and southern shelves.
-    for (const [cx, cz] of [[-10,-10], [-2,-11], [7,-10], [10,9], [4,11], [-2,10]]) {
-      for (let i = 0; i < 4; i++) {
-        const x = cx + 1.28 * Math.cos(i * 2.4);
-        const z = cz + 1.12 * Math.sin(i * 2.4);
-        pine(trees, x, z, .72 + .18 * (i % 3), i * .21);
-      }
-      boulder(g, "#99a18e", cx + 1.5, .18, cz, .62, .43, .51);
-    }
     // Sentinel gate, paired turrets, portcullis and pennants.
     const gate = new T.Group();
     gate.position.set(10.75, 0, -3);
@@ -323,6 +315,7 @@ export function makeMap() {
     flag(g, -10.4, 0.05, 0.15, "#b96536");
     flag(g, 8.9, 0.05, -1.85, "#b54f39");
   } else newScenery(g);
+  dressOuterLandscape(g, current.land);
   const model = batch(g);
   const motion = frontierMotion(mission.id);
   if (motion) model.add(motion.model);
