@@ -156,3 +156,8 @@
 .page-content p { margin: 5px 0 0; font-size: 14px; line-height: 1.6; white-space: pre-line }
 #hero-page article { grid-column: 1 / -1 }
 #hero-page img { width: clamp(80px, 26dvh, 156px) }
+#hero-page article button {
+  margin-top: .6em; padding: .4em 1em; border-radius: 6px;
+  background: #365342; color: #fff4cd; font-weight: bold;
+}
+#hero-page article button:disabled { background: #dbe1cc; color: #476047 }

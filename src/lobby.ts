@@ -1,5 +1,6 @@
+import { heroes, heroIds, selectedHero } from "./heroes";
 import { mission, missions } from "./missions";
-import { branches, rules, towers, type TowerId } from "./data";
+import { branches, towers, type TowerId } from "./data";
 import { PlatformAdapter } from "./platform";
 
 export function setupLobby(platform: PlatformAdapter, icons: Record<string, string>) {
@@ -46,8 +47,34 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
     card(towers[id].name, towers[id].desc + " · 建造 " + towers[id].cost + " 金币", icons[id])));
   home.querySelector("#tech-page .page-content")!.append(...towerIds.map(id =>
     card(towers[id].name + "进阶", branches[id].map(b => b.name + " · " + b.desc).join("\n"), icons[id])));
-  home.querySelector("#hero-page .page-content")!.append(
-    card("圣骑士", "生命 " + rules.heroHP + " · 近战守卫\n盾击 · 圣光治疗", icons.hero));
+  const roster = home.querySelector("#hero-page .page-content")!;
+  function showRoster() {
+    const current = selectedHero();
+    roster.replaceChildren(...heroIds.map(id => {
+      const hero = heroes[id];
+      const entry = card(hero.name, hero.role + " · 生命 " + hero.hp + "\n" +
+        hero.skills.map((name,i) => name + " · " + hero.tips[i]).join("\n"), icons[id]);
+      const choose = document.createElement("button");
+      choose.textContent = current === id ? "已出战" : "选择出战";
+      choose.disabled = current === id;
+      choose.setAttribute("aria-label", hero.name + " · " + choose.textContent);
+      choose.onclick = () => {
+        try { localStorage.setItem("frontier.hero", id); } catch {}
+        const url = new URL(location.href);
+        url.searchParams.set("hero", id);
+        history.replaceState(null, "", url);
+        for (const link of Array.from(home.querySelectorAll<HTMLAnchorElement>("a[href]"))) {
+          const target = new URL(link.href);
+          target.searchParams.set("hero", id);
+          link.href = target.href;
+        }
+        showRoster();
+      };
+      entry.lastElementChild!.append(choose);
+      return entry;
+    }));
+  }
+  showRoster();
   home.querySelector("#town-page .page-content")!.append(...missions.map(m =>
     card(m.name, "战役记录　" + stars(m.id) + " / 3 星")));
 

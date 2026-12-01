@@ -1,3 +1,4 @@
+import { selectedHero } from "./heroes";
 import { mission, missions } from "./missions";
 import "./style.css";
 import "./home.css";
@@ -16,18 +17,17 @@ document
 const platform =
   (window as Window & { frontierPlatform?: PlatformAdapter })
     .frontierPlatform ?? new BrowserAdapter();
-let game = new Game(),
+let game = new Game(selectedHero()),
   aim = -1,
   modal = "",
   saved = false;
 const view = new View($("map")),
   dialog = $<HTMLDialogElement>("dialog");
 const menu = new TowerMenu($("wheel"), $("catalog"), view.icons);
-const skills = ["盾击", "圣光治疗", "王国援军", "皇家轰炸"],
-  skillIcons = ["shield", "heal", "army", "bomb"],
+const skills = [...game.profile.skills, "王国援军", "皇家轰炸"],
+  skillIcons = [...game.profile.icons, "army", "bomb"],
   desc = [
-    "震晕身边地面敌人",
-    "治疗自己与附近士兵",
+    ...game.profile.tips,
     "点选道路，召唤三名临时士兵",
     "点选区域，造成范围伤害",
   ];
@@ -71,10 +71,10 @@ function updateSmall() {
   $("gold").textContent = String(game.gold);
   $("hero-hp").textContent =
     game.hero.hp > 0
-      ? Math.ceil(game.hero.hp) + " / " + rules.heroHP
+      ? Math.ceil(game.hero.hp) + " / " + game.profile.hp
       : Math.ceil(game.hero.dead) + " 秒后复活";
   $("hero-bar").style.width =
-    Math.max(0, (game.hero.hp / rules.heroHP) * 100) + "%";
+    Math.max(0, (game.hero.hp / game.profile.hp) * 100) + "%";
   $("speed").textContent = game.speed + "×";
   $("stage").textContent = game.paused ? "已暂停" : status();
   const b = $<HTMLButtonElement>("start");
@@ -146,7 +146,7 @@ function refresh() {
     tip ||
     (aim >= 0
       ? "选择" + skills[aim] + "的目标位置"
-      : view.heroSelected ? "点击道路或空地移动圣骑士"
+      : view.heroSelected ? "点击道路或空地移动" + game.profile.name
       : "");
   $("map-tip").hidden = !$("map-tip").textContent;
   if (game.ended && !saved) {
@@ -291,7 +291,7 @@ function show(id: string) {
   } else if (id === "guide") {
     title = "守望手册";
     body =
-      "<p>守住当前关卡的 10 波进攻。在暂停菜单中选择「选择地图」可切换战场。点击空塔位，在圆盘上选择塔型，再点同一按钮确认建造。点击已建塔，上方升级，三级可从两个方向中选择一个进阶，下方出售，均需再次点击确认。点空白处或按 Esc 收起圆盘。</p><p>箭塔与法师塔可对空。法师对付重甲，炮塔清理集群，兵营士兵拦截地面敌人。</p><p>鼠标在空白处按住左键左右拖动可旋转地图，按住 Shift 加左键拖动可平移。触屏上单指拖动战场空白处可平移，双指转动可旋转，张开或捏合可缩放。先点击圣骑士或其头像，再点击道路或空地移动。Q 盾击、W 治疗，按 1 或 2 再点击战场释放援军或轰炸。出兵口的圆环显示下一波倒计时，点击圆环或按空格可提前迎敌。Esc 暂停。</p>";
+      "<p>守住当前关卡的 10 波进攻。在暂停菜单中选择「选择地图」可切换战场。点击空塔位，在圆盘上选择塔型，再点同一按钮确认建造。点击已建塔，上方升级，三级可从两个方向中选择一个进阶，下方出售，均需再次点击确认。点空白处或按 Esc 收起圆盘。</p><p>箭塔与法师塔可对空。法师对付重甲，炮塔清理集群，兵营士兵拦截地面敌人。</p><p>鼠标在空白处按住左键左右拖动可旋转地图，按住 Shift 加左键拖动可平移。触屏上单指拖动战场空白处可平移，双指转动可旋转，张开或捏合可缩放。先点击英雄或其头像，再点击道路或空地移动。Q、W 释放英雄技能，按 1 或 2 再点击战场释放援军或轰炸。出兵口的圆环显示下一波倒计时，点击圆环或按空格可提前迎敌。Esc 暂停。</p>";
   } else if (id === "result") {
     title = game.stars ? mission.name + "守住了" : "防线失守";
     body =
@@ -362,7 +362,7 @@ function resume() {
 function reset() {
   dialog.close();
   modal = "";
-  game = new Game();
+  game = new Game(selectedHero());
   saved = false;
   clear();
   bind();
@@ -424,7 +424,10 @@ document.onkeydown = (e) => {
   const i = ["q", "w", "1", "2"].indexOf(k);
   if (i >= 0) skill(i);
 };
-$("hero-img").setAttribute("src", view.icons.hero);
+$("hero-img").setAttribute("src", view.icons[game.heroId]);
+$("hero-img").setAttribute("alt", game.profile.name);
+$("hero-label").textContent = game.profile.name;
+$("hero-select").setAttribute("aria-label", "选择" + game.profile.name);
 bind();
 refresh();
 if (openingPicker) {

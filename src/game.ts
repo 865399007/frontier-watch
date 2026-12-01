@@ -1,3 +1,4 @@
+import { heroes, type HeroId } from "./heroes";
 import { towerShotHeight } from "./data";
 import { Pool } from "./pool";
 import {
@@ -63,6 +64,7 @@ export type Tower = {
   priority: number;
 };
 export type Shot = {
+  launchHeight?: number;
   level: number;
   branch?: Branch;
   a: Point;
@@ -150,7 +152,10 @@ export class Game {
   onAttack = (_cue: AttackCue) => {};
   onImpact = (_cue: ImpactCue) => {};
   onSound = (_id: string) => {};
-  constructor() {
+  private barrierUntil = 0;
+  get profile() { return heroes[this.heroId]; }
+  constructor(readonly heroId: HeroId = "hero") {
+    this.hero.hp = this.profile.hp;
     validate();
   }
   get ended() {
@@ -264,16 +269,16 @@ export class Game {
     if (this.heroOrdered) return;
     this.heroThink -= dt;
     if (this.heroThink > 0) return;
-    const nearby = this.enemies.filter(e => e.hp > 0 && e.type !== "bat" &&
-      dist(this.guardPost, e.p) <= 2.8).sort((a,b) => dist(a.p,h.p) - dist(b.p,h.p));
+    const nearby = this.enemies.filter(e => e.hp > 0 && (this.heroId === "frost" || e.type !== "bat") &&
+      dist(this.guardPost, e.p) <= this.profile.leash).sort((a,b) => dist(a.p,h.p) - dist(b.p,h.p));
     this.heroThink = .32;
     for (const enemy of nearby) {
-      if (dist(h.p, enemy.p) < 1.35) {
+      if (dist(h.p, enemy.p) < this.profile.reach) {
         h.route = [];
         return;
       }
       const route = this.findHeroPath(h.p, enemy.p);
-      if (route.length && route.every(p => dist(p, this.guardPost) <= 2.8)) {
+      if (route.length && route.every(p => dist(p, this.guardPost) <= this.profile.leash)) {
         h.route = route;
         return;
       }
@@ -383,6 +388,12 @@ export class Game {
       this.onChange();
     }
   }
+  private iceBolt(e: Enemy, amount: number) {
+    const a = {...this.hero.p};
+    this.attack("mage", a, e.p, .95, 1, 0);
+    this.shots.push(this.shotPool.acquire({a, b:{...e.p}, target:e.id, type:"mage",
+      level:1, branch:0, damage:amount, launchHeight:.95, duration:.23, t:0}));
+  }
   skill(i: number, p?: Point) {
     if (
       this.paused ||
@@ -397,7 +408,34 @@ export class Game {
       return false;
     const h = this.hero.p,
       spot = p || h;
-    if (i === 0) {
+    if (i < 2 && this.heroId === "frost") {
+      const targets = this.enemies.filter(e => e.hp > 0 && dist(h,e.p) <= (i === 0 ? 3.6 : 5));
+      if (i === 0) {
+        this.effect(h, "shield");
+        for (const e of targets) {
+          e.stun = Math.max(e.stun,2.5);
+          this.hit(e, 8, true, "mage", h, 1, 0);
+        }
+      } else {
+        targets.sort((a,b) => dist(h,a.p)-dist(h,b.p));
+        if (!targets.length) return false;
+        for (const e of targets.slice(0,3)) this.iceBolt(e, 30);
+      }
+      this.hero.lastStrike = this.time;
+    } else if (i < 2 && this.heroId === "forge") {
+      if (i === 0) {
+        this.hero.lastStrike = this.time;
+        this.effect(h,"blast");
+        for (const e of this.enemies.filter(e => e.hp > 0 && e.type !== "bat" && dist(h,e.p) <= 3.2)) {
+          e.stun = Math.max(e.stun,.8);
+          this.hit(e, 36, true, "blast", h);
+        }
+      } else {
+        this.hero.hp = Math.min(this.profile.hp,this.hero.hp + 24);
+        this.barrierUntil = this.time + 5;
+        this.effect(h,"shield");
+      }
+    } else if (i === 0) {
       this.attack("shield", h, h, 0.8);
       this.enemies
         .filter((e) => e.type !== "bat" && dist(h, e.p) < 2.8)
@@ -407,8 +445,8 @@ export class Game {
         });
       this.effect(h, "shield");
     }
-    if (i === 1) {
-      this.hero.hp = Math.min(R.heroHP, this.hero.hp + R.heal);
+    else if (i === 1) {
+      this.hero.hp = Math.min(this.profile.hp, this.hero.hp + R.heal);
       this.armies
         .filter((s) => s.hp > 0 && dist(s.p, h) < 4)
         .forEach(
@@ -485,7 +523,7 @@ export class Game {
       h = this.hero;
     if (h.hp <= 0) {
       if ((h.dead -= dt) <= 0) {
-        h.hp = R.heroHP;
+        h.hp = this.profile.hp;
         h.route = [];
         this.heroOrdered = false;
       }
@@ -512,25 +550,31 @@ export class Game {
       const current = h.p;
       h.cd -= dt;
       const foe = this.enemies.find(
-        (e) => e.hp > 0 && e.type !== "bat" && dist(e.p, this.guardPost) <= 2.8 && dist(e.p, current) < 1.35,
+        (e) => e.hp > 0 && (this.heroId === "frost" || e.type !== "bat") && dist(e.p, this.guardPost) <= this.profile.leash && dist(e.p, current) < this.profile.reach,
       );
       if (foe && !this.heroOrdered) {
         h.route = [];
         h.facing = heading(current, foe.p, h.facing);
-        foe.facing = heading(foe.p, current, foe.facing);
-        blocked.add(foe.id);
+        const engaged = foe.type !== "bat" && dist(foe.p,current) < 1.45;
+        if (engaged) {
+          foe.facing = heading(foe.p, current, foe.facing);
+          blocked.add(foe.id);
+        }
         if (h.cd <= 0) {
           h.lastStrike = this.time;
-          this.attack("melee", current, foe.p, 0.83);
-          this.hit(foe, 13, false, "melee", current);
-          h.cd = 0.85;
+          if (this.heroId === "frost") this.iceBolt(foe, this.profile.damage);
+          else {
+            this.attack("melee", current, foe.p, 0.83);
+            this.hit(foe, this.profile.damage, false, "melee", current);
+          }
+          h.cd = this.profile.interval;
         }
-        if (foe.hp > 0 && foe.stun <= 0) {
+        if (engaged && foe.hp > 0 && foe.stun <= 0) {
           this.enemySwing(foe, current);
-          h.hp -= dt * (foe.type === "king" ? 18 : 5);
+          h.hp -= dt * (foe.type === "king" ? 18 : 5) * (this.time < this.barrierUntil ? .35 : 1);
         }
         if (h.hp <= 0) h.dead = R.revive;
-      } else h.hp = Math.min(R.heroHP, h.hp + dt * 1.6);
+      } else h.hp = Math.min(this.profile.hp, h.hp + dt * 1.6);
     }
     const pursued = new Set<number>();
     for (const s of this.armies) {
@@ -612,6 +656,7 @@ export class Game {
         this.attack(t.type, source, e.p, towerShotHeight, t.level, t.branch);
         this.shots.push(
           this.shotPool.acquire({
+            launchHeight: towerShotHeight,
             a: source,
             b: { ...e.p },
             target: e.id,

@@ -1,3 +1,4 @@
+import type { HeroId } from "./heroes";
 import * as T from "three";
 import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -466,10 +467,54 @@ function heroArmour(body: T.Group, swordArm: T.Group, offHand: T.Group) {
     [0,.15,.028],[0,.15,-.028],[0,.835,0],
   ].map(([x,y,z])=>new T.Vector3(x,y,z))),edge,0,0,0,1,1,1,sword);
 }
-export function knight(hero = true, role: import("./game").SoldierRole = "soldier", level = 1, branch?: Branch) {
+function frostSeer(body: T.Group, staff: T.Group, hand: T.Group) {
+  cyl(body,"#42628a",0,.54,0,.205,.38,.60,12);
+  cyl(body,"#93cbce",0,.30,0,.34,.38,.11,12);
+  rock(body,"#526fa0",0,.80,0,.27,.32,.22);
+  rock(body,"#d7beaa",0,1.15,.08,.20,.23,.17);
+  rock(body,"#52769c",0,1.22,-.045,.248,.30,.20);
+  for(const sign of [-1,1]) {
+    const arm = sign < 0 ? hand : staff;
+    rock(arm,"#d0ded9",sign*.27,.84,-.015,.19,.13,.17);
+    rock(arm,"#547b9c",sign*.32,.70,.06,.12,.16,.12);
+    rock(arm,"#ccae9c",sign*.35,.61,.14,.08,.085,.085);
+    const lock = rock(body,"#e1e8dc",sign*.173,1.09,.12,.068,.22,.066);
+    lock.rotation.z = sign*.17;
+    const feather=rock(body,"#a4ddd9",sign*.19,1.42,-.075,.057,.18,.075);
+    feather.rotation.z = -sign*.55;
+  }
+  beam(staff,"#61566a",[.37,.17,.16],[.42,1.52,.16],.065);
+  for(const sign of [-1,1]) beam(staff,"#b6cbd0",[.42,1.28,.16],[.42+sign*.14,1.53,.16],.052);
+  cyl(staff,"#65c8de",.42,1.51,.16,.125,0,.24,5);
+  cyl(staff,"#cbf6f2",.42,1.71,.16,0,.125,.16,5);
+}
+function forgeWarden(body: T.Group, hammer: T.Group, hand: T.Group) {
+  rock(body,"#554943",0,.71,0,.34,.33,.25);
+  cyl(body,"#855a41",0,.47,0,.30,.32,.15,10);
+  rock(body,"#a86e4d",0,.73,.07,.30,.26,.20);
+  rock(body,"#d09c76",0,1.10,.06,.25,.23,.20);
+  cyl(body,"#585b58",0,1.26,0,.18,.28,.21,10);
+  cyl(body,"#ba925f",0,1.17,0,.28,.28,.07,10);
+  for (const sign of [-1,1]) {
+    const arm = sign < 0 ? hand : hammer;
+    rock(arm,"#615954",sign*.34,.75,0,.17,.19,.18);
+    rock(arm,"#a37b57",sign*.35,.87,0,.21,.13,.20);
+    rock(arm,"#705341",sign*.37,.60,.12,.13,.12,.11);
+    const braid=rock(body,"#ad5c37",sign*.094,.96,.195,.107,.19,.09);
+    braid.rotation.z=-sign*.19;
+    cyl(body,"#cf9963",sign*.084,.84,.20,.068,.058,.045,8);
+  }
+  beam(hammer,"#694a37",[.38,.45,.15],[.48,1.26,.2],.10);
+  box(hammer,"#4b5254",.48,1.26,.20,.56,.30,.30);
+  for (const sign of [-1,1]) box(hammer,"#a17552",.48+sign*.24,1.26,.20,.10,.32,.32);
+  box(hammer,"#f5a451",.48,1.26,.36,.095,.18,.025).rotation.z=.48;
+}
+export function knight(hero = true, role: import("./game").SoldierRole = "soldier", level = 1, branch?: Branch, heroId: HeroId = "hero") {
   const g = new T.Group(), weapon = new T.Group(), shieldArm = new T.Group();
 
-  if (hero) heroArmour(g, weapon, shieldArm);
+  if (hero && heroId === "frost") frostSeer(g, weapon, shieldArm);
+  else if (hero && heroId === "forge") forgeWarden(g, weapon, shieldArm);
+  else if (hero) heroArmour(g, weapon, shieldArm);
   else {
     box(g, "#39706c", 0, 0.63, 0, 0.6, 0.55, 0.4);
     box(g, "#d5a850", 0, 0.48, 0.02, 0.63, 0.12, 0.43);

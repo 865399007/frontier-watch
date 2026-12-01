@@ -1,3 +1,4 @@
+import { heroIds, isHeroId } from "./heroes";
 import { towerScale, towerShotHeight } from "./data";
 import { cliffDepth } from "./biomes";
 import { CombatFeedback, unitScale, attackColor } from "./combat-feedback";
@@ -135,7 +136,7 @@ export class View {
     r.setSize(156, 156, false);
     for (const key of [
       ...Object.keys(towers),
-      "hero",
+      ...heroIds,
       "goblin",
       "wolf",
       "orc",
@@ -144,8 +145,8 @@ export class View {
       "king",
     ]) {
       let obj =
-        key === "hero"
-          ? knight()
+        isHeroId(key)
+          ? knight(true, "soldier", 1, undefined, key)
           : key in towers
             ? towerModel(key as TowerId)
             : creature(key);
@@ -222,7 +223,7 @@ export class View {
     this.ring = new T.Mesh(new T.RingGeometry(0.978, 1, 80), ringMat);
     this.ring.rotation.x = -Math.PI / 2;
     this.scene.add(this.ring);
-    this.resources.set("hero", knight());
+    for (const id of heroIds) this.resources.set(id, knight(true, "soldier", 1, undefined, id));
     const rallyFlag = new T.Group();
     flag(rallyFlag, 0, 0, 0, "#49869a");
     this.resources.set("rallyFlag", batch(rallyFlag));
@@ -679,12 +680,12 @@ export class View {
     this.heroPosition = h.hp > 0 ? h.p : null;
     if (h.hp > 0) {
       const p = h.p,
-        m = this.take("hero");
+        m = this.take(g.heroId);
       m.position.set(p.x, 0.07, p.z);
       m.scale.setScalar(unitScale);
       m.rotation.y = h.facing;
-      poseKnight(m, "soldier", h, g.time);
-      this.drawAllyBar(p, h.hp, rules.heroHP, true);
+      poseKnight(m, g.heroId === "forge" ? "hammer" : g.heroId === "frost" ? "pike" : "soldier", h, g.time);
+      this.drawAllyBar(p, h.hp, g.profile.hp, true);
       if (this.heroSelected) {
         const halo = this.take("fxmove") as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>;
         halo.material.opacity = 1;
@@ -726,7 +727,7 @@ export class View {
         const m=this.take(key);
         m.position.set(
           s.a.x+(s.b.x-s.a.x)*u,
-          towerShotHeight*(1-u)+.68*unitScale*u+(s.type==="cannon"?2.6:.36)*Math.sin(Math.PI*u),
+          (s.launchHeight ?? towerShotHeight)*(1-u)+.68*unitScale*u+(s.type==="cannon"?2.6:.36)*Math.sin(Math.PI*u),
           s.a.z+(s.b.z-s.a.z)*u,
         );
         const size=(1-i/(trail+1))*(1+.16*(s.level-1));

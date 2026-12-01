@@ -285,3 +285,35 @@ test("同营小兵跨出常规索敌范围支援，敌人只对一人造成近�
   g.step(rules.step);
   assert.equal(g.armies.filter((s,i) => s.hp < before[i]).length, 1);
 });
+
+test("霜羽先知冻结飞行敌人，冰矢最多选三个目标", () => {
+  const g = new Game("frost");
+  assert.equal(g.hero.hp, 110);
+  assert.equal(g.skill(1), false);
+  for (let i = 0; i < 4; i++) {
+    const d = nearest(g.hero.p) + 2 + i * .2;
+    g.enemies.push({id:i, type:"bat", facing:0, d, p:position(d), hp:100, max:100, stun:0, flash:0});
+  }
+  assert.ok(g.skill(0));
+  assert.ok(g.enemies.every(e => e.stun === 2.5));
+  assert.ok(g.skill(1));
+  assert.deepEqual(g.shots.map(s => s.target), [0,1,2]);
+  advance(g, 12);
+  assert.ok(g.enemies[0].hp < g.enemies[3].hp);
+});
+
+test("熔炉铁卫的震击只影响地面敌人，壁垒减轻近战伤害", () => {
+  const g = new Game("forge");
+  const d = nearest(g.hero.p);
+  for (const type of ["orc","bat"] as const)
+    g.enemies.push({id:g.enemies.length, type, facing:0,d,p:position(d),hp:500,max:500,stun:0,flash:0});
+  assert.ok(g.skill(0));
+  assert.ok(g.enemies[0].hp < 500);
+  assert.equal(g.enemies[1].hp,500);
+  g.hero.hp = 150;
+  g.enemies[0].stun = 0;
+  assert.ok(g.skill(1));
+  assert.equal(g.hero.hp,174);
+  g.step(rules.step);
+  assert.ok(Math.abs(174-g.hero.hp-5*.35*rules.step)<1e-8);
+});
