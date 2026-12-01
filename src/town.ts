@@ -54,10 +54,10 @@ function roof(g: T.Group, width: number, depth: number, y: number, rise: number,
 function lantern(g:T.Group,x:number,y:number,z:number) {
   const parts=new T.Group();
   beam(parts,dark,[0,0,0],[0,-.26,0],.035);
-  rock(parts,"#ba5040",0,-.44,0,.20,.24,.18);
   for(const sign of [-1,1])cyl(parts,"#c4a063",0,-.44+sign*.19,0,.12,.12,.055);
   box(parts,"#ce9550",0,-.74,0,.045,.16,.045);
   const lamp=batch(parts);lamp.name="hanging-lantern";
+  rock(lamp,"#ba5040",0,-.44,0,.20,.24,.18).name="silk-shade";
   lamp.position.set(x,y+.44,z);g.add(lamp);
 }
 
@@ -606,6 +606,17 @@ export function makeTown() {
   const nightAmount={value:0};
   const nightLights=new T.Group();scene.add(nightLights);
   const windowFrames:T.Matrix4[]=[];
+  const lanternBodies:T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>[]=[];
+  const silkCanvas=document.createElement("canvas");silkCanvas.width=128;silkCanvas.height=64;
+  const silkBrush=silkCanvas.getContext("2d")!;
+  const silkGradient=silkBrush.createLinearGradient(0,0,0,64);
+  for(const [stop,color] of [[0,"#a61b17"],[.24,"#ee3020"],[.56,"#ff5134"],[.80,"#f13424"],[1,"#b82018"]] as const)
+    silkGradient.addColorStop(stop,color);
+  silkBrush.fillStyle=silkGradient;silkBrush.fillRect(0,0,128,64);
+  silkBrush.fillStyle="rgba(130,12,13,.18)";
+  for(let x=0;x<128;x+=16)silkBrush.fillRect(x,0,1,64);
+  const silkMap=new T.CanvasTexture(silkCanvas);silkMap.colorSpace=T.SRGBColorSpace;
+  const litSilk=new T.MeshStandardMaterial({color:"#761b14",emissive:0xffffff,emissiveMap:silkMap,roughness:1});
   const halos:T.Sprite[]=[];
   const lightCanvas=document.createElement("canvas");lightCanvas.width=lightCanvas.height=64;
   const brush=lightCanvas.getContext("2d")!;
@@ -614,7 +625,7 @@ export function makeTown() {
     glowGradient.addColorStop(stop,color);
   brush.fillStyle=glowGradient;brush.fillRect(0,0,64,64);
   const haloTexture=new T.CanvasTexture(lightCanvas);haloTexture.colorSpace=T.SRGBColorSpace;
-  const haloMaterial=new T.SpriteMaterial({map:haloTexture,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+  const haloMaterial=new T.SpriteMaterial({map:haloTexture,color:"#ff705a",opacity:.60,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
   const poolMaterial=new T.MeshBasicMaterial({map:haloTexture,color:"#ffc380",transparent:true,opacity:.27,depthWrite:false,blending:T.AdditiveBlending});
   const poolGeometry=new T.PlaneGeometry(1,1);
   function lightPool(x:number,z:number,width:number){
@@ -637,6 +648,7 @@ export function makeTown() {
       const phase=mount.matrix.elements[12]*.42+mount.matrix.elements[14]*.31;
       mount.add(prop);prop.position.set(0,0,0);prop.rotation.set(0,0,0);prop.scale.setScalar(1);
       if(prop.name==="hanging-lantern"){
+        lanternBodies.push(prop.getObjectByName("silk-shade") as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>);
         const halo=new T.Sprite(haloMaterial);halo.position.set(0,-.44,.06);
         halo.scale.setScalar(1.35);prop.add(halo);halos.push(halo);
         lightPool(mount.matrix.elements[12],mount.matrix.elements[14],3.2);
@@ -944,9 +956,8 @@ export function makeTown() {
   });
   nightLights.add(paper,spills);
   const shade=new T.SphereGeometry(1,10,8);
-  const silk=new T.MeshBasicMaterial({color:"#ffb15c"});
   for(const [x,z] of booths){
-    const shadeMesh=new T.Mesh(shade,silk);
+    const shadeMesh=new T.Mesh(shade,litSilk);
     shadeMesh.position.set(x-.79,1.57,z+.67);shadeMesh.scale.set(.12,.17,.12);
     nightLights.add(shadeMesh);
     beam(nightLights,wood,[x-.79,1.74,z+.67],[x-.79,1.99,z+.67],.025);
@@ -958,7 +969,9 @@ export function makeTown() {
     const flame=new T.PointLight(0xffbb70,power,13,2);flame.position.set(x,3.8,z);nightLights.add(flame);
   }
   const nightButton=document.querySelector<HTMLButtonElement>("#town-night")!;
+  const daySilk=lanternBodies[0].material;
   function setNight(night:boolean){
+    for(const body of lanternBodies)body.material=night?litSilk:daySilk;
     nightAmount.value=Number(night);nightLights.visible=night;
     for(const halo of halos)halo.visible=night;
     sky.color.setHex(night?0xabc7ed:0xe1ecf6);sky.groundColor.setHex(night?0x5a5665:0xd9c4a5);
