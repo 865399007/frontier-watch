@@ -468,6 +468,9 @@ function frame(now: number) {
   const delta = Math.min(0.2, (now - last) / 1000);
   last = now;
   if (portraitScreen.matches || (openingPicker && $("battle-page").hidden)) {
+    if (openingPicker && !portraitScreen.matches && !document.hidden && !$("town-page").hidden) {
+      view.drawTown(delta, $("town-page").clientHeight);
+    }
     requestAnimationFrame(frame);
     return;
   }

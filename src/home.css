@@ -175,3 +175,6 @@
 .research-line span { font-variant-numeric: tabular-nums; font-size: 13px }
 .research-line button { background: #395b48; color: #fff4d5; width: 34px; height: 34px; border-radius: 6px; font-size: 21px }
 .research-line button:disabled { background: #e4e4d6; color: #8a9583 }
+.lobby-subpage.town-open > #battlefield { visibility: visible }
+#town-page { background: transparent; pointer-events: none; padding: var(--top) var(--left) }
+#town-title { margin: 0; font-size: clamp(17px, 3.5dvh, 27px); color: #354f40 }

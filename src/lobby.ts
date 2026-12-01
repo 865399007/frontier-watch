@@ -126,9 +126,6 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
     }));
   }
   showRoster();
-  home.querySelector("#town-page .page-content")!.append(...missions.map(m =>
-    card(m.name, "战役记录　" + stars(m.id) + " / 3 星")));
-
   const buttons = Array.from(home.querySelectorAll<HTMLButtonElement>(".home-dock button"));
   function displayRoute() {
     const route = location.hash.slice(1);
@@ -141,6 +138,7 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
         document.title = (selected === "battle" ? "选择关卡" : button.textContent?.trim()) + " · 边境守望";
       } else button.removeAttribute("aria-current");
     }
+    home.parentElement!.classList.toggle("town-open", selected === "town");
     home.parentElement!.classList.toggle("lobby-subpage", selected !== "battle");
   }
   for (const button of buttons) button.onclick = () => { location.hash = button.dataset.section!; };

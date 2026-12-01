@@ -1,3 +1,4 @@
+import { makeTown } from "./town";
 import { heroIds, isHeroId } from "./heroes";
 import { towerScale, towerShotHeight } from "./data";
 import { cliffDepth } from "./biomes";
@@ -294,6 +295,10 @@ export class View {
   // Camera-space offsets in fractions of the unzoomed view's half extents.
   private zoomCenter = new T.Vector2();
   private introElapsed: number | null = null;
+  private town?: ReturnType<typeof makeTown>;
+  drawTown(delta: number, height: number) {
+    (this.town ??= makeTown(light))(this.renderer, delta, height);
+  }
   frameMissionPreview() {
     this.camera.zoom = 0.765;
     this.zoomCenter.x = 0.36 / this.camera.zoom;
