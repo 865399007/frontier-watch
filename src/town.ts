@@ -615,7 +615,7 @@ export function makeTown() {
   brush.fillStyle=glowGradient;brush.fillRect(0,0,64,64);
   const haloTexture=new T.CanvasTexture(lightCanvas);haloTexture.colorSpace=T.SRGBColorSpace;
   const haloMaterial=new T.SpriteMaterial({map:haloTexture,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
-  const poolMaterial=new T.MeshBasicMaterial({map:haloTexture,color:"#ffc380",transparent:true,opacity:.48,depthWrite:false,blending:T.AdditiveBlending});
+  const poolMaterial=new T.MeshBasicMaterial({map:haloTexture,color:"#ffc380",transparent:true,opacity:.27,depthWrite:false,blending:T.AdditiveBlending});
   const poolGeometry=new T.PlaneGeometry(1,1);
   function lightPool(x:number,z:number,width:number){
     const pool=new T.Mesh(poolGeometry,poolMaterial);
@@ -914,8 +914,35 @@ export function makeTown() {
   scene.add(batch(env),wind.model);
   const paper=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:"#ffd290"}),windowFrames.length);
   const pane=new T.Matrix4().makeTranslation(0,0,.53).scale(new T.Vector3(.90,.90,1));
-  windowFrames.forEach((frame,i)=>paper.setMatrixAt(i,frame.multiply(pane)));
-  nightLights.add(paper);
+  // Project a soft fan from each window sill onto the ground in front of its facade.
+  const spillCanvas=document.createElement("canvas");spillCanvas.width=96;spillCanvas.height=128;
+  const spillBrush=spillCanvas.getContext("2d")!;
+  const pixels=spillBrush.createImageData(96,128);
+  for(let y=0;y<128;y++)for(let x=0;x<96;x++){
+    const depth=y/127,across=Math.abs((x-47.5)/48);
+    const edge=Math.max(0,1-(across/(.31+.68*depth))**2);
+    const alpha=edge*edge*(1-depth)**1.45*Math.min(1,depth*22);
+    const i=(y*96+x)*4;
+    pixels.data.set([255,199,134,Math.round(255*alpha)],i);
+  }
+  spillBrush.putImageData(pixels,0,0);
+  const spillTexture=new T.CanvasTexture(spillCanvas);spillTexture.colorSpace=T.SRGBColorSpace;
+  const spills=new T.InstancedMesh(poolGeometry,new T.MeshBasicMaterial({map:spillTexture,
+    transparent:true,opacity:.63,depthWrite:false,blending:T.AdditiveBlending}),windowFrames.length);
+  const projection=new T.Object3D();
+  windowFrames.forEach((frame,i)=>{
+    const outward=new T.Vector3(0,0,1).transformDirection(frame);
+    const position=new T.Vector3().setFromMatrixPosition(frame);
+    const length=3.3+.55*position.y;
+    projection.position.copy(position).addScaledVector(outward,length*.5);
+    projection.position.y=.235;
+    projection.rotation.order="YXZ";
+    projection.rotation.set(-Math.PI/2,Math.atan2(outward.x,outward.z),0);
+    projection.scale.set(2.15,length,1);projection.updateMatrix();
+    spills.setMatrixAt(i,projection.matrix);
+    paper.setMatrixAt(i,frame.multiply(pane));
+  });
+  nightLights.add(paper,spills);
   const shade=new T.SphereGeometry(1,10,8);
   const silk=new T.MeshBasicMaterial({color:"#ffb15c"});
   for(const [x,z] of booths){
@@ -926,8 +953,9 @@ export function makeTown() {
     const lamp=new T.Sprite(haloMaterial);lamp.position.set(x-.79,1.57,z+.67);
     lamp.scale.setScalar(.94);nightLights.add(lamp);lightPool(x,z+.96,4.7);
   }
-  for(const [x,z,power] of [[-3,-4,70],[4,4,83],[-4,7,52],[0,-18,65],[0,22,55],[16,-4,55]]){
-    const flame=new T.PointLight(0xffbb70,power,13,2);flame.position.set(x,3.3,z);nightLights.add(flame);
+  for(const [x,z,power] of [[-3,-3,26],[4,4,30],[-4,7,20],[0,-15.8,23],[0,22,28],[16,-2,32],
+    [-18,-8,27],[-18,10,29],[17,-12.5,26],[17,10.6,31]]){
+    const flame=new T.PointLight(0xffbb70,power,13,2);flame.position.set(x,3.8,z);nightLights.add(flame);
   }
   const nightButton=document.querySelector<HTMLButtonElement>("#town-night")!;
   function setNight(night:boolean){
