@@ -986,31 +986,26 @@ export function makeTown() {
   const portalPoint = new T.Vector3();
   const portalButton = document.getElementById("town-portal")!;
   const loader=new GLTFLoader();
-  const shrubUrls=[
-    new URL("./shrubs/Rounded.glb",import.meta.url),
-    new URL("./shrubs/Pointed.glb",import.meta.url)
-  ];
-  shrubUrls.forEach((url,kind)=>{
-    loader.loadAsync(url.href).then(({scene:model})=>{
-      const source=model.children[0] as T.Mesh;
-      const shrubs=new T.InstancedMesh(source.geometry,source.material,shrubBeds.length*3);
-      shrubs.name=source.name;
-      shrubs.castShadow=shrubs.receiveShadow=true;
-      const placement=new T.Object3D();
-      let index=0;
-      for(const [x,z] of shrubBeds){
-        for(let i=kind;i<6;i+=2){
-          const angle=i*2.39;
-          placement.position.set(x+Math.cos(angle)*(.44+i*.17),0,z+Math.sin(angle)*(.34+i*.12));
-          placement.rotation.y=x+angle;
-          placement.scale.setScalar(.73+.14*Math.sin(z+angle));
-          placement.updateMatrix();
-          shrubs.setMatrixAt(index++,placement.matrix);
-        }
+  const shrubsPerBed=6;
+  loader.loadAsync(new URL("./shrubs/Rounded.glb",import.meta.url).href).then(({scene:model})=>{
+    const source=model.children[0] as T.Mesh;
+    const shrubs=new T.InstancedMesh(source.geometry,source.material,shrubBeds.length*shrubsPerBed);
+    shrubs.name=source.name;
+    shrubs.castShadow=shrubs.receiveShadow=true;
+    const placement=new T.Object3D();
+    let index=0;
+    for(const [x,z] of shrubBeds){
+      for(let i=0;i<shrubsPerBed;i++){
+        const angle=i*2.39;
+        placement.position.set(x+Math.cos(angle)*(.44+i*.17),0,z+Math.sin(angle)*(.34+i*.12));
+        placement.rotation.y=x+angle;
+        placement.scale.setScalar((.73+.14*Math.sin(z+angle)) * (2 / 3));
+        placement.updateMatrix();
+        shrubs.setMatrixAt(index++,placement.matrix);
       }
-      scene.add(shrubs);
-    }).catch(error=>console.error("Town shrub model could not be loaded",error));
-  });
+    }
+    scene.add(shrubs);
+  }).catch(error=>console.error("Town shrub model could not be loaded",error));
   Promise.all([
     loader.loadAsync(new URL("./trees/Broadleaf.glb",import.meta.url).href),
     loader.loadAsync(new URL("./trees/Spire.glb",import.meta.url).href),
