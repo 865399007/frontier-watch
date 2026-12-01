@@ -295,7 +295,7 @@ export class View {
   // Camera-space offsets in fractions of the unzoomed view's half extents.
   private battleControls = { angle: 0, zoomCenter: new T.Vector2(), camera: this.camera };
   private introElapsed: number | null = null;
-  private townControls = { angle: 0, zoomCenter: new T.Vector2(), camera: new T.OrthographicCamera(-12,12,7,-7,.1,100) };
+  private townControls = { angle: 0, zoomCenter: new T.Vector2(), camera: new T.PerspectiveCamera(20,1,1,300) };
   private town?: ReturnType<typeof makeTown>;
   drawTown(delta: number, height: number) {
     (this.town ??= makeTown()).render(this.renderer, delta, height, this.townControls);

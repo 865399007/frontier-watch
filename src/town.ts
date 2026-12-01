@@ -1,6 +1,6 @@
 import { outline } from "./biomes";
 import * as T from "three";
-import { batch, beam, box, cyl, pine, rock } from "./art";
+import { batch, beam, box, cyl, boulder, rock } from "./art";
 
 const wood = "#846044", dark = "#57473b", stone = "#ad9f80";
 const roofColors = ["#415b61", "#536d72", "#5c787b"];
@@ -185,25 +185,42 @@ export function addSouthGate(g:T.Group, withGuards = true) {
 }
 const wallSpan = 23;
 const canalX = (z:number) => -12.7 + 1.65*Math.sin((z-2)*.115);
-const canalWidth = (z:number) => 1.76 + .95*Math.exp(-((z+15)**2)/18);
+const canalWidth = (z:number) => 2.00 + 1.34*Math.exp(-((z+15)**2)/18);
 const crossings = [-4.7, 15.1];
 function bridgeHeight(x:number,z:number) {
   const offset = (x-canalX(z))/(canalWidth(z)+.68);
   return Math.max(0,1-offset*offset)*1.46;
 }
-function addRiver(env:T.Group) {
+function addRiver(env:T.Group, scene:T.Scene) {
   const vertices:number[]=[];
   for(let z=-20;z<21;z+=.5){
     const next=z+.5, l=canalX(z)-canalWidth(z), r=canalX(z)+canalWidth(z);
     const nl=canalX(next)-canalWidth(next), nr=canalX(next)+canalWidth(next);
     vertices.push(l,.18,z,nl,.18,next,r,.18,z,r,.18,z,nl,.18,next,nr,.18,next);
-    beam(env,stone,[l,.21,z],[nl,.21,next],.18);
-    beam(env,stone,[r,.21,z],[nr,.21,next],.18);
-    if(Number.isInteger(z))box(env,"#9fc5ae",canalX(z)+Math.sin(z*17),.19,z,.14,.014,.47);
+    beam(env,"#c5b89c",[l,.31,z],[nl,.31,next],.38);
+    beam(env,"#c5b89c",[r,.31,z],[nr,.31,next],.38);
+
   }
   const water=new T.BufferGeometry();
   water.setAttribute("position",new T.Float32BufferAttribute(vertices,3));water.computeVertexNormals();
-  env.add(new T.Mesh(water,new T.MeshStandardMaterial({color:"#64b2bc"})));
+  const clock={value:0};
+  const waterMaterial=new T.ShaderMaterial({
+    uniforms:{clock},
+    vertexShader:`varying vec2 river; void main(){river=position.xz;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    fragmentShader:`varying vec2 river; uniform float clock;
+      void main(){
+        float bank=-12.7+1.65*sin((river.y-2.0)*.115);
+        float width=2.0+1.34*exp(-pow(abs(river.y+15.0),2.0)/18.0);
+        float margin=smoothstep(.48,1.0,abs(river.x-bank)/width);
+        float wave=sin(river.y*9.0+sin(river.x*3.1+clock*.28)*1.7-clock*.82);
+        float flicker=smoothstep(.84,.98,wave)*smoothstep(.3,.85,sin(river.x*7.0+river.y*2.1));
+        vec3 col=mix(vec3(.17,.47,.53),vec3(.36,.63,.58),margin*.8);
+        gl_FragColor=vec4(col+flicker*.11,1.);
+        #include <colorspace_fragment>
+      }`
+  });
+  scene.add(new T.Mesh(water,waterMaterial));
   for(const z of crossings){
     const mid=canalX(z), span=canalWidth(z)+.68, step=span/8;
     for(let i=0;i<16;i++){
@@ -223,6 +240,7 @@ function addRiver(env:T.Group) {
     for(let i=0;i<9;i++)box(env,"#aa8057",x,.35,z+i*.23,.97,.14,.22);
     for(const dz of [0,1.84])cyl(env,dark,x-.46,.40,z+dz,.09,.09,.70);
   }
+  return clock;
 }
 
 function riverBoat(covered:boolean) {
@@ -262,11 +280,12 @@ function addCityWalls(env:T.Group) {
   function wall(parent:T.Group,start:number,end:number) {
     const length=end-start,mid=(start+end)/2;
     box(parent,"#a39787",mid,.28,0,length,.50,.86);
-    box(parent,clay,mid,.92,0,length,1.03,.72);
-    box(parent,coping,mid,1.48,0,length,.14,.82);
+    box(parent,clay,mid,1.12,0,length,1.85,.96);
+    box(parent,"#ad9e89",mid,.33,.12,length,.51,1.14);
+    box(parent,coping,mid,2.09,0,length,.15,1.06);
     const bays=Math.ceil(length/.88);
     for(let i=0;i<bays;i++)
-      box(parent,"#c4b5a0",start+(i+.5)*length/bays,1.67,.23,.49,.32,.33);
+      box(parent,"#c4b5a0",start+(i+.5)*length/bays,2.32,.31,.53,.39,.36);
   }
   for(let side=0;side<4;side++){
     const line=new T.Group();
@@ -277,13 +296,30 @@ function addCityWalls(env:T.Group) {
     wall(line,-span,-2.65);wall(line,2.65,span);
     const gate=new T.Group();gate.position.x=center;line.add(gate);
     addSouthGate(gate);
+    gate.scale.set(1.19,1.1,1.08);
   }
   for(const x of [-span,span])for(const z of [-span,0,span]){
     const tower=new T.Group();tower.position.set(x,0,z);env.add(tower);
-    box(tower,clay,0,1.03,0,1.65,2.0,1.65);
+    const bastion=cyl(tower,clay,0,1.16,0,1.36,1.66,2.32,4);
+    bastion.rotation.y=Math.PI/4;
+    tower.scale.set(1.14,1.24,1.14);
     box(tower,coping,0,2.06,0,1.91,.20,1.91);
     for(const dx of [-.60,.60])for(const dz of [-.60,.60])cyl(tower,vermilion,dx,2.55,dz,.09,.105,.9);
+    box(tower,"#93543d",0,2.38,0,1.58,.63,1.58);
+    for(const side of [-1,1]){
+      box(tower,dark,0,2.47,side*.804,1.31,.28,.05);
+      for(const dx of [-.59,0,.59])box(tower,vermilion,dx,2.47,side*.85,.09,.43,.10);
+    }
     roof(tower,2.48,2.48,3,.83,roofColors);
+    if(Math.abs(z)===span){
+      cyl(tower,wood,0,4.35,0,.034,.047,1.03,7);
+      const fabric=new T.BufferGeometry();
+      fabric.setAttribute("position",new T.Float32BufferAttribute([
+        0,4.79,0,.48,4.70,.09,0,4.45,0, 0,4.45,0,.48,4.70,.09,.49,4.41,.09,
+        .48,4.70,.09,.85,4.74,-.04,.49,4.41,.09],3));
+      fabric.computeVertexNormals();
+      tower.add(new T.Mesh(fabric,new T.MeshStandardMaterial({color:"#b95843",side:T.DoubleSide})));
+    }
   }
 }
 function civilian(color:string,hat:boolean,variant:number) {
@@ -314,11 +350,21 @@ function stall(x:number,z:number,tint:string,goods:number) {
   box(g,wood,0,.55,0,1.95,.74,.78);
   box(g,"#b48a59",0,.94,0,2.14,.12,.91);
   for(const side of [-1,1]) box(g,dark,side*.95,.98,-.28,.09,1.95,.09);
-  for(let i=0;i<5;i++) {
-    const cloth=i%2?"#e7d6a9":tint;
-    const flap=box(g,cloth,(i-2)*.46,1.89,.01,.46,.09,1.32);
-    flap.rotation.x=.14;
-    box(g,cloth,(i-2)*.46,1.72,.65,.46,.16,.075);
+  const corners=[[-1.14,-.72],[1.14,-.72],[1.14,.72],[-1.14,.72]];
+  for(let i=0;i<4;i++){
+    const [x,z]=corners[i],[nx,nz]=corners[(i+1)%4];
+    const vertices:number[]=[];
+    for(let k=0;k<6;k++){
+      const edge=(t:number)=>[x+(nx-x)*t,1.98-.16*Math.sin(Math.PI*t),z+(nz-z)*t];
+      const a=edge(k/6), b=edge((k+1)/6);
+      vertices.push(0,2.36,-.08,...a,...b,...a,a[0],a[1]-.16,a[2],...b,
+        b[0],b[1]-.16,b[2],...b,a[0],a[1]-.16,a[2]);
+    }
+    const cloth=new T.BufferGeometry();
+    cloth.setAttribute("position",new T.Float32BufferAttribute(vertices,3));cloth.computeVertexNormals();
+    g.add(new T.Mesh(cloth,new T.MeshStandardMaterial({color:tint,side:T.DoubleSide})));
+    cyl(g,wood,x,1.05,z,.043,.056,2.05,7);
+    cyl(g,"#cfab69",x,2.10,z,.052,.073,.16,7);
   }
   for(let i=0;i<3;i++) {
     const dx=(i-1)*.62;
@@ -342,6 +388,22 @@ function stall(x:number,z:number,tint:string,goods:number) {
   }
   return g;
 }
+// Washes and small flecks are baked once in map space so they stay fixed during camera movement.
+function meadowTexture(){
+  const canvas=document.createElement("canvas");canvas.width=canvas.height=512;
+  const ctx=canvas.getContext("2d")!;
+  let seed=73;
+  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  ctx.fillStyle="#c4c887";ctx.fillRect(0,0,512,512);
+  for(let i=0;i<2800;i++){
+    const x=rand()*512,y=rand()*512,r=i<300?6+rand()*28:.6+rand()*2.0;
+    ctx.fillStyle=i%3?"rgba(144,155,91,.12)":"rgba(243,217,146,.26)";
+    ctx.beginPath();ctx.ellipse(x,y,r,r*(.32+.44*rand()),rand()*2,0,Math.PI*2);ctx.fill();
+  }
+  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(1/52,1/52);
+  return map;
+}
 export function makeTown() {
   const scene=new T.Scene(),env=new T.Group();
   const sky = new T.HemisphereLight(0xf4f9ff, 0xe7d2b4, 2.40);
@@ -350,18 +412,24 @@ export function makeTown() {
   sun.castShadow = true;
   scene.add(sky, sun);
   Object.assign(sun.shadow.camera,{left:-33,right:33,top:36,bottom:-36});
-  sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.035;
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.035;sun.shadow.bias=-.00025;
   const edge=outline(25.8,.7);
   const outlineShape=new T.Shape(edge.map(p=>new T.Vector2(p.x,-p.z)));
   for(const [color,depth,y] of [["#8c7957",1.28,-1.41],["#c1c58f",.16,-.14]] as const){
     const geo=new T.ExtrudeGeometry(outlineShape,{depth,bevelEnabled:true,bevelSize:.12,bevelThickness:.09,bevelSegments:1});
-    const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({color}));mesh.rotation.x=-Math.PI/2;mesh.position.y=y;env.add(mesh);
+    const meadow=y>-.2;
+    const material=meadow ? new T.MeshStandardMaterial({map:meadowTexture()}) : new T.MeshStandardMaterial({color});
+    const mesh=new T.Mesh(geo,material);
+    mesh.rotation.x=-Math.PI/2;mesh.position.y=y;
+    mesh.receiveShadow=true;
+    if(meadow)scene.add(mesh);else env.add(mesh);
   }
   const lane=(x:number,z:number,w:number,d:number) => box(env,"#d9c8a9",x,.105,z,w,.065,d);
   // The ceremonial spine links the two gates through an octagonal paved market.
-  lane(0,2.6,3.35,43.2);
-  for(const x of [10.8,19.4])lane(x,.3,1.52,39);
-  for(const z of [-10.6,.2,10.6,19.5])lane(15,z,12.9,1.62);
+  lane(0,2.6,4.35,43.2);
+  for(const x of [10.8,19.4])lane(x,.3,2.35,39);
+  for(const z of [-10.6,.2,10.6,19.5])lane(15,z,12.9,2.38);
   for(const z of crossings)lane(-11.6,z,18.6,1.9);
   for(let row=-10;row<=10;row++){
     for(let col=-7;col<=8;col++){
@@ -372,6 +440,8 @@ export function makeTown() {
     }
   }
   for(let i=0;i<16;i++)box(env,"#cbbca4",0,.145,12+i*.81,2.85,.06,.79);
+  const dais=cyl(env,"#c9b89d",0,.19,2,1.65,1.71,.11,12);
+  dais.rotation.y=Math.PI/12;
   // A carved waystone stands at the heart of the square.
   for(const [radius,h,y] of [[.84,.18,.24],[.60,.18,.42],[.42,.98,.98],[.34,.20,1.57]]){
     cyl(env,"#a99f8a",0,y,2.0,radius*.88,radius,h,8);
@@ -431,8 +501,10 @@ export function makeTown() {
   });
   // A separate northern compound, with galleries framing the raised main hall.
   lane(0,-16.9,13.4,10.8);
+  for(let r=0;r<6;r++)for(let c=0;c<5;c++)
+    box(env,(r+c)%3?"#d3c4a6":"#dccab0",(c-2)*1.15,.16,-16.45+r*.77,1.13,.055,.75);
   const hall=house(0,-20.0,6.8,3.22,true);
-  hall.position.y=.65;env.add(hall);
+  hall.scale.set(1.10,1.08,1.08);hall.position.y=.65;env.add(hall);
   box(env,"#c0ad8e",0,.45,-20.0,8,.84,4.0);
   for(let i=0;i<4;i++)box(env,"#d2c2a3",0,.17+i*.11,-16.95-i*.32,3.8,.19+i*.22,.40);
   box(hall,"#a55940",0,4.36,0,4.29,1.12,1.88);
@@ -471,7 +543,30 @@ export function makeTown() {
     [14.9,8.3,3.12,2.06,0],[20.0,4.6,2.22,1.56,.20],[20.2,15.3,2.3,1.61,-.09]
   ]){
     const home=house(x,z,w,h);home.rotation.y=yaw;env.add(home);
+    if(w>=3 && x!==-20){
+      const wing=house(w*.53,.28,1.46,h*.77);
+      home.add(wing);
+      box(home,"#bd9e74",-.24,.24,1.56,1.95,.22,.85);
+    }
+    if(z===-8.1 || z===8.1 || z===14.4){
+      shopAwning(home,w*.88,z===8.1?"#ac5a46":"#729889");
+      box(home,dark,0,.84,1.08,w*.78,1.02,.08);
+      box(home,"#ab7952",0,.54,1.56,w*.89,.65,.70);
+      for(let i=0;i<6;i++){
+        const px=(i-2.5)*w*.13;
+        cyl(home,i%2?"#ba8753":"#7e9b8d",px,1.0,1.57,.08,.13,.25,7);
+      }
+      for(const side of [-1,1])lantern(home,side*w*.40,1.52,2.27);
+    }
   }
+  // The watch drum stands under the projecting gable of the eastern market row.
+  const drum = new T.Group();drum.position.set(9.12,0,-2.51);env.add(drum);
+  for(const x of [-.50,.50]){
+    beam(drum,wood,[x-.19,.14,0],[x+.07,1.24,0],.12);
+    beam(drum,wood,[x+.18,.14,.38],[x,1.21,.04],.11);
+  }
+  cyl(drum,"#9b513b",0,1.20,.05,.54,.54,.63,18).rotation.x=Math.PI/2;
+  cyl(drum,"#d9be8b",0,1.20,.39,.49,.49,.05,18).rotation.x=Math.PI/2;
   const booths = [
     [-2.5,-4.6,"#cf7350",0],[1.2,-4.5,"#cba34d",1],[4.3,-4.2,"#638f96",2],
     [-4.35,2.9,"#739472",1],[-4.3,5.4,"#c78a4e",0],[4.6,.6,"#aa6447",2],
@@ -488,23 +583,41 @@ export function makeTown() {
   function tree(x:number,z:number,size:number,kind:"willow"|"blossom"|"green"){
     const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(size);env.add(g);
     cyl(g,wood,0,.79,0,.13,.21,1.55);
+    g.rotation.y=Math.sin(x*14+z)*2;
     const colors=kind==="blossom"?["#c28d84","#e2b1a2"]:kind==="willow"?["#879b58","#adba6a"]:["#7c975f","#adba71"];
     for(const [dx,dz,h] of [[-.48,.15,1.80],[.45,.18,2.05],[.08,-.29,2.53]]){
       beam(g,wood,[0,1.08,0],[dx,h,dz],.15);
-      rock(g,colors[0],dx,h,dz,.76,.71,.72);
-      rock(g,colors[1],dx-.11,h+.26,dz,.60,.56,.57);
-      if(kind==="willow")for(const off of [-.33,.28]){
-        rock(g,"#a3b464",dx+off,h-.43,dz+.23,.18,.86,.18);
+      boulder(g,colors[0],dx,h,dz,.76,.71,.72);
+      boulder(g,colors[1],dx-.11,h+.26,dz,.60,.56,.57);
+      if(kind==="willow")for(let k=0;k<7;k++){
+        const a=k*2.40, lx=dx+.57*Math.cos(a),lz=dz+.55*Math.sin(a);
+        const branch=rock(g,k%3?"#a4b66b":"#8fa861",lx,h-.49+.15*Math.cos(k),lz,.14,.75+.24*Math.sin(a),.17);
+        branch.rotation.z=.14*Math.cos(a);
       }
     }
   }
   for(const z of [-14,-2.3,2.4,9.2,18.1])tree(canalX(z)-canalWidth(z)-.65,z,.91,"willow");
+  for(const [x,z,scale] of [[-21,-18,1.1],[-17,-18.8,.8],[-8.6,-17.5,.8],
+    [-21.4,-6,.75],[-18.4,1.1,1],[-16.5,5.8,.77],[-7.7,9.6,.74],
+    [8.8,-18,1.0],[13,-13,.85],[18.8,-11,.80],[20.7,-3,.85],
+    [11.9,2.2,.77],[18.6,9.8,.76],[9.35,17.9,.80],[-13.9,19.8,.78]]){
+    tree(x,z,scale,"green");
+  }
   for(const x of [-7.75,7.75])tree(x,-15.7,1.22,"blossom");
   for(const [x,z] of [[-21,-20],[-18.4,-12.1],[-19,-1],[-18.7,8.5],[-19.6,19.5],[-7,11.8],
     [8.7,11.6],[12,-18.8],[18.8,-13],[12.5,-9],[20.9,-8.4],[13.2,-.6],[20,1.7],[12.6,13],[10,20.3]]){
     tree(x,z,.80+.24*Math.abs(Math.sin(x*z)),"green");
   }
 
+  // Lower tufts break the outline of the planted yards, leaving the stone streets clear.
+  for(const [x,z] of [[-20,-13.6],[-19,5.6],[-7.8,-9.8],[17.6,-12.9],[13.5,-7.8],
+    [17.1,-1.1],[18,6.8],[12.8,10],[8,16.6],[-6.7,17.8],[-15.4,17.4]]){
+    for(let i=0;i<6;i++){
+      const dx=Math.cos(i*2.39)*(.44+i*.17),dz=Math.sin(i*2.39)*(.34+i*.12);
+      boulder(env,i%2?"#a3ad71":"#8b9c63",x+dx,.28,z+dz,.34,.33+i%3*.09,.38);
+      if(i===2 || i===4) rock(env,"#deb375",x+dx,.57,z+dz,.078,.062,.075);
+    }
+  }
   // Narrow quays follow the bends. Mooring stairs descend to the water at the docks.
   for(let z=-19.5;z<20.5;z+=.75){
     for(const side of [-1,1]){
@@ -541,18 +654,47 @@ export function makeTown() {
 
   // Fenced wheat plots and a timber drying shed in the southeast corner.
   for(const [x,z] of [[13.15,15.05],[16.9,15.05],[13.15,18.65],[16.9,18.65]]){
-    box(env,"#ab9160",x,.14,z,3.45,.10,3.26);
-    for(let row=0;row<7;row++)for(let col=0;col<9;col++){
-      const gx=x-1.48+col*.36, gz=z-1.32+row*.43;
-      const height=.38+.12*Math.sin(col*5+row*17);
-      cyl(env,"#caa251",gx,.20+height/2,gz,.036,.048,height,5);
-      rock(env,(col+row)%3?"#debc69":"#cfa958",gx+.025,.21+height,gz,.09,.16,.09);
+    box(env,"#c9ab68",x,.14,z,3.45,.10,3.26);
+    for(let strip=0;strip<5;strip++)box(env,"#b39a5d",x-1.42+strip*.70,.20,z,.075,.015,3.10);
+    // Sow fine ears in uneven rows, using a single mesh for each plot.
+    const straw:number[]=[];
+    for(let row=0;row<15;row++)for(let col=0;col<24;col++){
+      const phase=col*13.7+row*23.1;
+      const gx=x-1.57+col*.136+.045*Math.sin(phase),gz=z-1.48+row*.206+.06*Math.cos(phase);
+      const h=.57+.13*Math.sin(phase*3),tip=gx+.08*Math.cos(row);
+      straw.push(gx-.025,.20,gz,gx+.025,.20,gz,tip,h,gz+.04,
+        tip-.042,h-.09,gz+.04,tip+.042,h-.04,gz+.04,tip+.055,h+.13,gz+.07);
     }
+    const crop=new T.BufferGeometry();
+    crop.setAttribute("position",new T.Float32BufferAttribute(straw,3));crop.computeVertexNormals();
+    env.add(new T.Mesh(crop,new T.MeshStandardMaterial({color:"#e0ba66",side:T.DoubleSide})));
   }
   for(const z of [13.25,20.42]){
     box(env,wood,15,.60,z,7.8,.12,.11);
     for(let x=11.2;x<19.2;x+=1.5)box(env,wood,x,.42,z,.14,.84,.14);
   }
+  const cart=new T.Group();cart.position.set(18.6,0,10.9);cart.rotation.y=1.24;env.add(cart);
+  box(cart,wood,0,.58,0,1.09,.14,1.80);
+  for(const side of [-1,1]){
+    const wheel=cyl(cart,dark,side*.59,.47,0,.44,.44,.11,12);wheel.rotation.z=Math.PI/2;
+    const hub=cyl(cart,"#b28c58",side*.66,.47,0,.18,.18,.13,8);hub.rotation.z=Math.PI/2;
+    box(cart,"#a68355",side*.5,.82,0,.09,.44,1.80);
+    beam(cart,wood,[side*.44,.60,.64],[side*.34,.33,2.03],.095);
+  }
+  for(const dz of [-.52,.04,.57])rock(cart,"#b99a63",0,.86,dz,.44,.26,.36);
+  const horse=new T.Group();horse.position.set(17.15,0,19.95);horse.rotation.y=1.16;env.add(horse);
+  rock(horse,"#996c4b",0,.85,0,.27,.33,.58);
+  const neck=rock(horse,"#8e6446",0,1.19,.43,.17,.37,.20);neck.rotation.x=.34;
+  rock(horse,"#926747",0,1.43,.64,.15,.17,.25);
+  for(const side of [-1,1]){
+    cyl(horse,dark,side*.09,1.65,.57,.018,.058,.19,6);
+    for(const dz of [-.36,.35])beam(horse,"#77563e",[side*.15,.73,dz],[side*.18,.13,dz+.055],.098);
+  }
+  rock(horse,dark,0,.66,-.54,.09,.32,.11);
+  const granary=new T.Group();granary.position.set(15.7,0,20.6);env.add(granary);
+  for(const x of [-.83,.83])for(const z of [-.49,.49])box(granary,wood,x,.72,z,.14,1.38,.14);
+  roof(granary,2.46,1.77,1.48,.59,["#a6834c","#b79959","#c7aa66"]);
+  box(granary,"#a78350",0,.59,0,1.80,.56,1.05);
   const millZ=-14.1, millX=canalX(millZ)+canalWidth(millZ)+1.35;
   const mill=house(millX,millZ,2.55,1.64);env.add(mill);
   const wheel=new T.Group();
@@ -566,9 +708,10 @@ export function makeTown() {
     }
     box(wheel,"#ad8157",x,y,0,.24,.10,.81).rotation.z=a;
   }
+  wheel.scale.setScalar(1.24);
   const millWheel=batch(wheel);
-  millWheel.position.set(millX-1.58,1.19,millZ+.76);scene.add(millWheel);
-  addRiver(env);
+  millWheel.position.set(millX-1.70,1.38,millZ+.76);scene.add(millWheel);
+  const waterClock=addRiver(env,scene);
   const cargoBoat=riverBoat(true);scene.add(cargoBoat);
   let voyage=-.83;
   for(const z of [7.6,12.0]){
@@ -622,12 +765,16 @@ export function makeTown() {
     if(i%2)route.reverse();
     return {model,route,index:i%(route.length-1),progress:(i*.37)%1,wait:0,speed:.77+(i%4)*.11,phase:i*1.7};
   });
-  const radius = 31;
+  // At this distance the front wall appears about a fifth wider than the rear wall.
+  const distance = 166;
+  const pitch = Math.PI * .192;
+  const radius = distance * Math.cos(pitch);
   const render = (renderer:T.WebGLRenderer,dt:number,pageHeight:number,
-    {angle,zoomCenter,camera}: {angle:number; zoomCenter:T.Vector2; camera:T.OrthographicCamera})=>{
+    {angle,zoomCenter,camera}: {angle:number; zoomCenter:T.Vector2; camera:T.PerspectiveCamera})=>{
     arcs.rotation.z += dt * .85;
     glow.opacity = .50 + .16 * Math.sin(arcs.rotation.z * 3);
     millWheel.rotation.z+=dt*.42;
+    waterClock.value+=dt;
     voyage+=dt*.071;
     const bz=15.9*Math.sin(voyage), speed=15.9*Math.cos(voyage);
     const bx=canalX(bz)-.20+.42*Math.cos(voyage);
@@ -648,16 +795,14 @@ export function makeTown() {
       if(w.progress>=1){w.progress=0;w.index=(w.index+1)%(w.route.length-1);if(b[1]===.17)w.wait=1.7;}
     }
     const {clientWidth:w,clientHeight:h}=renderer.domElement;
-    const half=Math.max(26.7,w/pageHeight*19.6);
-    const vertical = half*h/w;
-    const yaw = angle;
-    camera.position.set(radius*Math.sin(yaw),27,-.1+radius*Math.cos(yaw));
-    camera.lookAt(0,.68,-.1);
-    camera.left=(zoomCenter.x-1)*half;
-    camera.right=(zoomCenter.x+1)*half;
-    const centerY = zoomCenter.y - (h-pageHeight)/h/camera.zoom;
-    camera.top=(centerY+1)*vertical;
-    camera.bottom=(centerY-1)*vertical;
+    const half=Math.max(28.6,w/pageHeight*19.6);
+    const vertical=half*h/w;
+    camera.position.set(radius*Math.sin(angle),2.0+distance*Math.sin(pitch),1.6+radius*Math.cos(angle));
+    camera.lookAt(0,2.0,1.6);
+    camera.fov=T.MathUtils.radToDeg(2*Math.atan(vertical/distance));
+    const offsetX=zoomCenter.x*w*camera.zoom/2;
+    const offsetY=-zoomCenter.y*h*camera.zoom/2+(h-pageHeight)/2;
+    camera.setViewOffset(w,h,offsetX,offsetY,w,h);
     camera.updateProjectionMatrix();
     renderer.render(scene,camera);
     for (const {button,anchor} of facilities) {
