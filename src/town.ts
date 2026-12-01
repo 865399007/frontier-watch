@@ -406,9 +406,10 @@ function meadowTexture(){
 }
 export function makeTown() {
   const scene=new T.Scene(),env=new T.Group();
-  const sky = new T.HemisphereLight(0xf4f9ff, 0xe7d2b4, 2.40);
-  const sun = new T.DirectionalLight(0xffedcf, 2.15);
-  sun.position.set(-13, 29, 16);
+  // Cool skylight keeps shaded tiles legible while the sun warms exposed stone.
+  const sky = new T.HemisphereLight(0xe1ecf6, 0xd9c4a5, 1.58);
+  const sun = new T.DirectionalLight(0xffdfb8, 3.65);
+  sun.position.set(-20, 32, 11);
   sun.castShadow = true;
   scene.add(sky, sun);
   Object.assign(sun.shadow.camera,{left:-33,right:33,top:36,bottom:-36});
