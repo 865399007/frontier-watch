@@ -207,6 +207,6 @@ export class TowerMenu {
           " · 射程 " +
           range(t).toFixed(1) +
           (" · 索敌 " + priorities[t.priority])
-      : "选择塔型查看射程与造价";
+      : "";
   }
 }
