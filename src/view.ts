@@ -5,6 +5,7 @@ import * as T from "three";
 import { batch, creature, cyl, flag, knight, towerModel } from "./art";
 import { effectLifetime, Game, range } from "./game";
 import {
+  approaches,
   dist,
   enemyTypes,
   nodes,
@@ -14,6 +15,8 @@ import {
   pt,
   TowerId,
   towers,
+  rules,
+  waves,
 } from "./data";
 import { makeMap } from "./map";
 const light = (s: T.Scene) => {
@@ -34,6 +37,9 @@ export class View {
   });
   scene = new T.Scene();
   camera = new T.OrthographicCamera();
+  private waveMarkers: HTMLButtonElement[] = [];
+  private readonly entrances = (approaches.length ? approaches : [roads[0]]).map(road => road.points[0]);
+  callWave = () => {};
   private markers: HTMLButtonElement[] = [];
   private structures: (T.Group | null)[] = nodes.map(() => null);
   private keys = nodes.map(() => "");
@@ -144,6 +150,15 @@ export class View {
       b.onclick = () => this.select(i);
       this.markers.push(b);
     });
+    for (let i = 0; i < this.entrances.length; i++) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "wave-entry";
+      button.hidden = true;
+      button.onclick = () => this.callWave();
+      host.append(button);
+      this.waveMarkers.push(button);
+    }
     const ringMat = new T.MeshBasicMaterial({
       color: 0xf9da72,
       transparent: true,
@@ -462,6 +477,31 @@ export class View {
     list[i].visible = true;
     return list[i];
   }
+  private updateWaveMarkers(g: Game) {
+    const waiting = g.phase === "rest" || g.phase === "ready";
+    const count = waiting ? waves[g.wave].reduce((sum, group) => sum + group[1], 0) : 0;
+    const lanes = this.entrances.length;
+    const seconds = g.phase === "rest" ? String(Math.max(0, Math.ceil(g.rest))) : "";
+    this.waveMarkers.forEach((button, i) => {
+      // Enemies use consecutive sequence numbers to cycle through the entrances.
+      const order = (i - g.seq % lanes + lanes) % lanes;
+      button.hidden = order >= count;
+      if (button.hidden) return;
+      const p = this.entrances[i];
+      const screen = new T.Vector3(p.x, 0.5, p.z).project(this.camera);
+      button.style.left = `clamp(24px, ${(screen.x + 1) * 50}%, calc(100% - 24px))`;
+      button.style.top = `clamp(46px, ${(1 - screen.y) * 50}%, calc(100% - 7px))`;
+      button.style.setProperty("--remaining", (g.phase === "rest" ? g.rest / rules.rest : 1) * 100 + "%");
+      button.disabled = g.paused;
+      if (button.textContent !== seconds) button.textContent = seconds;
+      const label = "入口 " + (i + 1) + "，" + (seconds ? "剩余 " + seconds + " 秒，提前" : "") + "开始第 " + (g.wave + 1) + " 波";
+      if (button.title !== label) {
+        button.title = label;
+        button.setAttribute("aria-label", label);
+      }
+    });
+  }
+
   draw(g: Game, delta: number) {
     if (this.introElapsed !== null) {
       this.introElapsed += delta;
@@ -473,6 +513,7 @@ export class View {
       if (t === 1) this.introElapsed = null;
     }
     this.feedback.shakeCamera();
+    if (!this.host.classList.contains("mission-home")) this.updateWaveMarkers(g);
     if (g.time !== this.lastEnvironmentTime) {
       this.environment.update(g.time);
       this.lastEnvironmentTime = g.time;
