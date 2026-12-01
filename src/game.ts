@@ -84,6 +84,7 @@ export type ImpactCue = {
   amount: number;
   lethal: boolean;
 };
+export const effectLifetime = 1.4;
 export type Effect = { p: Point; type: string; age: number };
 export const range = (t: Tower) => towers[t.type].range + (t.level - 1) * 0.35;
 export const power = (t: Tower) =>
@@ -351,7 +352,7 @@ export class Game {
     this.cd = this.cd.map((c) => Math.max(0, c - dt));
     this.fx.forEach((f) => (f.age += dt));
     this.fx = this.fx.filter((f) => {
-      if (f.age < 0.65) return true;
+      if (f.age < effectLifetime) return true;
       this.effectPool.release(f);
       return false;
     });

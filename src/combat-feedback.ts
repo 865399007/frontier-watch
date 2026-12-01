@@ -19,6 +19,8 @@ type Contact = ImpactCue & {
   lane: number;
   seed: number;
 };
+const swingDuration = 0.42;
+const sparkDuration = 0.56;
 type Swing = AttackCue & { age: number };
 export const unitScale = 0.85;
 const height = (type: string) =>
@@ -116,7 +118,7 @@ export class CombatFeedback {
     for (const h of this.hits) h.age += real;
     for (const s of this.swings) s.age += real;
     this.hits = this.hits.filter((h) => h.age < 0.91);
-    this.swings = this.swings.filter((s) => s.age < 0.19);
+    this.swings = this.swings.filter((s) => s.age < swingDuration);
     for (const [id, h] of this.recent) if (h.age > 0.31) this.recent.delete(id);
     return real - held;
   }
@@ -184,7 +186,7 @@ export class CombatFeedback {
     ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
     ctx.clearRect(0, 0, this.width, this.screenHeight);
     for (const s of this.swings) {
-      const t = s.age / 0.19,
+      const t = s.age / swingDuration,
         unitAttack = s.kind === "melee" || s.kind === "claw" || s.kind === "shield",
         p = this.pixel(s.source, s.height * (unitAttack ? unitScale : 1)),
         q = this.pixel(s.target, 0.7 * unitScale);
@@ -219,16 +221,16 @@ export class CombatFeedback {
       const p = this.pixel(h.p, height(h.type)),
         t = h.age,
         color = style[h.kind].color;
-      if (t < 0.21) {
+      if (t < sparkDuration) {
         ctx.save();
         ctx.translate(p.x, p.y);
-        ctx.globalAlpha = 1 - t / 0.21;
+        ctx.globalAlpha = 1 - t / sparkDuration;
         ctx.fillStyle = color;
         const arms = h.force >= 1 ? 9 : 6;
         for (let i = 0; i < arms; i++) {
           const a = (i * Math.PI * 2) / arms + h.seed * 0.87;
-          const inner = 2 + t * 44 * h.force,
-            outer = inner + (1 - t / 0.21) * (6 + (i % 3) * 3) * h.force;
+          const inner = 2 + (t / sparkDuration) * 12 * h.force,
+            outer = inner + (1 - t / sparkDuration) * (6 + (i % 3) * 3) * h.force;
           ctx.save();
           ctx.rotate(a);
           ctx.beginPath();

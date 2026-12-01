@@ -3,7 +3,7 @@ import { cliffDepth } from "./biomes";
 import { CombatFeedback, unitScale } from "./combat-feedback";
 import * as T from "three";
 import { batch, creature, cyl, flag, knight, towerModel } from "./art";
-import { Game, range } from "./game";
+import { effectLifetime, Game, range } from "./game";
 import {
   dist,
   enemyTypes,
@@ -190,7 +190,7 @@ export class View {
     })) {
       const m = new T.Mesh(
         new T.RingGeometry(0.8, 1, 28),
-        new T.MeshBasicMaterial({ color: col, side: T.DoubleSide }),
+        new T.MeshBasicMaterial({ color: col, side: T.DoubleSide, transparent: true, depthWrite: false }),
       );
       m.rotation.x = -Math.PI / 2;
       this.resources.set("fx" + id, m);
@@ -403,7 +403,9 @@ export class View {
     this.counts.set(id, i + 1);
     if (!list[i]) {
       list[i] = this.resources.get(id)!.clone();
-      this.scene.add(list[i]);
+      const object = list[i];
+      if (id.startsWith("fx") && object instanceof T.Mesh) object.material = object.material.clone();
+      this.scene.add(object);
     }
     list[i].visible = true;
     return list[i];
@@ -495,7 +497,8 @@ export class View {
       m.position.set(p.x, 0.07, p.z);
       m.scale.setScalar(unitScale);
       m.rotation.y = h.facing;
-      const halo = this.take("fxmove");
+      const halo = this.take("fxmove") as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>;
+      halo.material.opacity = 1;
       halo.position.set(p.x, 0.09, p.z);
       halo.scale.setScalar(0.61 * unitScale);
     }
@@ -526,11 +529,13 @@ export class View {
       );
     }
     for (const f of g.fx) {
-      const m = this.take("fx" + f.type);
+      const m = this.take("fx" + f.type) as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>;
+      const progress = f.age / effectLifetime;
+      m.material.opacity = 1 - T.MathUtils.smoothstep(progress, 0.22, 1);
       m.position.set(f.p.x, 0.12 + f.age * 0.15, f.p.z);
       m.scale.setScalar(
         0.22 +
-          (f.type === "blast" ? 4.5 : f.type === "shield" ? 4 : 2.2) * f.age,
+          (f.type === "blast" ? 4.5 : f.type === "shield" ? 4 : 2.2) * 0.7 * (1 - (1 - progress) ** 3),
       );
     }
     this.pools.forEach((list, id) => {
