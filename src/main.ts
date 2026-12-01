@@ -146,9 +146,7 @@ function refresh() {
     (aim >= 0
       ? "选择" + skills[aim] + "的目标位置"
       : view.heroSelected ? "点击道路或空地移动圣骑士"
-      : game.phase === "ready"
-        ? "点击 ＋ 据点布置防御塔"
-        : "");
+      : "");
   $("map-tip").hidden = !$("map-tip").textContent;
   if (game.ended && !saved) {
     saved = true;
