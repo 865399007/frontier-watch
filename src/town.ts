@@ -126,7 +126,7 @@ function house(x:number,z:number,w:number,h:number,tavern=false) {
   }
   return g;
 }
-function shopAwning(g:T.Group,width:number,color:string){
+function shopAwning(g:T.Group,width:number,color:string,hangLanterns=false){
   const front=1.68;
   const stripes=7;
   for(let i=0;i<stripes;i++){
@@ -139,6 +139,12 @@ function shopAwning(g:T.Group,width:number,color:string){
   for(const side of [-1,1]){
     cyl(g,wood,side*(width/2-.08),.86,front+.94,.06,.078,1.51,8);
     beam(g,wood,[side*(width/2-.08),1.15,front+.94],[side*(width/2-.08),1.56,front+.57],.066);
+    if(hangLanterns){
+      const postX=side*(width/2-.08), hookX=side*(width/2+.44), z=front+.94;
+      beam(g,wood,[postX,1.55,z],[hookX+side*.04,1.55,z],.07);
+      beam(g,wood,[postX,1.28,z],[postX+side*.26,1.55,z],.052);
+      lantern(g,hookX,1.075,z);
+    }
   }
 }
 function gateGuard(side: number) {
@@ -694,14 +700,13 @@ export function makeTown() {
       box(home,"#bd9e74",-.24,.24,1.56,1.95,.22,.85);
     }
     if(z===-8.1 || z===8.1 || z===14.4){
-      shopAwning(home,w*.88,z===8.1?"#ac5a46":"#729889");
+      shopAwning(home,w*.88,z===8.1?"#ac5a46":"#729889",true);
       box(home,dark,0,.84,1.08,w*.78,1.02,.08);
       box(home,"#ab7952",0,.54,1.56,w*.89,.65,.70);
       for(let i=0;i<6;i++){
         const px=(i-2.5)*w*.13;
         cyl(home,i%2?"#ba8753":"#7e9b8d",px,1.0,1.57,.08,.13,.25,7);
       }
-      for(const side of [-1,1])lantern(home,side*w*.40,1.52,2.27);
     }
   }
   // The watch drum stands under the projecting gable of the eastern market row.
