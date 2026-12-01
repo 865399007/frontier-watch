@@ -3,6 +3,10 @@ import { beam, box, cyl, rock, boulder, flag, pine } from "./art";
 import { nodes, dist, roadSpot, position, pt, approaches, path } from "./data";
 
 const palettes: Record<string, string[]> = {
+  indigo: ["#84968a","#b7ac93","#d7c7a3","#728f7e","#97a789"],
+  fossil: ["#ab9072","#c5a782","#e3ce9e","#95836d","#b19b7c"],
+  lotus: ["#859c83","#b4ad88","#e0cfaa","#779a81","#a1ad91"],
+  dragonforge: ["#937a69","#af947f","#ceae92","#766f66","#9e897a"],
   harvest: ["#a59d70","#c6b07e","#e2ce9e","#95a26c","#b3ae80"],
   observatory: ["#868395","#aaa0a6","#cfbec1","#747f83","#9c99a3"],
   spore: ["#84956a","#b3a17a","#d5c39d","#788b68","#9ea881"],
@@ -102,6 +106,54 @@ export function dressFrontier(g:T.Group,id:string,seed:number) {
         rock(g,id==="marsh"?"#779269":"#85966e",dx,h+.32,dz,.49,h*.72,.48);
       }
     }
+  }
+  if (id === "indigo") {
+    hut(g,-1.8,-6.7,"#d1bd98","#5a858a");
+    for(const [x,z] of [[1,-6],[2.4,-6.2],[4,-6]]){
+      cyl(g,"#896e54",x,.44,z,.57,.43,.88,12);
+      cyl(g,"#4f728a",x,.9,z,.47,.47,.04,16);
+    }
+    for(const x of [-4,1.4]) box(g,"#80694f",x,1.34,6.4,.16,2.68,.16);
+    beam(g,"#9f8561",[-4,2.57,6.4],[1.4,2.57,6.4],.1);
+    deck(g,-3.8,5.9,13);
+  } else if(id === "fossil"){
+    for(let j=0;j<8;j++){
+      const x=-4+j*.92,z=-6.45+.22*Math.sin(j);
+      boulder(g,"#c3af8a",x,.42,z,.61,.43,.48);
+      for(const sign of [-1,1]){
+        const tall=1.26+.45*Math.sin(j*.48);
+        beam(g,"#cdb998",[x,.38,z],[x+.11,.9,z+sign*.92],.20);
+        beam(g,"#e1cfa8",[x+.11,.9,z+sign*.92],[x+.30,tall,z+sign*.64],.15);
+      }
+    }
+    hut(g,-3,6.6,"#bfaa84","#978468");deck(g,-5,6,6);
+  } else if(id === "lotus"){
+    for(const [x,z,r] of [[0,-6.35,2.3],[-3,6.5,1.9],[6.8,-5.9,1.35]]){
+      cyl(g,"#688f8b",x,.035,z,r,r,.06,32).scale.z=.63;
+      for(let j=0;j<8;j++){
+        const a=j*2.4,lx=x+Math.sin(a)*r*.73,lz=z+Math.cos(a)*r*.42;
+        cyl(g,"#91ac7e",lx,.09,lz,.30,.30,.035,10);
+        if(j%3===0) for(let k=0;k<5;k++)
+          rock(g,"#d99f9c",lx+.12*Math.sin(k*1.26),.19,lz+.12*Math.cos(k*1.26),.12,.15,.1);
+      }
+    }
+    deck(g,-2, -5.6,11);
+    for(const x of [-1.1,1.1])for(const z of [-6.9,-5.5])cyl(g,"#946f54",x,1.05,z,.12,.14,2,8);
+    cyl(g,"#547b72",0,2.29,-6.2,.55,2,.9,6);
+    cyl(g,"#74978a",0,2.99,-6.2,.05,.99,.62,6);
+    willow(g,-5.6,6.3,1.05,false);
+  } else if(id === "dragonforge"){
+    cyl(g,"#685e59",0,1.06,-6.5,1.28,1.72,2.12,10);
+    cyl(g,"#a37b58",0,2.2,-6.5,1.37,1.35,.25,10);
+    cyl(g,"#db8549",0,2.35,-6.5,1.08,1.08,.08,16);
+    for(const sign of [-1,1]){
+      beam(g,"#716559",[sign*1.35,.2,-6.5],[sign*1.7,2.65,-6.5],.44);
+      beam(g,"#a48a69",[sign*1.7,2.65,-6.5],[sign*.94,3.28,-6.5],.30);
+    }
+    box(g,"#4b4541",0,.75,-5.14,1,.98,.15);
+    box(g,"#df8b4e",0,.55,-5.02,.73,.46,.09);
+    for(const x of [-4,-2,0]){ boulder(g,"#736b61",x,.47,6.6,.94,.74,.76); }
+    hut(g,5.8,-6.1,"#9f8d7a","#646965");
   }
   if (id === "harvest") {
     cyl(g,"#c8b698",-1,1.5,-6.4,.91,1.37,3,12);
@@ -225,6 +277,37 @@ export function dressFrontier(g:T.Group,id:string,seed:number) {
 export function frontierMotion(id: string) {
   if (!palettes[id]) return;
   const group = new T.Group();
+  if(id==="indigo"){
+    group.position.set(-1.3,2.54,6.4);
+    for(let j=0;j<5;j++){
+      const strip=box(group,j%2?"#739599":"#496e87",-2+j,0,0,.76,1.29,.07);
+      strip.geometry=strip.geometry.clone().translate(0,-.5,0);
+    }
+    return {model:group,update(t:number){group.children.forEach((s,j)=>s.rotation.x=.16*Math.sin(t*1.6+j*.8));}};
+  }
+  if(id==="fossil"){
+    for(let j=0;j<3;j++){
+      const bird=new T.Group();group.add(bird);
+      for(const sign of [-1,1])beam(bird,"#736354",[0,0,0],[sign*.51,.14,-.13],.095);
+    }
+    return {model:group,update(t:number){group.children.forEach((p,i)=>{
+      const a=t*.33+i*2.1;p.position.set(1+2.3*Math.cos(a),3.15+.26*Math.sin(2*a),-6+.92*Math.sin(a));p.rotation.y=-a;
+    });}};
+  }
+  if(id==="lotus"){
+    group.position.set(-2.7,.13,6.5);
+    const hull=cyl(group,"#997653",0,.13,0,.67,.5,.3,10);hull.scale.set(1.75,1,.52);
+    beam(group,"#866b4c",[-.5,.4,-.5],[.65,.48,.5],.08);
+    return {model:group,update(t:number){group.rotation.y=.3+.1*Math.sin(t*.4);group.rotation.z=.035*Math.sin(t);}};
+  }
+  if(id==="dragonforge"){
+    for(let j=0;j<15;j++)rock(group,j%2?"#e3ab68":"#e08a51",0,0,0,.08,.1,.08);
+    return {model:group,update(t:number){group.children.forEach((p,i)=>{
+      const u=(t*.33+i/15)%1,a=i*2.4+u;
+      p.position.set(Math.cos(a)*(.64+u*.45),2.38+u*2.4,-6.5+Math.sin(a)*.63);
+      p.scale.setScalar(.1*Math.sin(u*Math.PI));
+    });}};
+  }
   if (id==="harvest"){
     group.position.set(-1,2.7,-5.36);
     for(let i=0;i<4;i++){
