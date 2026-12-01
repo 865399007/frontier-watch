@@ -102,12 +102,18 @@ function updateSmall() {
   });
 }
 function refresh() {
+  syncMusic();
   if (game.hero.hp <= 0 || game.ended) view.heroSelected = false;
   $("hero-select").setAttribute("aria-pressed", String(view.heroSelected));
   view.selected = menu.index;
   view.previewRange = menu.previewRange(game);
   view.aim = aim >= 2;
-  $("sound").innerHTML = svg(platform.sound ? "sound" : "mute");
+  for (const id of ["sound", "home-sound"]) {
+    const control = $(id);
+    control.innerHTML = svg(platform.sound ? "sound" : "mute");
+    control.setAttribute("aria-pressed", String(platform.sound));
+    control.title = platform.sound ? "关闭音乐和音效" : "开启音乐和音效";
+  }
   $("pause").innerHTML = svg(game.paused ? "play" : "pause");
   updateSmall();
   const preview = Math.min(
@@ -405,8 +411,9 @@ $("pause").onclick = () => show("pause");
 $("speed").onclick = () => game.toggleSpeed();
 view.callWave = () => game.start();
 $("start").onclick = view.callWave;
-$("sound").onclick = () => {
+$("home-sound").onclick = $("sound").onclick = () => {
   platform.toggle();
+  activateMusic();
   refresh();
 };
 document.onkeydown = (e) => {
@@ -463,6 +470,21 @@ document.addEventListener("visibilitychange", () => {
   acc = 0;
   if (document.hidden && game.phase === "fight" && !game.paused) show("pause");
 });
+function syncMusic() {
+  const quiet = document.hidden || (!openingPicker && (game.paused || game.ended));
+  platform.music?.(quiet ? null : openingPicker && location.hash === "#town" ? "market"
+    : !openingPicker && game.phase === "fight" ? "battle" : "campaign");
+}
+function activateMusic() {
+  if (platform instanceof BrowserAdapter) platform.unlockAudio();
+  syncMusic();
+}
+window.addEventListener("pointerup", activateMusic);
+window.addEventListener("keydown", activateMusic);
+window.addEventListener("hashchange", syncMusic);
+document.addEventListener("visibilitychange", syncMusic);
+window.addEventListener("pagehide", () => platform.music?.(null));
+window.addEventListener("pageshow", syncMusic);
 const portraitScreen = matchMedia("(orientation: portrait)");
 function frame(now: number) {
   const delta = Math.min(0.2, (now - last) / 1000);

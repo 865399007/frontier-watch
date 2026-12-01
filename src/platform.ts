@@ -1,3 +1,4 @@
+import { SceneMusic, type MusicScene } from "./scene-music";
 import { CombatAudio } from "./combat-audio";
 import { mission } from "./missions";
 export interface PlatformAdapter {
@@ -5,6 +6,7 @@ export interface PlatformAdapter {
   bestFor?(id: string): number;
   sound: boolean;
   save(stars: number): void;
+  music?(scene: MusicScene | null): void;
   toggle(): void;
   play(id: string): void;
 }
@@ -14,6 +16,7 @@ export class BrowserAdapter implements PlatformAdapter {
   sound = true;
   private audio?: AudioContext;
   private last = new Map<string, number>();
+  private score = new SceneMusic();
   private combatAudio = new CombatAudio();
   private records: Record<string, number> = {};
   constructor() {
@@ -53,6 +56,16 @@ export class BrowserAdapter implements PlatformAdapter {
     this.sound = !this.sound;
     this.save(this.best);
     this.play("build");
+  }
+  music(scene: MusicScene | null) {
+    this.score.set(this.audio, this.sound && this.audio ? scene : null);
+  }
+  unlockAudio() {
+    if (!this.sound) return;
+    try {
+      const ctx = this.audio ??= new AudioContext();
+      if (ctx.state !== "running") void ctx.resume().catch(() => {});
+    } catch {}
   }
   play(id: string) {
     if (!this.sound || !navigator.userActivation?.hasBeenActive) return;
