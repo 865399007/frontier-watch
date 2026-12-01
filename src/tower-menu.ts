@@ -1,4 +1,4 @@
-import { Game, power, range } from "./game";
+import { Game, power, range, rangeBonus } from "./game";
 import { TowerId, towers, rules, branches, branchCost } from "./data";
 import { svg } from "./icons";
 type Action = TowerId | "upgrade" | "sell" | "priority" | "first" | "second";
@@ -21,9 +21,9 @@ export class TowerMenu {
     this.index = -1;
     this.pending = null;
   }
-  get previewRange() {
+  previewRange(g: Game) {
     return this.pending && this.pending in towers
-      ? towers[this.pending as TowerId].range
+      ? towers[this.pending as TowerId].range + rangeBonus(this.pending as TowerId, g.research[this.pending as TowerId])
       : 0;
   }
   act(g: Game, id: Action) {

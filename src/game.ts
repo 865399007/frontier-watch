@@ -1,3 +1,4 @@
+import type { Research, Training } from "./research";
 import { heroes, type HeroId } from "./heroes";
 import { towerShotHeight } from "./data";
 import { Pool } from "./pool";
@@ -55,6 +56,7 @@ type Soldier = {
   expires: number;
 };
 export type Tower = {
+  training?: Training;
   rightBarrel?: boolean;
   branch?: Branch;
   type: TowerId;
@@ -64,6 +66,7 @@ export type Tower = {
   priority: number;
 };
 export type Shot = {
+  blastBonus?: number;
   launchHeight?: number;
   level: number;
   branch?: Branch;
@@ -105,10 +108,13 @@ export type ImpactCue = {
 };
 export const effectLifetime = 0.65;
 export type Effect = { p: Point; type: string; age: number };
-export const range = (t: Tower) => towers[t.type].range + (t.level - 1) * 0.35 +
+export const rangeBonus = (type: TowerId, training?: Training) =>
+  type === "mage" || type === "barracks" ? .3 * (training?.specialty ?? 0) : 0;
+const attackMultiplier = (training?: Training) => 1 + .1 * (training?.power ?? 0);
+export const range = (t: Tower) => rangeBonus(t.type, t.training) + towers[t.type].range + (t.level - 1) * 0.35 +
   (t.type === "arrow" && t.branch === 1 ? 1.75 : t.type === "barracks" && t.branch === 0 ? 1.2 : 0);
 export const power = (t: Tower) =>
-  Math.round(towers[t.type].damage * (1 + 0.78 * (t.level - 1)) *
+  Math.round(attackMultiplier(t.training) * towers[t.type].damage * (1 + 0.78 * (t.level - 1)) *
     (t.type === "arrow" && t.branch === 1 ? 1.65 : t.type === "cannon" && t.branch === 0 ? 1.35 : 1));
 export function damage(raw: number, armor: number, magic = false) {
   return Math.max(1, raw * (magic ? 1 : 1 - armor));
@@ -154,7 +160,7 @@ export class Game {
   onSound = (_id: string) => {};
   private barrierUntil = 0;
   get profile() { return heroes[this.heroId]; }
-  constructor(readonly heroId: HeroId = "hero") {
+  constructor(readonly heroId: HeroId = "hero", readonly research: Research = {}) {
     this.hero.hp = this.profile.hp;
     validate();
   }
@@ -175,7 +181,7 @@ export class Game {
     if (this.ended || !nodes[i] || this.slots[i] || this.gold < t.cost)
       return false;
     this.gold -= t.cost;
-    this.slots[i] = { type, level: 1, spent: t.cost, cd: 0, priority: 0 };
+    this.slots[i] = { type, training: this.research[type], level: 1, spent: t.cost, cd: 0, priority: 0 };
     if (type === "barracks")
       for (let j = 0; j < 2; j++)
         this.soldier(i, position(nearest(nodes[i]) + j * 0.7, roadSpot(nodes[i]).lane), 1, Infinity, j === 0 ? "soldier" : "pike");
@@ -627,7 +633,7 @@ export class Game {
       if (s.cd <= 0) {
         s.lastStrike = this.time;
         this.attack("melee", s.stance, foe.p, 0.56, s.level, this.slots[s.home]?.branch);
-        this.hit(foe, (s.role === "hammer" ? 12 : 7) * s.level, false, "melee", s.stance, s.level, this.slots[s.home]?.branch);
+        this.hit(foe, (s.role === "hammer" ? 12 : 7) * s.level * attackMultiplier(this.slots[s.home]?.training), false, "melee", s.stance, s.level, this.slots[s.home]?.branch);
         if (s.role === "hammer") foe.stun = Math.max(foe.stun, 0.45);
         s.cd = s.role === "hammer" ? 1.6 : 1;
       }
@@ -656,6 +662,7 @@ export class Game {
         this.attack(t.type, source, e.p, towerShotHeight, t.level, t.branch);
         this.shots.push(
           this.shotPool.acquire({
+            blastBonus: .2 * (t.training?.specialty ?? 0),
             launchHeight: towerShotHeight,
             a: source,
             b: { ...e.p },
@@ -668,7 +675,7 @@ export class Game {
           }),
         );
       }
-      t.cd = towers[t.type].interval * (t.type === "cannon" && t.branch === 1 ? 0.6 : 1);
+      t.cd = towers[t.type].interval * (t.type === "arrow" ? 1 - .05 * (t.training?.specialty ?? 0) : 1) * (t.type === "cannon" && t.branch === 1 ? 0.6 : 1);
     });
     for (const s of this.shots) {
       const e = this.enemies.find((e) => e.id === s.target && e.hp > 0);
@@ -677,7 +684,7 @@ export class Game {
       if (s.t < s.duration) continue;
       if (s.type === "cannon") {
         this.enemies
-          .filter((f) => f.type !== "bat" && dist(f.p, s.b) < (s.branch === 0 ? 2.4 : 1.65))
+          .filter((f) => f.type !== "bat" && dist(f.p, s.b) < (s.branch === 0 ? 2.4 : 1.65) + (s.blastBonus ?? 0))
           .forEach((f) =>
             this.hit(
               f,

@@ -317,3 +317,24 @@ test("熔炉铁卫的震击只影响地面敌人，壁垒减轻近战伤害", ()
   g.step(rules.step);
   assert.ok(Math.abs(174-g.hero.hp-5*.35*rules.step)<1e-8);
 });
+
+test("科技点强化箭塔射击、炮弹范围和法师塔与兵营的半径", async () => {
+  const {range,power} = await import("../src/game");
+  const bonus = {power:2, specialty:3};
+  for (const type of ["arrow","cannon","barracks","mage"] as const) {
+    const game = new Game("hero", {[type]:bonus});
+    game.build(0,type);
+    const t = game.slots[0]!;
+    const base = {...t,training:undefined};
+    assert.equal(power(t),Math.round(power(base)*1.2));
+    assert.ok(Math.abs(range(t)-range(base)-(type==="mage" || type==="barracks" ? .9 : 0))<1e-8);
+    if (type === "arrow" || type === "cannon") {
+      const d=nearest(nodes[0]);
+      game.enemies.push({id:1,type:"orc",facing:0,d,p:position(d),hp:500,max:500,stun:5,flash:0});
+      game.step(rules.step);
+      assert.equal(game.shots[0].damage,power(t));
+      if(type==="arrow") assert.ok(Math.abs(t.cd - .85 * (await import("../src/data")).towers.arrow.interval)<1e-8);
+      else assert.ok(Math.abs(game.shots[0].blastBonus!-.6)<1e-8);
+    }
+  }
+});

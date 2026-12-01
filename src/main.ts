@@ -1,3 +1,4 @@
+import { readResearch, researchBudget } from "./research";
 import { selectedHero } from "./heroes";
 import { mission, missions } from "./missions";
 import "./style.css";
@@ -17,7 +18,7 @@ document
 const platform =
   (window as Window & { frontierPlatform?: PlatformAdapter })
     .frontierPlatform ?? new BrowserAdapter();
-let game = new Game(selectedHero()),
+let game = new Game(selectedHero(), readResearch(researchBudget(platform))),
   aim = -1,
   modal = "",
   saved = false;
@@ -104,7 +105,7 @@ function refresh() {
   if (game.hero.hp <= 0 || game.ended) view.heroSelected = false;
   $("hero-select").setAttribute("aria-pressed", String(view.heroSelected));
   view.selected = menu.index;
-  view.previewRange = menu.previewRange;
+  view.previewRange = menu.previewRange(game);
   view.aim = aim >= 2;
   $("sound").innerHTML = svg(platform.sound ? "sound" : "mute");
   $("pause").innerHTML = svg(game.paused ? "play" : "pause");
@@ -362,7 +363,7 @@ function resume() {
 function reset() {
   dialog.close();
   modal = "";
-  game = new Game(selectedHero());
+  game = new Game(selectedHero(), readResearch(researchBudget(platform)));
   saved = false;
   clear();
   bind();

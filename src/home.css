@@ -161,3 +161,17 @@
   background: #365342; color: #fff4cd; font-weight: bold;
 }
 #hero-page article button:disabled { background: #dbe1cc; color: #476047 }
+#tech-page .page-content > header {
+  grid-column: 1/-1; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 18px;
+  background: #354f40; color: #f5eed6; border-radius: 8px; padding: 10px 14px;
+}
+#tech-page header strong { color: #ffda85 }
+#tech-page header span { font-size: 13px }
+#tech-page article { display: grid; grid-template-columns: 1fr; position: relative; }
+#tech-page article img { position: absolute; right: 9px; top: 4px; width: 53px }
+#tech-page article p { margin: 2px 46px 10px 0; color: #626f5c; font-size: 12px }
+.research-line { border-top: 1px solid #d8d5bc; display: grid; align-items: center; gap: 5px; padding: 7px 0; grid-template-columns: 1fr auto auto auto }
+.research-line small { display: block; font-size: 12px; color: #596c5c }
+.research-line span { font-variant-numeric: tabular-nums; font-size: 13px }
+.research-line button { background: #395b48; color: #fff4d5; width: 34px; height: 34px; border-radius: 6px; font-size: 21px }
+.research-line button:disabled { background: #e4e4d6; color: #8a9583 }
