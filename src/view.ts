@@ -204,6 +204,7 @@ export class View {
         ),
       );
     this.inputs();
+    this.camera.zoom = 1.15;
     new ResizeObserver(() => this.resize()).observe(host);
     this.resize();
   }
