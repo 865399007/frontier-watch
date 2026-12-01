@@ -93,54 +93,29 @@ body { background: radial-gradient(ellipse at center,#52684f,#20372c); }
     var(--shadow);
   border-radius: 10px;
 }
+.status, .wave {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #fff4d4;
+  text-shadow: -1px -1px 1px #324936, 1px -1px 1px #324936, -1px 1px 1px #324936, 1px 1px 2px #263b2e;
+}
 .status {
   left: var(--left);
   top: var(--top);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 9px 15px 9px 10px;
+  padding: 5px;
+  pointer-events: none;
 }
-.status h1 {
-  font:
-    bold 19px Georgia,
-    SimSun,
-    serif;
-  letter-spacing: 2px;
-  margin: 1px 0;
-}
-.status small,
 .hero-name small {
   display: block;
   font-size: 10px;
   letter-spacing: 1px;
   color: #d1d4b7;
 }
-.crest {
-  color: #e4cc86;
-  clip-path: polygon(0 5%, 50% 0, 100% 5%, 94% 73%, 50% 100%, 6% 73%);
-  background: #bca364;
-  width: 35px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  position: relative;
-}
-.crest:before {
-  position: absolute;
-  inset: 2px;
-  background: #354c3b;
-  content: "";
-  clip-path: inherit;
-}
-.crest svg {
-  position: relative;
-}
 .resources {
   display: flex;
   gap: 13px;
-  border-left: 1px solid #758467;
-  padding-left: 11px;
+  align-items: center;
 }
 .resources span {
   display: flex;
@@ -179,16 +154,18 @@ body { background: radial-gradient(ellipse at center,#52684f,#20372c); }
   border-radius: 5px;
   font-weight: bold;
 }
-.tools button:hover,
-.wave button:hover {
+.tools button:hover {
   background: #ffffff15;
 }
 .wave {
-  left: var(--left);
-  top: calc(var(--top) + 70px);
-  padding: 5px 9px 7px;
+  left: 50%;
+  top: var(--top);
+  transform: translateX(-50%);
+  width: max-content;
 }
 .wave button {
+  text-shadow: inherit;
+  min-height: 29px;
   font-size: 12px;
   display: flex;
   align-items: center;
@@ -218,6 +195,10 @@ body { background: radial-gradient(ellipse at center,#52684f,#20372c); }
   background: #e3c779;
 }
 #enemy-info {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
   max-width: 220px;
   display: flex;
   align-items: center;
@@ -599,23 +580,6 @@ dialog::backdrop {
     --radius: 59px;
     --button: 47px;
   }
-  .status {
-    padding: 5px 8px;
-    gap: 6px;
-  }
-  .status h1 {
-    font-size: 14px;
-  }
-  .status small {
-    font-size: 9px;
-  }
-  .crest {
-    width: 25px;
-    height: 31px;
-  }
-  .crest svg {
-    width: 17px;
-  }
   .resources {
     gap: 6px;
     padding-left: 6px;
@@ -639,9 +603,6 @@ dialog::backdrop {
   }
   .tools svg {
     width: 16px;
-  }
-  .wave {
-    top: calc(var(--top) + 49px);
   }
   .commands {
     padding: 5px;
@@ -711,12 +672,6 @@ dialog::backdrop {
   }
 }
 @media (max-width: 360px), (max-height: 450px) {
-  .crest {
-    display: none;
-  }
-  .status h1 {
-    font-size: 12px;
-  }
   .skill {
     min-width: 32px;
   }
@@ -736,9 +691,6 @@ dialog::backdrop {
     bottom: var(--bottom);
     max-width: 36%;
   }
-  .wave {
-    padding: 2px 5px;
-  }
   .commands {
     padding: 3px;
   }
@@ -746,17 +698,6 @@ dialog::backdrop {
 
 @media(max-height:400px){.wave-action{bottom:calc(var(--bottom) + 50px)}#map-tip{left:auto;right:var(--right);transform:none;bottom:calc(var(--bottom) + 96px);max-width:46%}}
 
-#return-home, #campaign {
-  display: inline-block;
-  padding: 2px 6px;
-  border: 1px solid #9caa7c;
-  border-radius: 4px;
-  background: #465e45;
-  color: #fff2c8;
-  font-size: 12px;
-  line-height: 1.3;
-}
-#campaign:hover, #campaign:focus-visible { background: #60734e; }
 #modal .mission-card { color: #324b39; }
 #modal .mission-card{display:flex;align-items:center;gap:9px;text-align:left;background:#edf0e2;border:1px solid #b8c1a5;border-radius:6px;padding:9px}
 .mission-card svg{flex:none;width:49px;height:37px;border:1px solid #bec9ae;border-radius:4px;background:#d5e0c7}
