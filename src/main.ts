@@ -52,6 +52,7 @@ function bind() {
   game.onSound = (id) => platform.play(id);
 }
 function clear() {
+  view.heroSelected = false;
   menu.close();
   aim = -1;
 }
@@ -99,6 +100,8 @@ function updateSmall() {
   });
 }
 function refresh() {
+  if (game.hero.hp <= 0 || game.ended) view.heroSelected = false;
+  $("hero-select").setAttribute("aria-pressed", String(view.heroSelected));
   view.selected = menu.index;
   view.previewRange = menu.previewRange;
   view.aim = aim >= 2;
@@ -142,6 +145,7 @@ function refresh() {
     tip ||
     (aim >= 0
       ? "选择" + skills[aim] + "的目标位置"
+      : view.heroSelected ? "点击道路或空地移动圣骑士"
       : game.phase === "ready"
         ? "点击 ＋ 据点布置防御塔"
         : "");
@@ -152,9 +156,17 @@ function refresh() {
     show("result");
   }
 }
+view.selectHero = () => {
+  if (game.ended || game.paused || game.hero.hp <= 0 || openingPicker) return;
+  clear();
+  view.heroSelected = true;
+  refresh();
+};
+$("hero-select").onclick = view.selectHero;
 view.select = (i) => {
   if (game.ended || game.paused) return;
   aim = -1;
+  view.heroSelected = false;
   menu.select(i);
   view.selectAnchor(i);
   refresh();
@@ -175,7 +187,16 @@ view.ground = (p: Point) => {
   } else if (aim >= 2) {
     game.skill(aim, p);
     clear();
-  } else game.move(p);
+  } else if (view.heroSelected) {
+    const route = view.findHeroPath(game.hero.p, p);
+    if (!route.length) {
+      $("map-tip").hidden = false;
+      $("map-tip").textContent = "此处无法到达，请选择道路或空地";
+      return;
+    }
+    game.move(route);
+    view.heroSelected = false;
+  }
   refresh();
 };
 $("dismiss").onclick = () => {
@@ -196,6 +217,7 @@ $("intel").onclick = () => {
 };
 function skill(i: number) {
   if (game.paused || game.ended || game.cd[i] > 0) return;
+  view.heroSelected = false;
   menu.close();
   if (i < 2) {
     aim = -1;
@@ -268,7 +290,7 @@ function show(id: string) {
   } else if (id === "guide") {
     title = "守望手册";
     body =
-      "<p>守住当前关卡的 10 波进攻。点击左上角「选择地图」可切换战场。点击空塔位，在圆盘上选择塔型，再点同一按钮确认建造。点击已建塔，上方升级，下方出售，均需再次点击确认。点空白处或按 Esc 收起圆盘。</p><p>箭塔与法师塔可对空。法师对付重甲，炮塔清理集群，兵营士兵拦截地面敌人。</p><p>鼠标在空白处按住左键左右拖动可旋转地图，按住 Shift 加左键拖动可平移。触屏上单指拖动战场空白处可平移，双指转动可旋转，张开或捏合可缩放。点击道路移动圣骑士。Q 盾击、W 治疗，按 1 或 2 再点击战场释放援军或轰炸。出兵口的圆环显示下一波倒计时，点击圆环或按空格可提前迎敌。Esc 暂停。</p>";
+      "<p>守住当前关卡的 10 波进攻。点击左上角「选择地图」可切换战场。点击空塔位，在圆盘上选择塔型，再点同一按钮确认建造。点击已建塔，上方升级，下方出售，均需再次点击确认。点空白处或按 Esc 收起圆盘。</p><p>箭塔与法师塔可对空。法师对付重甲，炮塔清理集群，兵营士兵拦截地面敌人。</p><p>鼠标在空白处按住左键左右拖动可旋转地图，按住 Shift 加左键拖动可平移。触屏上单指拖动战场空白处可平移，双指转动可旋转，张开或捏合可缩放。先点击圣骑士或其头像，再点击道路或空地移动。Q 盾击、W 治疗，按 1 或 2 再点击战场释放援军或轰炸。出兵口的圆环显示下一波倒计时，点击圆环或按空格可提前迎敌。Esc 暂停。</p>";
   } else if (id === "result") {
     title = game.stars ? mission.name + "守住了" : "防线失守";
     body =
@@ -391,7 +413,7 @@ document.onkeydown = (e) => {
   if (openingPicker || e.repeat || modal) return;
   const k = e.key.toLowerCase();
   if (k === "escape") {
-    if (aim >= 0 || menu.index >= 0) {
+    if (view.heroSelected || aim >= 0 || menu.index >= 0) {
       clear();
       refresh();
     } else show("pause");

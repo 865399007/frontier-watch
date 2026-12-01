@@ -11,11 +11,12 @@ import { frontierMotion } from "./frontier-scenery";
 import { mission } from "./missions";
 import { battlefieldLandmark, landmarkSite } from "./landmark";
 import * as T from "three";
+import { heroNavigation } from "./navigation";
 import { forestCreek } from "./creek";
 import { woodlandLife, inWildlifeClearing } from "./wildlife";
 import { forestWind } from "./environment";
 import { batch, boulder, beam, box, cyl, pine, rock } from "./art";
-import { dist, nodes, path, roads, Point, pt } from "./data";
+import { dist, nodes, path, roads, nearest, position, Point, pt } from "./data";
 let seed = 17;
 function rand() {
   seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -190,12 +191,13 @@ export function makeMap() {
         0.07,
       );
     }
-  if (mission.id === "mill" || mission.id === "outpost") {
-    for (let j = 0; j < 8; j++)
+  const bridge = ["mill", "outpost"].includes(mission.id) ? new T.Box2(new T.Vector2(-9.65,-1.84),new T.Vector2(-7.35,-.56)) : null;
+  if (bridge) {
+    for (let j = 0; j < 11; j++)
       box(
         g,
         j % 2 ? "#bc925c" : "#cba16a",
-        -9.23 + j * 0.21,
+        -9.55 + j * 0.21,
         0.14,
         -1.2,
         0.19,
@@ -203,7 +205,7 @@ export function makeMap() {
         1.64,
       );
     for (const z of [-2.01, -0.39]) {
-      box(g, "#906f45", -8.5, 0.47, z, 1.85, 0.11, 0.12);
+      box(g, "#906f45", -8.5, 0.47, z, 2.31, 0.11, 0.12);
       for (const x of [-9.32, -7.74])
         box(g, "#866240", x, 0.34, z, 0.16, 0.7, 0.16);
     }
@@ -213,7 +215,7 @@ export function makeMap() {
     const clear = (p: Point) =>
       (mission.id === "outpost" || dist(p, landmarkSite) > 2) &&
       nodes.every((n) => dist(p, n) > 1.42) &&
-      path.every((n) => dist(p, n) > 1.35);
+      dist(position(nearest(p)), p) > 1.65 && !(p.x < -6.4 && p.x > -11.1 && Math.abs(p.z + 1.2) < 1.5);
     for (let i = 0; i < 210; i++) {
       const x = (rand() - 0.5) * 28,
         z = (rand() - 0.5) * 17;
@@ -328,6 +330,7 @@ export function makeMap() {
   if (wildlife) model.add(wildlife.model);
   model.add(terrain, current.model);
   return {
+    findHeroPath: heroNavigation(current.land, bridge, landmark ? [g, trees, landmark.model] : [g, trees]),
     rim: ring,
     model,
     update(time: number) {

@@ -108,9 +108,8 @@ export class Game {
   seq = 0;
   hero = {
     facing: 0.3,
-    lane: roadSpot(nodes[6]).lane, goalLane: roadSpot(nodes[6]).lane,
-    d: nearest(nodes[6]),
-    goal: nearest(nodes[6]),
+    p: position(nearest(nodes[6]), roadSpot(nodes[6]).lane),
+    route: [] as Point[],
     hp: R.heroHP,
     dead: 0,
     cd: 0,
@@ -214,13 +213,10 @@ export class Game {
     this.onSound("wave");
     this.onChange();
   }
-  move(p: Point) {
-    if (!this.ended) {
-      const spot = roadSpot(p);
-      this.hero.goal = spot.d;
-      this.hero.goalLane = spot.lane;
-      this.effect(position(this.hero.goal,this.hero.goalLane), "move");
-    }
+  move(route: Point[]) {
+    if (!route.length || this.paused || this.ended || this.hero.hp <= 0) return;
+    this.hero.route = route.slice();
+    this.effect(route[route.length - 1], "move");
   }
   rally(home: number, spot: Point) {
     if (this.paused || this.ended || this.slots[home]?.type !== "barracks") return;
@@ -300,7 +296,7 @@ export class Game {
       (i >= 2 && !p)
     )
       return false;
-    const h = position(this.hero.d,this.hero.lane),
+    const h = this.hero.p,
       spot = p || h;
     if (i === 0) {
       this.attack("shield", h, h, 0.8);
@@ -391,20 +387,27 @@ export class Game {
     if (h.hp <= 0) {
       if ((h.dead -= dt) <= 0) {
         h.hp = R.heroHP;
-        h.d = h.goal; h.lane = h.goalLane;
+        h.route = [];
       }
     } else {
-      if (h.d >= 0) h.lane = h.goalLane;
-      const gap = (h.goal < 0 && h.lane !== h.goalLane ? 0 : h.goal) - h.d;
-      const previous = position(h.d,h.lane);
-      h.d += Math.sign(gap) * Math.min(Math.abs(gap), dt * 4.4);
-      const current = position(h.d,h.lane);
-      h.facing = heading(previous, current, h.facing);
+      let remaining = dt * 4.4;
+      while (remaining > 0 && h.route.length) {
+        const next = h.route[0], gap = dist(h.p, next);
+        h.facing = heading(h.p, next, h.facing);
+        if (gap <= remaining) {
+          h.p = h.route.shift()!;
+          remaining -= gap;
+        } else {
+          h.p = {x: h.p.x + (next.x-h.p.x)*remaining/gap, z: h.p.z + (next.z-h.p.z)*remaining/gap};
+          remaining = 0;
+        }
+      }
+      const current = h.p;
       h.cd -= dt;
       const foe = this.enemies.find(
         (e) => e.hp > 0 && e.type !== "bat" && dist(e.p, current) < 1.35,
       );
-      if (foe && Math.abs(gap) < 0.1) {
+      if (foe && !h.route.length) {
         h.facing = heading(current, foe.p, h.facing);
         foe.facing = heading(foe.p, current, foe.facing);
         blocked.add(foe.id);

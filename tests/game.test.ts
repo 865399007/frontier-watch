@@ -32,8 +32,8 @@ test("输入与暂停、休整、士兵复活", () => {
   advance(g, 60);
   assert.ok(g.armies[0].hp > 0);
   assert.ok(g.enemies.length > 0);
-  g.move(nodes[0]);
-  assert.equal(g.hero.goal, nearest(nodes[0]));
+  g.move([nodes[0]]);
+  assert.deepEqual(g.hero.route, [nodes[0]]);
   for (let i = 0; i < 4; i++) assert.ok(g.skill(i, nodes[0]));
   assert.ok(!g.skill(0));
   g.toggleSpeed();
@@ -96,25 +96,19 @@ test("空防漏怪并进入失败结算", () => {
 
 test("英雄沿弯道转身，反向折返并在停稳后保持朝向", () => {
   const g = new Game();
-  g.hero.d = 0;
-  g.move(position(9));
-  const headings = new Set<number>();
-  for (let i = 0; i < 200; i++) {
-    const previous = position(g.hero.d);
-    g.step(rules.step);
-    const current = position(g.hero.d);
-    if (previous.x === current.x && previous.z === current.z) continue;
-    assert.equal(
-      g.hero.facing,
-      Math.atan2(current.x - previous.x, current.z - previous.z),
-    );
-    headings.add(Math.round(g.hero.facing * 10));
-  }
-  assert.ok(headings.size > 3);
+  g.hero.p = {x: 0, z: 0};
+  const bends = [{x: 2, z: 0}, {x: 2, z: 2}, {x: 4, z: 2}];
+  g.move(bends);
+  advance(g, 10);
+  assert.equal(g.hero.facing, Math.PI/2);
+  advance(g, 11);
+  assert.equal(g.hero.facing, 0);
+  advance(g, 120);
+  assert.deepEqual(g.hero.p, bends[2]);
   const arrived = g.hero.facing;
   advance(g, 20);
   assert.equal(g.hero.facing, arrived);
-  g.move(position(0));
+  g.move([bends[1]]);
   g.step(rules.step);
   assert.ok(Math.cos(arrived - g.hero.facing) < -0.9);
 });
@@ -146,7 +140,7 @@ test("兵营士兵沿道路前往集结点，仅调动所选兵营", () => {
   g.build(1, "barracks");
   const otherPost = { ...g.armies[2].stance };
   const target = position(total * 0.7);
-  const heroGoal = g.hero.goal;
+  const heroGoal = g.hero.route;
   g.rally(0, target);
   advance(g, 1);
   assert.ok(g.armies[0].march);
@@ -156,5 +150,26 @@ test("兵营士兵沿道路前往集结点，仅调动所选兵营", () => {
     assert.equal(soldier.march, undefined);
   }
   assert.deepEqual(g.armies[2].stance, otherPost);
-  assert.equal(g.hero.goal, heroGoal);
+  assert.equal(g.hero.route, heroGoal);
+});
+
+test("林间哨站的英雄可穿过桥面，不能走入溪水和据点", async () => {
+  const { makeMap } = await import("../src/map");
+  const { findHeroPath } = makeMap();
+  const g = new Game();
+  assert.deepEqual(findHeroPath(g.hero.p, {x: -9.93, z: 2.43}), []);
+  assert.deepEqual(findHeroPath(g.hero.p, nodes[0]), []);
+  assert.deepEqual(findHeroPath(g.hero.p, {x: 30, z: 0}), []);
+  const destination = {x: -10.5, z: -1.2};
+  g.move(findHeroPath(g.hero.p, destination));
+  let crossed = false;
+  for (let i = 0; i < 600; i++) {
+    g.step(rules.step);
+    if (Math.abs(g.hero.p.x + 8.5) < .12) {
+      assert.ok(Math.abs(g.hero.p.z + 1.2) < .65);
+      crossed = true;
+    }
+  }
+  assert.ok(crossed);
+  assert.deepEqual(g.hero.p, destination);
 });

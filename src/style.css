@@ -248,6 +248,8 @@ body { background: radial-gradient(ellipse at center,#52684f,#20372c); }
   background: linear-gradient(#829981, #b8bea0);
   overflow: hidden;
 }
+.portrait[aria-pressed="true"] { outline: 2px solid #f7ca66; }
+.portrait { padding: 0; }
 .portrait img {
   width: 100%;
   height: 100%;

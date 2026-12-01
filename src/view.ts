@@ -67,6 +67,12 @@ export class View {
   dismiss = () => {};
   selected = -1;
   ground = (p: Point) => {};
+  heroSelected = false;
+  selectHero = () => {};
+  private heroScreen: T.Vector3 | null = null;
+  findHeroPath(from: Point, to: Point) {
+    return this.environment.findHeroPath(from, to);
+  }
   select = (_i: number) => {};
   hover: Point | null = null;
   aim = false;
@@ -445,6 +451,15 @@ export class View {
         else this.dismiss();
         return;
       }
+      if (e.target === c && this.heroScreen && !this.host.classList.contains("mission-home")) {
+        const bounds = this.host.getBoundingClientRect();
+        const dx = e.clientX - bounds.left - (this.heroScreen.x + 1)*bounds.width/2;
+        const dy = e.clientY - bounds.top - (1 - this.heroScreen.y)*bounds.height/2;
+        if (Math.hypot(dx, dy) <= 15) {
+          this.selectHero();
+          return;
+        }
+      }
       if (i >= 0) {
         this.select(i);
         return;
@@ -454,7 +469,7 @@ export class View {
         else this.dismiss();
         return;
       }
-      if (inside && onRoad(p)) {
+      if (this.heroSelected && e.target === c) {
         this.ground(p);
         return;
       }
@@ -593,16 +608,18 @@ export class View {
       this.feedback.pose(m, hit);
     }
     const h = g.hero;
+    this.heroScreen = null;
     if (h.hp > 0) {
-      const p = position(h.d,h.lane),
+      const p = h.p,
         m = this.take("hero");
       m.position.set(p.x, 0.07, p.z);
       m.scale.setScalar(unitScale);
       m.rotation.y = h.facing;
+      this.heroScreen = new T.Vector3(p.x, 0.76, p.z).project(this.camera);
       const halo = this.take("fxmove") as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>;
       halo.material.opacity = 1;
       halo.position.set(p.x, 0.09, p.z);
-      halo.scale.setScalar(0.61 * unitScale);
+      halo.scale.setScalar((this.heroSelected ? 0.88 : 0.61) * unitScale);
     }
     const markedBarracks = new Set<number>();
     g.armies.forEach((s) => {
