@@ -22,7 +22,7 @@ const route = (...bends: Pair[]): Pair[] => [
   ...bends,
   [11, -3],
 ];
-export const missions: Mission[] = [
+const campaign: Mission[] = [
   {
     id: "outpost",
     name: "林间哨站",
@@ -584,6 +584,10 @@ export const missions: Mission[] = [
     ],
   },
 ];
+export const missions = campaign.map((m, index) => ({
+  ...m,
+  name: String(index + 1).padStart(2, "0") + " · " + m.name,
+}));
 const params = new URLSearchParams(globalThis.location?.search);
 const requested = params.get("level") ?? params.get("preview");
 export const mission = missions.find((m) => m.id === requested) ?? missions[0];
