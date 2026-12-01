@@ -3,22 +3,34 @@ import * as T from "three";
 import { batch, beam, box, cyl, pine, rock } from "./art";
 
 const wood = "#846044", dark = "#57473b", stone = "#ad9f80";
-const roofColors = ["#41696c", "#50787a", "#628782"];
+const roofColors = ["#415b61", "#536d72", "#5c787b"];
+const vermilion = "#964c3b";
 function roof(g: T.Group, width: number, depth: number, y: number, rise: number, colors: string[]) {
-  // Overlapping courses end in lifted eaves on either gable.
-  for (const side of [-1,1]) for (let row=0; row<4; row++) {
-    const t=(row+.5)/4;
-    const z=side*depth*.5*(1-t);
-    const h=y+rise*t;
-    const tile=box(g,colors[row%colors.length],0,h,z,width,.15,Math.hypot(depth*.5,rise)/4+.12);
-    tile.rotation.x=side*Math.atan2(rise,depth*.5);
-    for(const end of [-1,1]) {
-      const tip=tile.clone();
-      tip.scale.x=.32; tip.rotation.z=end*.23;
-      tip.position.x=end*(width/2+.10); tip.position.y+=.05; g.add(tip);
+  // Four sloping faces meet a short ridge. The eaves lift most at the hip ends.
+  const ridge=Math.max(.12,(width-depth)*.45);
+  function point(side:number,u:number,t:number) {
+    const w=width*.5*(1-t)+ridge*t, d=depth*.5*(1-t)+.045*t;
+    const x=[-w,u*w,w,-u*w][side], z=[u*d,d,-u*d,-d][side];
+    const lift=.21*Math.pow(Math.abs(u),4)*(1-t)**2;
+    return [x,y+rise*(.48*t+.52*t*t)+lift,z];
+  }
+  for(let side=0;side<4;side++) {
+    for(let row=0;row<4;row++){
+      const vertices:number[]=[];
+      for(let i=0;i<8;i++){
+        const u=i/4-1,v=u+.25,t=row/4,end=t+.25;
+        const a=point(side,u,t),b=point(side,v,t),c=point(side,v,end),d=point(side,u,end);
+        vertices.push(...a,...b,...c,...a,...c,...d);
+        if(row===0) beam(g,colors[0],a,b,.105);
+      }
+      const geo=new T.BufferGeometry();
+      geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));geo.computeVertexNormals();
+      g.add(new T.Mesh(geo,new T.MeshStandardMaterial({color:colors[row%colors.length],side:T.DoubleSide})));
+      beam(g,colors[0],point(side,-1,row/4),point(side,-1,(row+1)/4),.085);
     }
   }
-  box(g,colors[0],0,y+rise+.08,0,width+.4,.16,.19);
+  box(g,colors[0],0,y+rise+.04,0,ridge*2+.16,.13,.14);
+  for(const sign of [-1,1])beam(g,colors[0],[sign*ridge,y+rise,0],[sign*(ridge+.13),y+rise+.21,0],.11);
 }
 function lantern(g:T.Group,x:number,y:number,z:number) {
   beam(g,dark,[x,y+.44,z],[x,y+.18,z],.035);
@@ -32,7 +44,7 @@ function house(x:number,z:number,w:number,h:number,tavern=false) {
   box(g,stone,0,.20,0,w+.15,.4,d+.12);
   box(g,tavern?"#dbc8a5":"#d4bb96",0,h/2+.20,0,w,h,d);
   for(const side of [-1,1]) {
-    for(const end of [-1,1]) box(g,wood,side*(w/2-.06),h/2+.2,end*d/2,.16,h,.15);
+    for(const end of [-1,1]) box(g,vermilion,side*(w/2-.06),h/2+.2,end*d/2,.16,h,.15);
     const windowX=side*w*.31;
     box(g,dark,windowX,h*.56,d*.5+.03,.65,.65,.09);
     for(const offset of [-.16,.16]) box(g,"#d2a871",windowX+offset,h*.56,d*.5+.09,.055,.58,.05);
@@ -49,23 +61,62 @@ function house(x:number,z:number,w:number,h:number,tavern=false) {
     box(g,"#8f5c37",0,2.98,d/2+.12,1.55,.52,.16);
     for(const x of [-w*.43,w*.43]) lantern(g,x,2.77,d*.5+.49);
   }
-  roof(g,w+.48,d+.77,h+.26,tavern?1.03:.77,tavern?roofColors:["#9a5d4a","#ab7156","#b68062"]);
+  for(const x of [-w*.40,0,w*.40]){
+    box(g,vermilion,x,h+.04,d*.5,.28,.16,.30);
+    box(g,"#9a7150",x,h+.16,d*.5,.49,.11,.46);
+  }
+  roof(g,w+.90,d+1.12,h+.26,tavern?1.18:.87,roofColors);
   return g;
 }
-function wineSign() {
+function plaque(text:string) {
   const canvas=document.createElement("canvas"); canvas.width=320; canvas.height=104;
   const ctx=canvas.getContext("2d")!;
   ctx.fillStyle="#63442d";ctx.fillRect(0,0,320,104);
   ctx.strokeStyle="#cea966";ctx.lineWidth=5;ctx.strokeRect(7,7,306,90);
   ctx.fillStyle="#ffe6ac";ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.font="bold 76px serif";ctx.fillText("酒 楼",160,55);
+  ctx.font="bold 76px serif";ctx.fillText(text,160,55);
   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
   return new T.Mesh(new T.PlaneGeometry(1.49,.49),new T.MeshBasicMaterial({map:texture}));
+}
+function addCityWalls(env:T.Group) {
+  const span=12.95, clay="#ac9676", coping="#857e6e";
+  function wall(parent:T.Group,start:number,end:number) {
+    const length=end-start,mid=(start+end)/2;
+    box(parent,"#928773",mid,.28,0,length,.50,.86);
+    box(parent,clay,mid,.92,0,length,1.03,.72);
+    box(parent,coping,mid,1.48,0,length,.14,.82);
+    const bays=Math.ceil(length/.88);
+    for(let i=0;i<bays;i++)
+      box(parent,"#b5a384",start+(i+.5)*length/bays,1.67,.23,.49,.32,.33);
+  }
+  for(let side=0;side<4;side++){
+    const line=new T.Group();
+    line.rotation.y=side*Math.PI/2;
+    line.position.set(span*Math.sin(line.rotation.y),0,span*Math.cos(line.rotation.y));env.add(line);
+    const center=side===1?-1.4:side===3?1.4:0;
+    wall(line,-span,center-1.08);wall(line,center+1.08,span);
+    const gate=new T.Group();gate.position.x=center;line.add(gate);
+    for(const sign of [-1,1]){
+      box(gate,clay,sign*1.34,1.07,0,.60,2.10,1.44);
+      lantern(gate,sign*1.05,2.05,.82);
+    }
+    box(gate,vermilion,0,2.32,0,3.57,.47,1.52);
+    roof(gate,4.18,2.20,2.59,.77,roofColors);
+  }
+  for(const x of [-span,span])for(const z of [-span,span]){
+    const tower=new T.Group();tower.position.set(x,0,z);env.add(tower);
+    box(tower,clay,0,1.03,0,1.65,2.0,1.65);
+    box(tower,coping,0,2.06,0,1.91,.20,1.91);
+    for(const dx of [-.60,.60])for(const dz of [-.60,.60])cyl(tower,vermilion,dx,2.55,dz,.09,.105,.9);
+    roof(tower,2.48,2.48,3,.83,roofColors);
+  }
 }
 function civilian(color:string,hat:boolean,variant:number) {
   const g=new T.Group();
   cyl(g,color,0,.48,0,.16,.225,.45,9);
   rock(g,color,0,.67,0,.19,.16,.14);
+  beam(g,"#d7bc91",[-.10,.76,.11],[.11,.55,.14],.037);
+  cyl(g,"#675242",0,.47,0,.193,.198,.062,9);
   const skin=["#d5a37b","#bc8968","#dfb78c"][variant%3];
   rock(g,skin,0,.90,.02,.155,.18,.15);
   rock(g,"#58493e",0,1.01,-.018,.16,.115,.15);
@@ -134,7 +185,10 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
     tile.rotation.y=Math.sin(c*11+r)*.022;
   }
   env.add(house(-3.25,-2.88,4.3,3.15,true),house(1.38,-3.17,3.36,2.12),house(5.25,-3.45,3.16,2.48));
-  const sign=wineSign();sign.position.set(-3.25,2.98,-2.88+1.425+.209);scene.add(sign);
+  const sign=plaque("酒 楼");sign.position.set(-3.25,2.98,-2.88+1.425+.209);scene.add(sign);
+  for(const [x,z,h,name] of [[1.38,-3.17,1.86,"茶 肆"],[5.25,-3.45,2.10,"绸 庄"]] as const){
+    const sign=plaque(name);sign.position.set(x,h,z+1.12);scene.add(sign);
+  }
   env.add(stall(-7.32,-1.3,"#a45e4c",0),stall(1.50,-.89,"#698e7a",1),stall(6.12,-.89,"#b1874e",2));
   const front=stall(4.5,3.54,"#738992",0);front.rotation.y=Math.PI;env.add(front);
   for(const [x,z] of [[-5.5,.05],[-3.66,.1]]) {
@@ -160,22 +214,9 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
   lane(0,-5.4,1.3,3.2);
   lane(-11.5,1.4,4,2.1);lane(11.5,1.4,4,2.1);
 
-  // Northern granary and working windmill.
-  const mx=-8.1,mz=-10.6;
-  cyl(env,"#c8b38e",mx,1.68,mz,1,1.35,3.2);
-  cyl(env,"#715a4e",mx,3.74,mz,.13,1.31,1.13);
-  box(env,dark,mx,.69,mz+1.2,.62,1.12,.13);
-  const sails=new T.Group(); sails.position.set(mx,2.90,mz+1.40);
-  for(let i=0;i<4;i++) {
-    const arm=new T.Group();arm.rotation.z=i*Math.PI/2;
-    box(arm,wood,0,1.04,0,.1,2.14,.10);
-    box(arm,"#decda6",.20,1.46,0,.39,1.12,.06);
-    for(const y of [1.04,1.48,1.9])box(arm,wood,.20,y,.05,.44,.055,.045);
-    sails.add(arm);
-  }
-  const axle = sails.position.clone();
-  sails.position.set(0,0,0);
-  const rotor=batch(sails);rotor.position.copy(axle);scene.add(rotor);
+  // Raised timber granary and measuring yard.
+  const store=house(-8.4,-10.6,3.25,1.95);store.position.y=.38;env.add(store);
+  for(const x of [-9.7,-7.1])for(const z of [-11.5,-9.7])box(env,stone,x,.32,z,.48,.6,.48);
   for (const x of [-5.6,-3.9]) {
     cyl(env,"#ba956a",x,1.13,-11.3,.63,.70,2);
     cyl(env,"#ac7950",x,2.41,-11.3,.05,.87,.72);
@@ -188,14 +229,17 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
       rock(env,"#dbb967",x,.69,z,.075,.16,.08);
     }
   }
-  // A clock tower overlooks the northern lane.
-  const clockX=.25,clockZ=-10.8;
-  box(env,stone,clockX,2.12,clockZ,1.64,4.05,1.62);
-  for(const y of [.4,2.95,4.05])box(env,wood,clockX,y,clockZ,1.85,.16,1.83);
-  cyl(env,"#496c6e",clockX,4.77,clockZ,.06,1.40,1.4,4).rotation.y=Math.PI/4;
-  cyl(env,"#e2c890",clockX,3.53,clockZ+.85,.39,.39,.095).rotation.x=Math.PI/2;
-  box(env,dark,clockX,3.64,clockZ+.915,.046,.24,.046);
-  box(env,dark,clockX+.10,3.54,clockZ+.917,.23,.046,.046);
+  // A suspended market drum marks the northern court.
+  const drum=new T.Group();drum.position.set(.25,0,-10.8);env.add(drum);
+  box(drum,stone,0,.36,0,3.28,.64,2.65);
+  for(const x of [-1.16,1.16])for(const z of [-.92,.92]){
+    cyl(drum,vermilion,x,1.85,z,.125,.15,2.42);
+    box(drum,wood,x,2.97,z,.48,.22,.44);
+  }
+  cyl(drum,"#aa5b40",0,1.95,0,.67,.67,1.12).rotation.x=Math.PI/2;
+  cyl(drum,"#dec195",0,1.95,.58,.62,.62,.08).rotation.x=Math.PI/2;
+  box(drum,dark,0,1.15,0,1.52,.17,1.0);
+  roof(drum,3.88,3.23,3.09,1.06,roofColors);
   env.add(house(4.0,-10.9,3.35,2.21),house(8.5,-11.2,3.6,1.95));
   // Kiln, stacked pots and racks of dyed cloth.
   rock(env,"#b07657",7.4,.94,-8.7,.91,.95,.78);
@@ -240,12 +284,11 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
     beam(env,wood,[x-.35,.50,6.79],[x+.43,.58,7.51],.075);
   }
   env.add(stall(5.12,9.11,"#60878d",3));
-  for(const x of [-1.44,1.44])box(env,stone,x,1.35,12.55,.64,2.55,.80);
-  box(env,wood,0,2.47,12.55,3.35,.34,.68);
-  const gateRoof=new T.Group();roof(gateRoof,3.45,1.52,2.7,.51,roofColors);
-  gateRoof.position.z=12.55;env.add(gateRoof);
-  for(const x of [-1,1])lantern(env,x,2.02,12.95);
-  for(const [x,z] of [[-12,-10],[-12.5,-6],[-11.8,6],[-10,12.1],[-6.6,12.8],[3.2,12.6],[12,10.5],[12,-9.6],[4,-13.1],[-2,-13.1]]){
+  addCityWalls(env);
+  lane(0,13.13,2.05,2.84);
+  lane(0,-12.95,1.5,1.75);lane(-1.13,-12.22,3.55,.9);
+  lane(-2.52,-9.68,1.04,5.60);
+  for(const [x,z] of [[-12,-10],[-11.88,-6],[-11.8,6],[-10,12.1],[-6.6,11.72],[3.2,11.66],[12,10.5],[12,-9.6],[4,-11.99],[-2,-11.94]]){
     pine(env,x,z,.72,2);rock(env,"#8e9772",x+.62,.31,z+.36,.40,.33,.39);
   }
   // Goods arrive through the side entrances by cart.
@@ -259,7 +302,7 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
     }
     for(const dz of [-.43,.05,.42])rock(env,"#c2a77b",x,.83,z+dz,.39,.21,.24);
   }
-  for(const x of [-13.05,13.05])for(const z of [-7.6,-4.9,4.9,7.6]){
+  for(const x of [-11.95,11.95])for(const z of [-7.6,-4.9,4.9,7.6]){
     for(const dz of [-.97,.97])box(env,wood,x,.55,z+dz,.15,.96,.15);
     for(const y of [.40,.76])box(env,"#ac8960",x,y,z,.10,.10,2.08);
     rock(env,"#88996a",x-.28,.32,z-.62,.41,.26,.35);
@@ -286,7 +329,6 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
   const radius = Math.hypot(4,23.1), initialYaw = Math.atan2(4,23.1);
   return (renderer:T.WebGLRenderer,dt:number,pageHeight:number,
     {angle,zoomCenter,camera}: {angle:number; zoomCenter:T.Vector2; camera:T.OrthographicCamera})=>{
-    rotor.rotation.z += dt*.42;
     for(const w of walkers){
       const a=w.route[w.index],b=w.route[w.index+1];
       if(w.wait<=0){
