@@ -732,10 +732,9 @@ dialog::backdrop {
 #mission-home header { top:var(--top);padding-top:2vh }
 #mission-home small { font-weight:800;letter-spacing:.16em;color:#546e52 }
 #mission-home h1,#mission-home h2 { margin:.15em 0;font-size:clamp(24px,4vh,40px) }
-#mission-home footer { bottom:var(--bottom);border:2px solid #5c7056;border-radius:16px;padding:clamp(10px,2vh,20px);background:#faf5dfef;box-shadow:0 4px #304c3f55 }
-#mission-home footer div { display:flex;align-items:center;justify-content:space-between }
-#mission-home p { margin:4px 0 10px;line-height:1.45 }
+#mission-home footer { top:68%;text-align:center }
 #mission-home a,#mission-home button { pointer-events:auto }
 #mission-home a { position:absolute;top:46%;width:40px;line-height:44px;text-align:center;border-radius:12px;background:#354e3deb;color:#fff5dc;font-size:32px;text-decoration:none }
 #previous-map { left:2% } #next-map { right:2% }
-#deploy { padding:8px 22px;color:white;background:#38694a;border-radius:10px }
+#deploy { min-height:44px;padding:5px 16px;background:transparent;color:#294334;border:0;box-shadow:none;font-size:clamp(20px,3vh,30px);font-weight:800;cursor:pointer }
+#deploy:hover { text-decoration:underline }

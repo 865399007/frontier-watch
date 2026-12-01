@@ -393,11 +393,10 @@ if (openingPicker) {
   document.title = "选择关卡 · 边境守望";
   $("map").setAttribute("aria-label", mission.name + "立体地图预览");
   $("mission-home").hidden = false;
-  $("mission-number").textContent = "关卡 " + (index + 1) + " / " + missions.length;
-  $("mission-title").textContent = mission.name;
-  $("mission-brief").textContent = mission.brief;
-  const best = platform.bestFor?.(mission.id) ?? platform.best;
-  $("mission-stars").textContent = best ? "★".repeat(best) : "待驻防";
+  view.camera.zoom = 0.78;
+  view.camera.updateProjectionMatrix();
+  $("deploy").textContent = mission.name;
+  $("deploy").setAttribute("aria-label", "进入" + mission.name + "驻防");
   for (const [id, offset] of [["previous-map", -1], ["next-map", 1]] as const) {
     const target = missions[(index + offset + missions.length) % missions.length];
     const url = new URL(location.href);
