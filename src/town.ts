@@ -66,17 +66,13 @@ function house(x:number,z:number,w:number,h:number,tavern=false) {
     box(g,"#9a7150",x,h+.16,d*.5,.49,.11,.46);
   }
   roof(g,w+.90,d+1.12,h+.26,tavern?1.18:.87,roofColors);
+  // Fascia boards and shallow tile seams make the roof readable from above.
+  box(g,"#a06c48",0,h+.21,d*.5+.29,w+.50,.14,.18);
+  for(let i=-Math.floor(w/.75);i<=Math.floor(w/.75);i++) {
+    const x=i*.30;
+    beam(g,"#526d70",[x,h+.36,d*.5+.48],[x*.56,h+.79,d*.28],.035);
+  }
   return g;
-}
-function plaque(text:string) {
-  const canvas=document.createElement("canvas"); canvas.width=320; canvas.height=104;
-  const ctx=canvas.getContext("2d")!;
-  ctx.fillStyle="#63442d";ctx.fillRect(0,0,320,104);
-  ctx.strokeStyle="#cea966";ctx.lineWidth=5;ctx.strokeRect(7,7,306,90);
-  ctx.fillStyle="#ffe6ac";ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.font="bold 76px serif";ctx.fillText(text,160,55);
-  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
-  return new T.Mesh(new T.PlaneGeometry(1.49,.49),new T.MeshBasicMaterial({map:texture}));
 }
 function gateGuard(side: number) {
   const guard = new T.Group(), iron = "#4b6266", brass = "#bc965c";
@@ -141,51 +137,46 @@ export function addSouthGate(g:T.Group, withGuards = true) {
   box(g,wood,0,3.95,0,4.03,.18,1.65);
   roof(g,4.83,2.35,4.05,1.03,roofColors);
 }
-const townScale = 1.5;
-const wallSpan = 12.95 * townScale;
-const riverZ = (x:number) => 6.65 + .53*Math.sin(x*.28) - .23*Math.sin(x*.52);
-const riverWidth = 1.70;
-const bridgeSpan = 2.80;
-function bridgeRise(z:number) {
-  const t=(z-riverZ(0))/bridgeSpan;
-  return Math.max(0,1-t*t)*1.63;
+const wallSpan = 23;
+const canalX = (z:number) => -12.7 + 1.65*Math.sin((z-2)*.115);
+const canalWidth = (z:number) => 1.76 + .95*Math.exp(-((z+15)**2)/18);
+const crossings = [-4.7, 15.1];
+function bridgeHeight(x:number,z:number) {
+  const offset = (x-canalX(z))/(canalWidth(z)+.68);
+  return Math.max(0,1-offset*offset)*1.46;
 }
-
 function addRiver(env:T.Group) {
-  const verts:number[]=[];
-  for(let i=0;i<58*townScale;i++) {
-    const x=-14.5*townScale+i*.5, next=x+.5;
-    const z=riverZ(x), nz=riverZ(next);
-    for(const side of [-1,1]) {
-      beam(env,stone,[x,.19,z+side*riverWidth],[next,.19,nz+side*riverWidth],.15);
-    }
-    verts.push(x,.181,z-riverWidth,x,.181,z+riverWidth,next,.181,nz+riverWidth,
-      x,.181,z-riverWidth,next,.181,nz+riverWidth,next,.181,nz-riverWidth);
-    if(i%2===0)box(env,"#8eb9aa",x,.19,z+.91*Math.sin(i*5),.21+(i%4)*.09,.012,.032);
+  const vertices:number[]=[];
+  for(let z=-20;z<21;z+=.5){
+    const next=z+.5, l=canalX(z)-canalWidth(z), r=canalX(z)+canalWidth(z);
+    const nl=canalX(next)-canalWidth(next), nr=canalX(next)+canalWidth(next);
+    vertices.push(l,.18,z,nl,.18,next,r,.18,z,r,.18,z,nl,.18,next,nr,.18,next);
+    beam(env,stone,[l,.21,z],[nl,.21,next],.18);
+    beam(env,stone,[r,.21,z],[nr,.21,next],.18);
+    if(Number.isInteger(z))box(env,"#9fc5ae",canalX(z)+Math.sin(z*17),.19,z,.14,.014,.47);
   }
   const water=new T.BufferGeometry();
-  water.setAttribute("position",new T.Float32BufferAttribute(verts,3));water.computeVertexNormals();
-  env.add(new T.Mesh(water,new T.MeshStandardMaterial({color:"#689f9a"})));
-  // Paired timber arches keep the centre of the channel clear.
-  for(let i=0;i<20;i++) {
-    const z=riverZ(0)-bridgeSpan+i*bridgeSpan/10, next=z+bridgeSpan/10;
-    const h=.16+bridgeRise(z), nh=.16+bridgeRise(next);
-    const plank=box(env,i%3===0?"#b68959":"#bf9567",0,(h+nh)/2,(z+next)/2,2.05,.12,Math.hypot(next-z,nh-h)+.018);
-    plank.rotation.x=-Math.atan2(nh-h,next-z);
-    for(const x of [-.99,.99]){
-      beam(env,wood,[x,h-.12,z],[x,nh-.12,next],.20);
-      beam(env,"#925b40",[x,h+.51,z],[x,nh+.51,next],.083);
-      if(i%2===0 || i===19) box(env,wood,x,h+.23,z,.10,.65,.10);
-      if(i%4===0 && i<17) {
-        const end=z+4*(next-z);
-        beam(env,dark,[x,h-.32,z],[x,.16+bridgeRise(end)-.12,end],.13);
+  water.setAttribute("position",new T.Float32BufferAttribute(vertices,3));water.computeVertexNormals();
+  env.add(new T.Mesh(water,new T.MeshStandardMaterial({color:"#5faba9"})));
+  for(const z of crossings){
+    const mid=canalX(z), span=canalWidth(z)+.68, step=span/8;
+    for(let i=0;i<16;i++){
+      const x=mid-span+i*step, next=x+step;
+      const y=.19+bridgeHeight(x,z), h=.19+bridgeHeight(next,z);
+      const slab=box(env,i%3?"#cfbda0":"#bdac91",(x+next)/2,(y+h)/2,z,Math.hypot(step,h-y)+.014,.22,1.95);
+      slab.rotation.z=Math.atan2(h-y,step);
+      for(const side of [-.89,.89]){
+        beam(env,"#b9aa8c",[x,y+.52,z+side],[next,h+.52,z+side],.115);
+        if(i%2===0||i===15)box(env,stone,x,y+.26,z+side,.12,.57,.13);
+        beam(env,"#a49880",[x,y-.16,z+side],[next,h-.16,z+side],.25);
       }
     }
   }
-  // A landing with mooring posts, freight and a gangplank by the fish market.
-  for(let i=0;i<13;i++) box(env,"#ac845d",4.1+i*.23,.30,9.04,.22,.15,.93);
-  for(const x of [4.1,5.5,6.86])cyl(env,dark,x,.32,8.62,.075,.085,.61);
-  for(const x of [4.4,4.85])box(env,"#ae895a",x,.61,9.18,.38,.43,.41);
+  for(const z of [-10,6.5,11.4]){
+    const x=canalX(z)+canalWidth(z)-.27;
+    for(let i=0;i<9;i++)box(env,"#aa8057",x,.35,z+i*.23,.97,.14,.22);
+    for(const dz of [0,1.84])cyl(env,dark,x-.46,.40,z+dz,.09,.09,.70);
+  }
 }
 
 function riverBoat(covered:boolean) {
@@ -235,25 +226,13 @@ function addCityWalls(env:T.Group) {
     const line=new T.Group();
     line.rotation.y=side*Math.PI/2;
     line.position.set(span*Math.sin(line.rotation.y),0,span*Math.cos(line.rotation.y));env.add(line);
-    const center=side===1?-1.4:side===3?1.4:0;
-    const opening=side===0?2.65:1.08;
-    if(side===1 || side===3){
-      const channel=(side===1?-1:1)*riverZ(side===1?span:-span);
-      const gaps=[[center-opening,center+opening],[channel-1.90,channel+1.90]].sort((a,b)=>a[0]-b[0]);
-      wall(line,-span,gaps[0][0]);wall(line,gaps[0][1],gaps[1][0]);wall(line,gaps[1][1],span);
-      box(line,clay,channel,1.55,0,3.84,.55,.75);
-      box(line,coping,channel,1.88,0,4.0,.15,.86);
-    } else {wall(line,-span,center-opening);wall(line,center+opening,span);}
+    if(side!==0){wall(line,-span,span);continue;}
+    const center=0;
+    wall(line,-span,-2.65);wall(line,2.65,span);
     const gate=new T.Group();gate.position.x=center;line.add(gate);
-    if(side===0){addSouthGate(gate);continue;}
-    for(const sign of [-1,1]){
-      box(gate,clay,sign*1.34,1.07,0,.60,2.10,1.44);
-      lantern(gate,sign*1.05,2.05,.82);
-    }
-    box(gate,vermilion,0,2.32,0,3.57,.47,1.52);
-    roof(gate,4.18,2.20,2.59,.77,roofColors);
+    addSouthGate(gate);
   }
-  for(const x of [-span,span])for(const z of [-span,span]){
+  for(const x of [-span,span])for(const z of [-span,0,span]){
     const tower=new T.Group();tower.position.set(x,0,z);env.add(tower);
     box(tower,clay,0,1.03,0,1.65,2.0,1.65);
     box(tower,coping,0,2.06,0,1.91,.20,1.91);
@@ -322,27 +301,42 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
   const sun=light(scene);sun.castShadow=true;
   Object.assign(sun.shadow.camera,{left:-33,right:33,top:36,bottom:-36});
   sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.035;
-  const edge=outline(15*townScale,.7);
+  const edge=outline(25.8,.7);
   const outlineShape=new T.Shape(edge.map(p=>new T.Vector2(p.x,-p.z)));
-  for(const [color,depth,y] of [["#8c7957",1.28,-1.41],["#afb277",.16,-.14]] as const){
+  for(const [color,depth,y] of [["#8c7957",1.28,-1.41],["#b6bc81",.16,-.14]] as const){
     const geo=new T.ExtrudeGeometry(outlineShape,{depth,bevelEnabled:true,bevelSize:.12,bevelThickness:.09,bevelSegments:1});
     const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({color}));mesh.rotation.x=-Math.PI/2;mesh.position.y=y;env.add(mesh);
   }
-  // Staggered warm paving ties the market stalls into one broad pedestrian street.
-  for(let r=0;r<8;r++) for(let c=0;c<21;c++){
-    const x=(c-10)*.92+(r%2)*.35,z=-.52+r*.48;
-    const tile=box(env,["#cdb791","#dac29a","#d3bc94","#d5bf9a"][(c*7+r*3)%4],x,.115,z,.90,.08,.46);
-    tile.rotation.y=Math.sin(c*11+r)*.022;
+  const lane=(x:number,z:number,w:number,d:number) => box(env,"#d4be94",x,.105,z,w,.065,d);
+  // The ceremonial spine links the two gates through an octagonal paved market.
+  lane(0,2.6,3.35,43.2);
+  for(const x of [10.8,19.4])lane(x,.3,1.52,39);
+  for(const z of [-10.6,.2,10.6,19.5])lane(15,z,12.9,1.62);
+  for(const z of crossings)lane(-11.6,z,18.6,1.9);
+  for(let row=-10;row<=10;row++){
+    for(let col=-7;col<=8;col++){
+      if(Math.abs(row)*.69+Math.abs(col) >11.9)continue;
+      const x=col*1.06+(row%2)*.23,z=2+row*.90;
+      box(env,["#d8c4a2","#d2bd99","#ddc9a8"][Math.abs(col*17+row*11)%3],
+        x,.14,z,1.055,.065,.894);
+    }
   }
+  for(let i=0;i<16;i++)box(env,"#cbbca4",0,.145,12+i*.81,2.85,.06,.79);
+  // A carved waystone stands at the heart of the square.
+  for(const [radius,h,y] of [[.84,.18,.24],[.60,.18,.42],[.42,.98,.98],[.34,.20,1.57]]){
+    cyl(env,"#a99f8a",0,y,2.0,radius*.88,radius,h,8);
+  }
+  for(const z of [1.69,2.31])box(env,"#807f72",0,.98,z,.17,.53,.045);
   // These three landmarks remain separate meshes for picking after the town is batched.
-  const tavern = house(-3.25,-2.88,4.3,3.15,true);
+  const tavern = house(7.1,6.2,4.45,3.15,true);
+  tavern.rotation.y=.40;
   for (const x of [-1.65,1.62]) {
     rock(tavern,"#96634a",x,.62,1.70,.35,.48,.35);
     cyl(tavern,"#b95543",x,1.04,1.70,.21,.19,.12);
   }
   box(tavern,wood,-2.12,2.52,1.9,.1,.12,1.32);
   box(tavern,"#ab4c37",-2.12,1.94,2.34,.07,1.03,.53);
-  const jewels = house(5.65,-3.65,3.9,2.85,true);
+  const jewels = house(-5.6,-7.8,3.95,2.85,true);
   roof(jewels,2.75,2.16,3.88,.76,roofColors);
   for (const side of [-1,1]) {
     const x=side*1.22;
@@ -353,10 +347,7 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
       jade.rotation.z=dx*.46;
     }
   }
-  env.add(house(1.38,-3.17,3.36,2.12));
-  const tea = plaque("茶 肆");tea.position.set(1.38,1.86,-2.05);scene.add(tea);
-
-  const arsenal = house(0,-17.25,6.1,3.25,true);
+  const arsenal=house(16,-4.8,5.0,2.86,true);
   box(arsenal,"#a05540",0,4.31,0,3.38,.96,1.78);
   roof(arsenal,4.65,2.82,4.72,1.02,roofColors);
   for(const side of [-1,1]){
@@ -374,6 +365,7 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
     box(arsenal,dark,side*2.45,1.02,2.05,1.25,.14,.24);
   }
   roof(arsenal,3.05,1.40,2.22,.60,roofColors);
+  arsenal.rotation.y=.02;
   const facilities = [
     {route:"hero", group:tavern, height:4.8},
     {route:"shop", group:jewels, height:5.1},
@@ -385,111 +377,121 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
     return {model, anchor: new T.Vector3(group.position.x,height,group.position.z),
       button:document.querySelector<HTMLButtonElement>('[data-town-route="'+route+'"]')!};
   });
-  env.add(stall(-7.32,-1.3,"#a45e4c",0),stall(1.50,-.89,"#698e7a",1),stall(6.12,-.89,"#b1874e",2));
-  const front=stall(4.5,3.54,"#738992",0);front.rotation.y=Math.PI;env.add(front);
-  for(const [x,z] of [[-5.5,.05],[-3.66,.1]]) {
-    cyl(env,wood,x,.45,z,.075,.12,.68);cyl(env,"#b58b5d",x,.81,z,.42,.42,.1);
-    for(const side of [-1,1]) cyl(env,wood,x+side*.59,.33,z,.18,.15,.4);
-    cyl(env,"#a37a50",x,.95,z,.075,.09,.19);
-  }
-  for(const [x,z] of [[-6.2,-2.15],[-5.9,-2.66],[3.65,-2.36],[7.8,-1.7]]) {
-    cyl(env,"#997247",x,.51,z,.29,.32,.78);
-    for(const y of [.30,.74]) cyl(env,"#5d6154",x,y,z,.318,.318,.06);
-  }
-  for(const [x,z,size] of [[-8.7,-3.3,.78],[8.7,-3.6,.88],[-8.8,3.3,.60],[8.9,3,.55],[-.3,-4.6,.69]]) pine(env,x,z,size,1);
-  for (const [x,z] of [[-7,3.76],[-6.48,3.88],[-2.26,4.28],[-1.78,4.25],[7.32,3.94],[7.9,3.85],[8.43,-2.47]]) {
-    rock(env,"#84955f",x,.22,z,.31,.20,.25);
-    rock(env,"#98a467",x+.14,.25,z-.06,.22,.18,.20);
-    for (const offset of [-.12,.09]) rock(env,"#d9b16f",x+offset,.39,z+.09,.042,.048,.044);
-  }
-  // The lanes link the market to the granary, orchard, workshops and quay.
-  const lane = (x:number,z:number,w:number,d:number) => box(env,"#cbb68d",x,.105,z,w,.065,d);
-  for (const x of [-10.5,10.5]) lane(x,.5,1.65,22.8);
-  for (const z of [-7,10.4]) lane(0,z,22.5,1.65);
-  lane(0,7.3,2,12);
-  lane(0,-5.4,1.3,3.2);
-  lane(-11.5,1.4,4,2.1);lane(11.5,1.4,4,2.1);
-
-  // A second crossing ties the western lane to the orchard across the canal.
-  const crossingX = -10.5, crossingZ = riverZ(crossingX);
-  for (let i = 0; i < 11; i++) {
-    const z = (i-5)*.43, y = .19 + .56*(1-(z/2.4)**2);
-    const slab = box(env,"#bba98a",crossingX,y,crossingZ+z,1.78,.19,.47);
-    slab.rotation.x = 1.12*z/(2.4**2);
-    for (const side of [-1,1]) {
-      const x = crossingX + side*.83;
-      if (i%2===0) box(env,stone,x,y+.32,crossingZ+z,.13,.57,.13);
-      const rail=box(env,"#c4b291",x,y+.59,crossingZ+z,.10,.10,.47);
-      rail.rotation.x = slab.rotation.x;
-    }
-  }
-  // A red parasol marks the market square, with room on both sides for foot traffic.
-  for (const [x,z,color] of [[-6.5,3.6,"#ba6549"],[8.1,.05,"#c39652"]] as const) {
-    cyl(env,wood,x,1.2,z,.055,.065,2.14);
-    cyl(env,color,x,2.22,z,.10,.96,.50,10);
-    cyl(env,"#e0bd78",x,2.51,z,.05,.08,.15,8);
-    cyl(env,"#ab8357",x,.79,z,.53,.56,.13,10);
-  }
-  // Flowering trees soften the corners of the northern court and eastern shops.
-  for(const [x,z] of [[-4.6,-15.7],[4.7,-15.7],[11.9,-2.8],[-12.4,12.2]]) {
-    cyl(env,wood,x,.82,z,.13,.20,1.48);
-    for(const [dx,dz,h] of [[-.43,.1,1.90],[.43,.16,2.07],[.08,-.23,2.55]]){
-      beam(env,wood,[x,1.12,z],[x+dx,h,z+dz],.13);
-      rock(env,"#bf8879",x+dx,h,z+dz,.68,.64,.62);
-      rock(env,"#ddab95",x+dx-.12,h+.22,z+dz,.57,.49,.54);
-    }
-  }
-  // Outer wards share the original gate axes and both banks of the canal.
-  lane(0,-16.2,1.65,6.9);
-  lane(0,16.4,2.05,6.7);
-  for(const side of [-1,1]) {
-    lane(side*16,1.4,7.2,2.1);
-    lane(side*13.6,-6.2,1.4,16.5);
-    lane(side*13.6,13.5,1.4,7.3);
-  }
-  lane(0,-14.25,34.5,1.45);
-  lane(0,14.1,34.5,1.65);
-  lane(0,-7,32,1.35);
-  lane(0,10.4,32,1.35);
-
-  // A covered book market faces the north lane, with books laid out under the eaves.
-  for(const x of [-13,-7,6,12.4]){
-    const shop=house(x,-17,4.1,2.05);
-    env.add(shop);
-    box(shop,wood,0,.60,1.52,3.2,.16,.63);
-    for(const end of [-1.38,1.38])box(shop,dark,end,.34,1.52,.12,.50,.43);
-    for(let stack=0;stack<5;stack++)for(let layer=0;layer<2+stack%3;layer++){
-      box(shop,["#526e72","#bc9a68","#a66d56"][(stack+layer)%3],
-        -1.22+stack*.59,.71+layer*.075,1.50,.40,.07,.35);
-    }
-  }
-  // Quayside storehouses open onto the southern cross street.
-  for(const x of [-14.8,-8.4,7.3,14.8]){
-    const shed=house(x,17,4.45,1.93);
-    shed.rotation.y=Math.PI;
-    env.add(shed);
-    for(const side of [-1,1]){
-      box(shed,wood,side*1.25,.35,1.54,.79,.57,.68);
-      for(const offset of [-.24,.24])box(shed,dark,side*1.25+offset,.35,1.54,.055,.60,.70);
-    }
-  }
+  // A separate northern compound, with galleries framing the raised main hall.
+  lane(0,-16.9,13.4,10.8);
+  const hall=house(0,-20.0,6.8,3.22,true);
+  hall.position.y=.65;env.add(hall);
+  box(env,"#c0ad8e",0,.45,-20.0,8,.84,4.0);
+  for(let i=0;i<4;i++)box(env,"#d2c2a3",0,.17+i*.11,-16.95-i*.32,3.8,.19+i*.22,.40);
+  box(hall,"#a55940",0,4.36,0,4.29,1.12,1.88);
+  roof(hall,5.50,2.88,4.92,1.27,roofColors);
+  const courtGate=new T.Group();courtGate.position.set(0,0,-11.6);courtGate.scale.setScalar(.76);
+  addSouthGate(courtGate,false);env.add(courtGate);
   for(const side of [-1,1]){
-    const inn=house(side*16.45,-10.8,3.85,3.18,true);
-    inn.rotation.y=-side*Math.PI/2;env.add(inn);
-    const workshop=house(side*16.45,-3.05,3.65,2.18);
-    workshop.rotation.y=inn.rotation.y;env.add(workshop);
+    box(env,stone,side*6.45,.91,-17,.48,1.80,10.9);
+    box(env,stone,side*4.28,.91,-11.6,4.5,1.80,.56);
+    box(env,"#7c8275",side*4.28,1.84,-11.6,4.56,.16,.67);
+    const gallery=house(side*5.20,-17.25,6.55,1.6);
+    gallery.rotation.y=-side*Math.PI/2;env.add(gallery);
+    for(const z of [-21.85,-12.55]){
+      const lookout=house(side*5.92,z,1.52,1.71);lookout.scale.setScalar(.85);env.add(lookout);
+    }
   }
-  // The open riverside pavilion has sight lines through to the water.
-  const pavilion=new T.Group();pavilion.position.set(-15.8,0,11.97);env.add(pavilion);
-  box(pavilion,stone,0,.27,0,3.9,.44,2.15);
-  for(const x of [-1.64,0,1.64])for(const z of [-.85,.85]){
-    cyl(pavilion,vermilion,x,1.42,z,.11,.14,1.95);
-    box(pavilion,wood,x,2.39,z,.48,.16,.41);
+
+  // Shopfronts cluster around the square, with working yards on the outer streets.
+  for(const [x,z,w,h,yaw] of [
+    [-20,-16,3.2,1.85,1.15],[-20,-8.8,3.8,2.17,1.02],[-20,3.8,3.3,2.05,.39],
+    [-20,13,2.67,1.80,1.36],[-16,13,2.4,1.50,.22],[-8.0,.0,2.48,1.95,1.18],
+    [-3.2,-.9,2.08,1.65,.18],[4.8,-8.1,3.13,2.1,-.08],[8.85,-4.4,2.15,2.0,-.28],
+    [-4.10,8.1,2.5,1.82,.18],[4.5,14.4,2.92,1.80,0],[-5.3,19.5,2.85,1.76,.06],
+    [6.15,19.7,2.38,1.64,-.06],[16.2,-15.8,4.1,2.1,0],[13.8,-14.5,1.88,1.49,0],
+    [14.9,8.3,3.12,2.06,0],[20.0,4.6,2.22,1.56,.20],[20.2,15.3,2.3,1.61,-.09]
+  ]){
+    const home=house(x,z,w,h);home.rotation.y=yaw;env.add(home);
   }
-  roof(pavilion,4.65,2.9,2.48,.88,roofColors);
-  for(const x of [-1.15,1.15])box(pavilion,wood,x,.76,-.72,1.60,.16,.46);
-  const millX=15.8, wheelZ=riverZ(millX)-riverWidth+.12;
-  env.add(house(millX,wheelZ-1.55,3.8,2.29));
+  const booths = [
+    [-2.5,-4.6,"#cf7350",0],[1.2,-4.5,"#cba34d",1],[4.3,-4.2,"#638f96",2],
+    [-4.35,2.9,"#739472",1],[-4.3,5.4,"#c78a4e",0],[4.6,.6,"#aa6447",2],
+    [3.9,3.15,"#678c95",3],[1.85,8.2,"#bf734c",1],[-8.2,-3.0,"#7c9d86",3]
+  ] as const;
+  for(const [x,z,color,goods] of booths)env.add(stall(x,z,color,goods));
+  for(const [x,z,color] of [[3.8,7.3,"#c26c43"],[-2.95,.82,"#c7a255"],[6.8,-2.0,"#bc9459"]] as const){
+    cyl(env,wood,x,1.10,z,.058,.075,2.15);
+    cyl(env,color,x,2.32,z,.10,1.08,.52,10);
+    cyl(env,"#d8b474",x,2.62,z,.07,.09,.13,8);
+  }
+
+  // Riverside willows, flowering trees outside the palace, and shade in the east ward.
+  function tree(x:number,z:number,size:number,kind:"willow"|"blossom"|"green"){
+    const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(size);env.add(g);
+    cyl(g,wood,0,.79,0,.13,.21,1.55);
+    const colors=kind==="blossom"?["#c28d84","#e2b1a2"]:kind==="willow"?["#879b58","#adba6a"]:["#758b55","#a3ad67"];
+    for(const [dx,dz,h] of [[-.48,.15,1.80],[.45,.18,2.05],[.08,-.29,2.53]]){
+      beam(g,wood,[0,1.08,0],[dx,h,dz],.15);
+      rock(g,colors[0],dx,h,dz,.76,.71,.72);
+      rock(g,colors[1],dx-.11,h+.26,dz,.60,.56,.57);
+      if(kind==="willow")for(const off of [-.33,.28]){
+        rock(g,"#a3b464",dx+off,h-.43,dz+.23,.18,.86,.18);
+      }
+    }
+  }
+  for(const z of [-14,-2.3,2.4,9.2,18.1])tree(canalX(z)-canalWidth(z)-.65,z,.91,"willow");
+  for(const x of [-7.75,7.75])tree(x,-15.7,1.22,"blossom");
+  for(const [x,z] of [[-21,-20],[-18.4,-12.1],[-19,-1],[-18.7,8.5],[-19.6,19.5],[-7,11.8],
+    [8.7,11.6],[12,-18.8],[18.8,-13],[12.5,-9],[20.9,-8.4],[13.2,-.6],[20,1.7],[12.6,13],[10,20.3]]){
+    tree(x,z,.80+.24*Math.abs(Math.sin(x*z)),"green");
+  }
+
+  // Narrow quays follow the bends. Mooring stairs descend to the water at the docks.
+  for(let z=-19.5;z<20.5;z+=.75){
+    for(const side of [-1,1]){
+      const edge=canalX(z)+side*(canalWidth(z)+.51);
+      const next=canalX(z+.75)+side*(canalWidth(z+.75)+.51);
+      const stonework=box(env,"#c3b496",(edge+next)/2,.15,z+.375,1.0,.09,Math.hypot(next-edge,.75)+.02);
+      stonework.rotation.y=Math.atan2(next-edge,.75);
+    }
+  }
+  for(const z of [-20,21])box(env,stone,canalX(z),.32,z,2*canalWidth(z)+.45,.46,.35);
+  lane(-17.5,3,1.18,31.7);
+  for (const [x,z] of [[-16.7,10.9],[-17.4,11.6],[-18.2,11.6],[-9.4,-10.5],[18.8,8.1]]) {
+    box(env,"#ac855a",x,.50,z,.65,.65,.73);
+    for(const d of [-.21,.21])box(env,"#795e43",x+d,.5,z,.055,.67,.75);
+  }
+  for(const [x,z] of [[-7.2,-7.3],[3.35,-8.2],[10.8,6.8],[-1.8,12.6]]){
+    box(env,wood,x,1.79,z,.105,3.4,.105);
+    box(env,wood,x,3.42,z,1,.09,.1);
+    box(env,"#a64f3d",x,2.76,z,.68,1.24,.045);
+    for(const y of [2.23,3.29])box(env,"#d2a05f",x,y,z+.032,.61,.07,.03);
+    cyl(env,"#d9ad64",x,2.78,z+.045,.17,.17,.038,6).rotation.x=Math.PI/2;
+  }
+  // Benches, a tea table and folded cloth fill the shopfronts facing the square.
+  for(const [x,z] of [[6.2,8.7],[8.1,8.15],[-5.8,-5.8]]){
+    cyl(env,wood,x,.44,z,.11,.17,.62);
+    cyl(env,"#aa8052",x,.78,z,.47,.46,.10);
+    cyl(env,"#a3805e",x,.90,z,.09,.12,.19);
+    for(const side of [-1,1])box(env,wood,x+side*.62,.37,z,.28,.44,.55);
+  }
+  for(const [x,z] of [[-18.0,16.5],[15.7,-11.6],[14.8,3.55]]){
+    for(const dx of [-1.04,0,1.04])box(env,wood,x+dx,.46,z,.14,.78,.14);
+    for(const y of [.36,.66])box(env,"#ad895e",x,y,z,2.18,.10,.12);
+  }
+
+  // Fenced wheat plots and a timber drying shed in the southeast corner.
+  for(const [x,z] of [[13.15,15.05],[16.9,15.05],[13.15,18.65],[16.9,18.65]]){
+    box(env,"#ab9160",x,.14,z,3.45,.10,3.26);
+    for(let row=0;row<7;row++)for(let col=0;col<9;col++){
+      const gx=x-1.48+col*.36, gz=z-1.32+row*.43;
+      const height=.38+.12*Math.sin(col*5+row*17);
+      cyl(env,"#caa251",gx,.20+height/2,gz,.036,.048,height,5);
+      rock(env,(col+row)%3?"#debc69":"#cfa958",gx+.025,.21+height,gz,.09,.16,.09);
+    }
+  }
+  for(const z of [13.25,20.42]){
+    box(env,wood,15,.60,z,7.8,.12,.11);
+    for(let x=11.2;x<19.2;x+=1.5)box(env,wood,x,.42,z,.14,.84,.14);
+  }
+  const millZ=-14.1, millX=canalX(millZ)+canalWidth(millZ)+1.35;
+  const mill=house(millX,millZ,2.55,1.64);env.add(mill);
   const wheel=new T.Group();
   cyl(wheel,dark,0,0,0,.16,.16,1.25).rotation.x=Math.PI/2;
   for(let i=0;i<12;i++){
@@ -502,62 +504,15 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
     box(wheel,"#ad8157",x,y,0,.24,.10,.81).rotation.z=a;
   }
   const millWheel=batch(wheel);
-  millWheel.position.set(millX,1.19,wheelZ);scene.add(millWheel);
-  // Raised timber granary and measuring yard.
-  const store=house(-8.4,-10.6,3.25,1.95);store.position.y=.38;env.add(store);
-  for(const x of [-9.7,-7.1])for(const z of [-11.5,-9.7])box(env,stone,x,.32,z,.48,.6,.48);
-  for (const x of [-5.6,-3.9]) {
-    cyl(env,"#ba956a",x,1.13,-11.3,.63,.70,2);
-    cyl(env,"#ac7950",x,2.41,-11.3,.05,.87,.72);
-  }
-  for(let row=0;row<4;row++) {
-    box(env,"#98784f",-4.7,.16,-9.7+row*.35,3.35,.15,.26);
-    for(let i=0;i<12;i++) {
-      const x=-6.2+i*.27,z=-9.7+row*.35;
-      cyl(env,"#be9b51",x,.43,z,.025,.036,.48,5);
-      rock(env,"#dbb967",x,.69,z,.075,.16,.08);
-    }
-  }
-  // A suspended market drum marks the northern court.
-  const drum=new T.Group();drum.position.set(.25,0,-10.8);env.add(drum);
-  box(drum,stone,0,.36,0,3.28,.64,2.65);
-  for(const x of [-1.16,1.16])for(const z of [-.92,.92]){
-    cyl(drum,vermilion,x,1.85,z,.125,.15,2.42);
-    box(drum,wood,x,2.97,z,.48,.22,.44);
-  }
-  cyl(drum,"#aa5b40",0,1.95,0,.67,.67,1.12).rotation.x=Math.PI/2;
-  cyl(drum,"#dec195",0,1.95,.58,.62,.62,.08).rotation.x=Math.PI/2;
-  box(drum,dark,0,1.15,0,1.52,.17,1.0);
-  roof(drum,3.88,3.23,3.09,1.06,roofColors);
-  env.add(house(4.0,-10.9,3.35,2.21),house(8.5,-11.2,3.6,1.95));
-  // Kiln, stacked pots and racks of dyed cloth.
-  rock(env,"#b07657",7.4,.94,-8.7,.91,.95,.78);
-  cyl(env,"#996c52",7.6,1.93,-8.85,.27,.39,1.02);
-  rock(env,"#654c40",7.38,.69,-8.03,.39,.45,.12);
-  for(let i=0;i<5;i++) cyl(env,i%2?"#ac795c":"#688c8a",8.7+i*.25,.41,-8.52+(i%2)*.37,.12,.22,.49);
-  for(const x of [3,5.5])box(env,wood,x,1.08,-8.7,.09,1.96,.09);
-  box(env,wood,4.25,1.99,-8.7,2.7,.09,.09);
-  for(let i=0;i<3;i++)box(env,["#ba7767","#668e91","#cba561"][i],3.42+i*.76,1.46,-8.7,.61,1.04,.07);
-
-  // Orchard terraces beside the paved southern approach.
-  for(const x of [-8.4,-5.7,-3.0])for(const z of [9.0,11.45]){
-    cyl(env,wood,x,.69,z,.13,.18,1.18);
-    rock(env,"#738d60",x,1.56,z,.77,.81,.72);
-    rock(env,"#93aa6b",x-.23,1.86,z+.07,.55,.51,.52);
-    for(const side of [-1,1])rock(env,"#bc6550",x+side*.44,1.63,z+.51,.105,.11,.10);
-  }
-  for(const x of [-8,-5.6,-3.2])box(env,wood,x,.52,9.67,2.22,.11,.12);
-  for(const x of [-9.1,-6.8,-4.4,-2.12])box(env,wood,x,.49,9.67,.13,.74,.14);
-  for(let row=0;row<19;row++)for(let col=0;col<3;col++){
-    box(env,["#b5a995","#bfb39d","#c9bda6"][(row+col)%3],(col-1)*.69,.144,3.36+row*.61,.675,.035,.596);
-  }
-
+  millWheel.position.set(millX-1.58,1.19,millZ+.76);scene.add(millWheel);
   addRiver(env);
   const cargoBoat=riverBoat(true);scene.add(cargoBoat);
   let voyage=-.83;
-  const moored=riverBoat(false);moored.position.set(5.7,.33,riverZ(5.7)+1.14);
-  moored.rotation.y=.09;scene.add(moored);
-  env.add(stall(6.95,9.64,"#60878d",3));
+  for(const z of [7.6,12.0]){
+    const boat=riverBoat(false);boat.position.set(canalX(z)+canalWidth(z)-.72,.33,z);
+    boat.rotation.y=-1.32;scene.add(boat);
+  }
+  lane(0,wallSpan+1.27,2.45,2.9);
   addCityWalls(env);
   const portal = new T.Group();
   portal.position.set(0, .16, wallSpan + 1.92);
@@ -576,63 +531,36 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
   }
   const portalPoint = new T.Vector3();
   const portalButton = document.getElementById("town-portal")!;
-  lane(0,13.13,2.05,2.84);
-  lane(0,-12.95,1.5,1.75);lane(-1.13,-12.22,3.55,.9);
-  lane(-2.52,-9.68,1.04,5.60);
-  for(const [x,z] of [[-12,-10],[-11.88,-6],[-11.7,3.7],[-10,12.1],[-6.6,11.72],[3.2,11.66],[12,10.5],[12,-9.6],[4,-11.99],[-2,-11.94]]){
-    pine(env,x,z,.72,2);rock(env,"#8e9772",x+.62,.31,z+.36,.40,.33,.39);
-  }
-  // Goods arrive through the side entrances by cart.
-  for(const [x,z] of [[-12.1,.45],[12.0,-1.35]]) {
-    box(env,wood,x,.60,z,1.06,.15,1.51);
-    for(const side of [-1,1]) {
-      cyl(env,dark,x+side*.60,.50,z,.40,.40,.11,12).rotation.z=Math.PI/2;
-      cyl(env,"#bf9864",x+side*.67,.50,z,.12,.12,.12,8).rotation.z=Math.PI/2;
-      box(env,"#ac835b",x+side*.49,.83,z,.09,.42,1.53);
-      beam(env,wood,[x+side*.4,.59,z+.48],[x+side*.4,.31,z+1.63],.087);
-    }
-    for(const dz of [-.43,.05,.42])rock(env,"#c2a77b",x,.83,z+dz,.39,.21,.24);
-  }
-  for(const x of [-11.95,11.95])for(const z of [-7.6,-4.9,3.5,9.65]){
-    for(const dz of [-.97,.97])box(env,wood,x,.55,z+dz,.15,.96,.15);
-    for(const y of [.40,.76])box(env,"#ac8960",x,y,z,.10,.10,2.08);
-    rock(env,"#88996a",x-.28,.32,z-.62,.41,.26,.35);
-  }
   scene.add(batch(env));
   const shirts=["#587f76","#a7614e","#6e7793","#ad894f","#7f9161","#a37484"];
   const models=shirts.map((c,i)=>civilian(c,i%2===0,i));
-  for(const [i,x,z] of [[0,-7.4,-1.87],[1,1.46,-1.5],[2,6.16,-1.52],[3,4.4,4.15],[4,-4.9,.28],[5,-3.05,.13],[2,6.7,10.22],[3,5.73,9.0]]){
-    const vendor=models[i].clone();vendor.position.set(x,.12,z);vendor.rotation.y=i===3?Math.PI:-.24;scene.add(vendor);
+  for(const [i,[x,z]] of booths.entries()){
+    const vendor=models[i%models.length].clone();vendor.position.set(x,.16,z-.82);scene.add(vendor);
   }
-  const walkers=Array.from({length:36},(_,i)=>{
+  const routes=[
+    [[-1.4,-10.6],[-1.4,-6.1],[2.85,-6.1],[2.85,-2.3],[1.35,-1.8],[1.35,4.9],[-1.36,5],[-1.36,-2.2],[-1.4,-10.6]],
+    [[0,20.8],[0,11.6],[-1.55,9.9],[-1.55,5.9],[1.45,5.8],[1.45,10.4],[.46,12],[.46,20.8],[0,20.8]],
+    [[-17.5,-4.7],[-7.2,-4.7],[-6.55,-4.7],[-6.55,6.6],[-8,9.4],[-8,15.1],[-19,15.1],[-17.5,15.1],[-17.5,8.1],[-17.5,-4.7]],
+    [[10.8,-10.6],[19.4,-10.6],[19.4,.2],[10.8,.2],[10.8,10.6],[18.5,10.6],[10.8,10.6],[10.8,-10.6]],
+    [[-1.2,-2.45],[6.5,-2.45],[6.5,-.65],[5.95,1.9],[5.95,4.1],[2.2,5.1],[-1.2,5.1],[-1.2,-2.45]]
+  ];
+  const walkers=Array.from({length:40},(_,i)=>{
     const model=models[i%models.length].clone();scene.add(model);
-    const side=i%2?-1:1;
-    const stop=i%3===0?-7.3:i%3===1?1.55:6.12;
-    const lane=.69+(i%5)*.43;
-    let route=[[-8.8,lane],[stop-.45,lane],[stop,.17],[stop+.49,lane],[8.65,lane+.1],[8.85,2.91],[-8.75,2.95],[-8.8,lane]];
-    if(i>=17) {
-      route=i%2 ? [[-10.5,1.4],[-10.5,-7],[-8,-7],[2,-7],[10.5,-7],[10.5,1.4],[-10.5,1.4]]
-        : [[0,2.45],[0,10.4],[4.6,10.4],[5.45,9.25],[4.4,10.17],[.32,10.4],[.32,2.45],[0,2.45]];
-    }
-    if(i>=27){
-      const x=i%2?13.6:-13.6;
-      route=i%3 ? [[x,1.4],[x,-14.25],[0,-14.25],[-x,-14.25],[-x,1.4],[x,1.4]]
-        : [[0,10.4],[x,10.4],[x,14.1],[0,14.1],[0,10.4]];
-    }
-    if(side<0)route.reverse();
+    const route=routes[i%routes.length].slice();
+    if(i%2)route.reverse();
     return {model,route,index:i%(route.length-1),progress:(i*.37)%1,wait:0,speed:.77+(i%4)*.11,phase:i*1.7};
   });
-  const radius = Math.hypot(4,23.1), initialYaw = Math.atan2(4,23.1);
+  const radius = 31;
   const render = (renderer:T.WebGLRenderer,dt:number,pageHeight:number,
     {angle,zoomCenter,camera}: {angle:number; zoomCenter:T.Vector2; camera:T.OrthographicCamera})=>{
     arcs.rotation.z += dt * .85;
     glow.opacity = .50 + .16 * Math.sin(arcs.rotation.z * 3);
     millWheel.rotation.z+=dt*.42;
     voyage+=dt*.071;
-    const bx=16.5*Math.sin(voyage),vx=16.5*Math.cos(voyage);
-    const bz=riverZ(bx)-.32+.48*Math.cos(voyage);
+    const bz=15.9*Math.sin(voyage), speed=15.9*Math.cos(voyage);
+    const bx=canalX(bz)-.20+.42*Math.cos(voyage);
     cargoBoat.position.set(bx,.33+.016*Math.sin(voyage*28),bz);
-    cargoBoat.rotation.y=-Math.atan2((.1484*Math.cos(bx*.28)-.1196*Math.cos(bx*.52))*vx-.48*Math.sin(voyage),vx);
+    cargoBoat.rotation.y=-Math.atan2(speed,.18975*Math.cos((bz-2)*.115)*speed-.42*Math.sin(voyage));
     for(const w of walkers){
       const a=w.route[w.index],b=w.route[w.index+1];
       if(w.wait<=0){
@@ -641,17 +569,17 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
       } else w.wait-=dt;
       const t=Math.min(1,w.progress),stride=w.wait>0?0:Math.sin(w.phase);
       const x=a[0]+(b[0]-a[0])*t, z=a[1]+(b[1]-a[1])*t;
-      const bridgeLift=Math.abs(x)<.97 ? bridgeRise(z)+.055*(Math.abs(z-riverZ(0))<bridgeSpan?1:0) : 0;
+      const bridgeLift=crossings.some(center=>Math.abs(center-z)<.96) ? bridgeHeight(x,z) : 0;
       w.model.position.set(x,.16+bridgeLift+.025*Math.abs(stride),z);
       w.model.rotation.y=w.wait>0&&a[1]===.17?Math.PI:Math.atan2(b[0]-a[0],b[1]-a[1]);
       w.model.children[1].rotation.x=stride*.46;w.model.children[2].rotation.x=-stride*.46;
       if(w.progress>=1){w.progress=0;w.index=(w.index+1)%(w.route.length-1);if(b[1]===.17)w.wait=1.7;}
     }
     const {clientWidth:w,clientHeight:h}=renderer.domElement;
-    const half=townScale*Math.max(19.2,w/pageHeight*11.9);
+    const half=Math.max(26.7,w/pageHeight*19.6);
     const vertical = half*h/w;
-    const yaw = initialYaw + angle;
-    camera.position.set(radius*Math.sin(yaw),15,-.1+radius*Math.cos(yaw));
+    const yaw = angle;
+    camera.position.set(radius*Math.sin(yaw),27,-.1+radius*Math.cos(yaw));
     camera.lookAt(0,.68,-.1);
     camera.left=(zoomCenter.x-1)*half;
     camera.right=(zoomCenter.x+1)*half;
