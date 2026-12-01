@@ -1,5 +1,4 @@
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { forestWind } from "./environment";
 import { outline } from "./biomes";
 import * as T from "three";
 import { batch, beam, box, cyl, rock } from "./art";
@@ -1012,17 +1011,32 @@ export function makeTown() {
     loader.loadAsync(new URL("./trees/Blossom.glb",import.meta.url).href)
   ]).then(([broadleaf,spire,blossom])=>{
     const models={broadleaf,spire,blossom};
-    const trees=new T.Group();
-    for(const {x,z,size,kind} of treeSites){
-      const tree=models[kind].scene.clone();
-      tree.position.set(x,0,z);
-      tree.rotation.y=x*14+z*9;
-      tree.scale.setScalar(size * (kind === "spire" ? .95 * (2 / 3) : .83));
-      trees.add(tree);
+    for(const kind of ["broadleaf","spire","blossom"] as const){
+      const sites=treeSites.filter(site=>site.kind===kind);
+      const source=batch(models[kind].scene).children[0] as T.Mesh;
+      const trees=new T.InstancedMesh(source.geometry,source.material,sites.length);
+      trees.castShadow=trees.receiveShadow=true;
+      trees.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      const pose=new T.Object3D();
+      const windAxis=new T.Vector3(.4,0,1).normalize();
+      const tilt=new T.Quaternion();
+      const update=(time:number)=>{
+        sites.forEach(({x,z,size},index)=>{
+          const phase=.27*x+.19*z;
+          const angle=.024*Math.sin(1.35*time+phase)+.006*Math.sin(.78*time+phase*.6);
+          pose.position.set(x,0,z);
+          pose.rotation.set(0,x*14+z*9,0);
+          pose.quaternion.premultiply(tilt.setFromAxisAngle(windAxis,angle));
+          pose.scale.setScalar(size * (kind === "spire" ? .95 * (2 / 3) : .83));
+          pose.updateMatrix();
+          trees.setMatrixAt(index,pose.matrix);
+        });
+        trees.instanceMatrix.needsUpdate=true;
+      };
+      update(0);
+      scene.add(trees);
+      windUpdates.push(update);
     }
-    const wind=forestWind(trees);
-    scene.add(wind.model);
-    windUpdates.push(wind.update);
   }).catch(error=>console.error("Town tree models could not be loaded",error));
   extractWindProps(env);
   scene.add(batch(env));
