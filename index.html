@@ -12,9 +12,18 @@
   <body>
     <main id="map" aria-label="林间哨站战场">
       <section id="mission-home" aria-label="选择关卡" hidden>
-        <header><small>FRONTIER WATCH</small><h1>边境守望</h1></header>
-        <a id="previous-map">‹</a><a id="next-map">›</a>
-        <footer><button id="deploy"></button></footer>
+        
+        <div class="home-wallet"><span title="初始金币"><i class="item item-15"></i><b id="home-gold"></b></span><span title="累计星数">⭐ <b id="home-total"></b></span><span title="城门生命">❤️ <b id="home-life"></b></span></div>
+        <button class="portrait-card" data-panel="hero"><i class="item item-0" aria-hidden="true"></i><span>圣骑士</span></button>
+        <button class="home-sound" id="home-sound" aria-label="音效开关"></button>
+        <div class="left-rail"><button class="" data-panel="records"><i class="item item-12" aria-hidden="true"></i><span>战役记录</span></button></div>
+        <div class="right-rail"><button class="" data-panel="guide"><i class="item item-3" aria-hidden="true"></i><span>守望手册</span></button><button class="" data-panel="enemies"><i class="item item-2" aria-hidden="true"></i><span>敌军图鉴</span></button><button class="" data-panel="skills"><i class="item item-13" aria-hidden="true"></i><span>英雄战术</span></button></div>
+        <a id="previous-map">◀</a><a id="next-map">▶</a>
+        <h1 id="home-name"></h1>
+        <div id="home-medals" aria-label="关卡星级"></div>
+        <div class="launch-row"><button class="" data-panel="towers"><i class="item item-1" aria-hidden="true"></i><span>布防图鉴</span></button><button id="deploy">开始游戏</button><button class="" data-panel="skills"><i class="item item-2" aria-hidden="true"></i><span>战术</span></button></div>
+        <nav class="home-tabs" aria-label="大厅导航"><button class="" data-panel="towers"><i class="item item-8" aria-hidden="true"></i><span>防御塔</span></button><button class="" data-panel="hero"><i class="item item-9" aria-hidden="true"></i><span>主角</span></button><button class="" data-panel="skills"><i class="item item-6" aria-hidden="true"></i><span>战术</span></button><button class="nav-current" data-panel="battle"><i class="item item-5" aria-hidden="true"></i><span>战斗</span></button><button class="" data-panel="records"><i class="item item-10" aria-hidden="true"></i><span>冒险</span></button><button class="" data-panel="castle"><i class="item item-7" aria-hidden="true"></i><span>城镇</span></button></nav>
+        <dialog id="home-dialog"><h2></h2><div class="panel-content"></div><button id="home-close">返回大厅</button></dialog>
       </section>
       <header class="hud status">
         <div class="crest" data-icon="castle"></div>

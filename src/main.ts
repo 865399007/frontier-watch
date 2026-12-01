@@ -1,5 +1,7 @@
 import { mission, missions } from "./missions";
 import "./style.css";
+import "./home.css";
+import { setupLobby } from "./lobby";
 import { TowerMenu } from "./tower-menu";
 import { Game } from "./game";
 import { enemyTypes, Point, rules, waves } from "./data";
@@ -395,7 +397,7 @@ if (openingPicker) {
   $("mission-home").hidden = false;
   view.camera.zoom = 0.78;
   view.camera.updateProjectionMatrix();
-  $("deploy").textContent = mission.name;
+  setupLobby(game, platform);
   $("deploy").setAttribute("aria-label", "进入" + mission.name + "驻防");
   for (const [id, offset] of [["previous-map", -1], ["next-map", 1]] as const) {
     const target = missions[(index + offset + missions.length) % missions.length];
