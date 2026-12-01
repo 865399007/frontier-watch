@@ -1,6 +1,6 @@
 import { outline } from "./biomes";
 import * as T from "three";
-import { batch, beam, box, cyl, boulder, rock } from "./art";
+import { batch, beam, box, cyl, boulder, pine, rock } from "./art";
 
 const wood = "#846044", dark = "#57473b", stone = "#ad9f80";
 const roofColors = ["#415b61", "#536d72", "#5c787b"];
@@ -580,34 +580,22 @@ export function makeTown() {
     cyl(env,"#d8b474",x,2.62,z,.07,.09,.13,8);
   }
 
-  // Riverside willows, flowering trees outside the palace, and shade in the east ward.
-  function tree(x:number,z:number,size:number,kind:"willow"|"blossom"|"green"){
-    const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(size);env.add(g);
-    cyl(g,wood,0,.79,0,.13,.21,1.55);
-    g.rotation.y=Math.sin(x*14+z)*2;
-    const colors=kind==="blossom"?["#c28d84","#e2b1a2"]:kind==="willow"?["#879b58","#adba6a"]:["#7c975f","#adba71"];
-    for(const [dx,dz,h] of [[-.48,.15,1.80],[.45,.18,2.05],[.08,-.29,2.53]]){
-      beam(g,wood,[0,1.08,0],[dx,h,dz],.15);
-      boulder(g,colors[0],dx,h,dz,.76,.71,.72);
-      boulder(g,colors[1],dx-.11,h+.26,dz,.60,.56,.57);
-      if(kind==="willow")for(let k=0;k<7;k++){
-        const a=k*2.40, lx=dx+.57*Math.cos(a),lz=dz+.55*Math.sin(a);
-        const branch=rock(g,k%3?"#a4b66b":"#8fa861",lx,h-.49+.15*Math.cos(k),lz,.14,.75+.24*Math.sin(a),.17);
-        branch.rotation.z=.14*Math.cos(a);
-      }
-    }
+  // Reuse the battlefield crown geometry and its three evergreen palettes.
+  function plantPine(x:number,z:number,size:number){
+    const variation=.5+.5*Math.sin(x*14+z*9);
+    pine(env,x,z,size,variation);
   }
-  for(const z of [-14,-2.3,2.4,9.2,18.1])tree(canalX(z)-canalWidth(z)-.65,z,.91,"willow");
+  for(const z of [-14,-2.3,2.4,9.2,18.1])plantPine(canalX(z)-canalWidth(z)-.84,z,.88+.16*Math.sin(z));
   for(const [x,z,scale] of [[-21,-18,1.1],[-17,-18.8,.8],[-8.6,-17.5,.8],
     [-21.4,-6,.75],[-18.4,1.1,1],[-16.5,5.8,.77],[-7.7,9.6,.74],
     [8.8,-18,1.0],[13,-13,.85],[18.8,-11,.80],[20.7,-3,.85],
     [11.9,2.2,.77],[18.6,9.8,.76],[9.35,17.9,.80],[-13.9,19.8,.78]]){
-    tree(x,z,scale,"green");
+    plantPine(x,z,scale);
   }
-  for(const x of [-7.75,7.75])tree(x,-15.7,1.22,"blossom");
+  for(const x of [-7.75,7.75])plantPine(x,-15.7,1.22);
   for(const [x,z] of [[-21,-20],[-18.4,-12.1],[-19,-1],[-18.7,8.5],[-19.6,19.5],[-7,11.8],
     [8.7,11.6],[12,-18.8],[18.8,-13],[12.5,-9],[20.9,-8.4],[13.2,-.6],[20,1.7],[12.6,13],[10,20.3]]){
-    tree(x,z,.80+.24*Math.abs(Math.sin(x*z)),"green");
+    plantPine(x,z,.80+.24*Math.abs(Math.sin(x*z)));
   }
 
   // Lower tufts break the outline of the planted yards, leaving the stone streets clear.
