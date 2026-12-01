@@ -55,13 +55,23 @@ export function makeMap() {
   const g = new T.Group(),
     trees = new T.Group(),
     num = 48;
-  const ring =
+  const corners =
     outline() ??
     Array.from({ length: num }, (_, i) => {
       const a = (i * Math.PI * 2) / num,
         k = 0.96 + rand() * 0.055;
       return pt(15 * Math.cos(a) * k, 9.6 * Math.sin(a) * k);
     });
+  // Round each bend locally so authored cliff landmarks stay in place.
+  const ring = corners.flatMap((p, i) => {
+    const before = corners[(i + corners.length - 1) % corners.length];
+    const after = corners[(i + 1) % corners.length];
+    return [0, 0.25, 0.5, 0.75, 1].map(t => {
+      const a = 0.18 * (1 - t) ** 2, b = 0.18 * t ** 2;
+      return pt(p.x + a * (before.x - p.x) + b * (after.x - p.x),
+        p.z + a * (before.z - p.z) + b * (after.z - p.z));
+    });
+  });
   const vertices: number[] = [],
     colors: number[] = [];
   function tri(a: number[], b: number[], c: number[], col: string) {
@@ -120,8 +130,9 @@ export function makeMap() {
       );
       const E = [a.x * 0.96, -cliffDepth, a.z * 0.96],
         F = [b.x * 0.96, -cliffDepth, b.z * 0.96];
-      tri(D, C, F, side[i % 4]);
-      tri(D, F, E, side[(i + 1) % 4]);
+      const stone = side[Math.floor(i / 18) % side.length];
+      tri(D, C, F, stone);
+      tri(D, F, E, stone);
     }
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));

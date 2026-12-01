@@ -9,7 +9,7 @@ function mat(c: string) {
       c,
       new T.MeshStandardMaterial({
         color: c,
-        flatShading: true,
+        flatShading: false,
         roughness: 0.96,
       }),
     );
@@ -54,7 +54,7 @@ export const rock = (
   h: number,
   d: number,
 ) =>
-  shape("rock", () => new T.IcosahedronGeometry(1, 0), c, x, y, z, w, h, d, g);
+  shape("rock", () => new T.IcosahedronGeometry(1, 2), c, x, y, z, w, h, d, g);
 export const cyl = (
   g: T.Object3D,
   c: string,
@@ -68,7 +68,7 @@ export const cyl = (
 ) =>
   shape(
     "c" + [rt, rb, h, n],
-    () => new T.CylinderGeometry(rt, rb, h, n),
+    () => new T.CylinderGeometry(rt, rb, h, n >= 8 ? Math.max(n, 24) : n),
     c,
     x,
     y,
@@ -132,17 +132,21 @@ export function pine(
         ? ["#245b4b", "#39775a", "#569065"]
         : ["#225645", "#346d51", "#4a855e"];
   for (let i = 0; i < 3; i++) {
-    const a = cyl(
-      o,
-      colors[i],
-      0,
-      1.04 + i * 0.53,
-      0,
-      0,
-      1.03 - i * 0.23,
-      1.45 - i * 0.12,
-      6,
-    );
+    const radius = 1.03 - i * 0.23;
+    const a = shape("fir-branches", () => {
+      const profile = [[0.02,-0.48],[0.70,-0.46],[0.95,-0.38],[1,-0.29],
+        [0.86,-0.14],[0.62,0.12],[0.35,0.40],[0.16,0.60],[0.015,0.74]];
+      const crown = new T.LatheGeometry(profile.map(([r,y]) => new T.Vector2(r,y)), 32);
+      const points = crown.attributes.position;
+      for (let j = 0; j < points.count; j++) {
+        const x = points.getX(j), y = points.getY(j), z = points.getZ(j);
+        const angle = Math.atan2(z,x);
+        const branch = Math.cos(7 * angle + y) * Math.hypot(x,z);
+        points.setXYZ(j, x * (1 + 0.08 * branch), y - 0.12 * branch, z * (1 + 0.08 * branch));
+      }
+      crown.computeVertexNormals();
+      return crown;
+    }, colors[i], 0, 1.04 + i * 0.53, 0, radius, 1.15 - i * 0.07, radius, o);
     a.rotation.y = i * 0.42;
   }
 }
@@ -278,7 +282,7 @@ export function creature(id: string) {
 // Bake flat colors into vertices. Every model needs only one draw call.
 const surface = new T.MeshStandardMaterial({
   vertexColors: true,
-  flatShading: true,
+  flatShading: false,
   roughness: 0.96,
   side: T.DoubleSide,
 });
