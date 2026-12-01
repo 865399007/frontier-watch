@@ -103,7 +103,7 @@ function gateGuard(side: number) {
   rock(guard, dark, -side*.20,.63,.03,.074,.12,.076);
   return guard;
 }
-function southGate(g:T.Group) {
+export function addSouthGate(g:T.Group, withGuards = true) {
   const face=new T.Shape();
   face.moveTo(-2.85,0); face.lineTo(-1.17,0); face.lineTo(-1.17,1.08);
   face.absarc(0,1.08,1.17,Math.PI,0,true);
@@ -118,7 +118,7 @@ function southGate(g:T.Group) {
     block.rotation.z=angle;
   }
   for(const side of [-1,1]){
-    g.add(gateGuard(side));
+    if (withGuards) g.add(gateGuard(side));
     for(let i=0;i<3;i++)box(g,"#bcaf98",side*1.30,.19+i*.36,1.035,.28,.34,.14);
     const leaf=new T.Group();leaf.position.set(side*1.16,.14,.26);
     leaf.rotation.y=-side*.80;g.add(leaf);
@@ -245,7 +245,7 @@ function addCityWalls(env:T.Group) {
       box(line,coping,channel,1.88,0,4.0,.15,.86);
     } else {wall(line,-span,center-opening);wall(line,center+opening,span);}
     const gate=new T.Group();gate.position.x=center;line.add(gate);
-    if(side===0){southGate(gate);continue;}
+    if(side===0){addSouthGate(gate);continue;}
     for(const sign of [-1,1]){
       box(gate,clay,sign*1.34,1.07,0,.60,2.10,1.44);
       lantern(gate,sign*1.05,2.05,.82);

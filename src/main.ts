@@ -22,7 +22,8 @@ let game = new Game(selectedHero(), readResearch(researchBudget(platform))),
   aim = -1,
   modal = "",
   saved = false;
-const view = new View($("map")),
+const openingPicker = new URLSearchParams(location.search).get("level") !== mission.id;
+const view = new View($("map"), openingPicker),
   dialog = $<HTMLDialogElement>("dialog");
 const menu = new TowerMenu($("wheel"), $("catalog"), view.icons);
 const skills = [...game.profile.skills, "王国援军", "皇家轰炸"],
@@ -35,7 +36,6 @@ const skills = [...game.profile.skills, "王国援军", "皇家轰炸"],
 $("map").setAttribute("aria-label", mission.name + "战场");
 document.title = mission.name + " · 微境王国";
 const nextMission = missions[missions.indexOf(mission) + 1];
-const openingPicker = new URLSearchParams(location.search).get("level") !== mission.id;
 let pickerReturn = "";
 function enterMission(id: string) {
   if (!missions.some((m) => m.id === id)) return;

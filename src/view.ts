@@ -81,7 +81,7 @@ export class View {
   private counts = new Map<string, number>();
   private resources = new Map<string, T.Object3D>();
   private ring: T.Mesh;
-  private environment = makeMap();
+  private environment: ReturnType<typeof makeMap>;
   private lastEnvironmentTime = -1;
   private ray = new T.Raycaster();
   private plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
@@ -121,7 +121,8 @@ export class View {
   hover: Point | null = null;
   aim = false;
   readonly feedback: CombatFeedback;
-  constructor(private host: HTMLElement) {
+  constructor(private host: HTMLElement, openingPicker: boolean) {
+    this.environment = makeMap(!openingPicker);
     this.feedback = new CombatFeedback(host, this.camera);
     const r = this.renderer;
     r.setPixelRatio(Math.min(devicePixelRatio, 1.65));

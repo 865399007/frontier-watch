@@ -1,3 +1,4 @@
+import { addSouthGate } from "./town";
 import {
   outline,
   cliffColors,
@@ -53,29 +54,17 @@ function ribbon(g: T.Group, points: Point[], w: number, c: string, y: number) {
     ),
   );
 }
-function addVillageGate(g: T.Group) {
+function addVillageGate(g: T.Group, withGuards: boolean) {
   const gate = new T.Group();
   const end = path[path.length - 1], approach = path[path.length - 2];
   gate.position.set(end.x, 0, end.z);
   gate.rotation.y = Math.atan2(approach.x - end.x, approach.z - end.z);
   g.add(gate);
-  for (const x of [-1.08, 1.08]) {
-    cyl(gate, "#a48d70", x, 0.22, 0, 0.77, 0.89, 0.4);
-    cyl(gate, "#e0ccab", x, 1.22, 0, 0.63, 0.74, 1.85);
-    cyl(gate, "#bdab8f", x, 2.15, 0, 0.79, 0.67, 0.22);
-    cyl(gate, "#597f89", x, 2.8, 0, 0, 0.98, 1.22, 8);
-    box(gate, "#52605a", x, 1.55, 0.61, 0.13, 0.38, 0.04);
-  }
-  box(gate, "#dbc4a1", 0, 1.73, 0, 2.1, 0.49, 0.85);
-  for (let i = -2; i <= 2; i++)
-    box(gate, "#c6b394", i * 0.36, 2.07, 0, 0.24, 0.28, 0.82);
-  for (const x of [-0.59, 0.59])
-    box(gate, "#a58a67", x, 0.76, 0, 0.26, 1.5, 0.79);
-  box(gate, "#aa5337", 0, 1.58, 0.45, 0.44, 0.63, 0.04);
-  box(gate, "#edc979", 0, 1.61, 0.48, 0.12, 0.24, 0.04);
+  gate.scale.setScalar(.72);
+  addSouthGate(gate, withGuards);
 }
 
-export function makeMap() {
+export function makeMap(withGateGuards = true) {
   seed = 17;
   const g = new T.Group(),
     trees = new T.Group();
@@ -318,7 +307,7 @@ export function makeMap() {
     }
   } else newScenery(g);
   dressOuterLandscape(g, current.land);
-  addVillageGate(g);
+  addVillageGate(g, withGateGuards);
   const model = batch(g);
   const motion = frontierMotion(mission.id);
   if (motion) model.add(motion.model);
