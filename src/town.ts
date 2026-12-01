@@ -1,4 +1,3 @@
-import { outline } from "./biomes";
 import * as T from "three";
 import { batch, beam, box, cyl, pine, rock } from "./art";
 
@@ -195,11 +194,11 @@ function bridgeRise(offset:number){
 
 function addWaterways(env:T.Group,scene:T.Scene){
   const water:number[]=[];
-  function ribbon(left:T.Vector3[],right:T.Vector3[],stoneBanks:boolean){
+  function ribbon(left:T.Vector3[],right:T.Vector3[]){
     for(let i=1;i<left.length;i++){
       for(const pt of [left[i-1],left[i],right[i-1],right[i-1],left[i],right[i]])
         water.push(pt.x,.185,pt.z);
-      if(stoneBanks)for(const bank of [left,right]){
+      for(const bank of [left,right]){
         const a=bank[i-1],b=bank[i];
         beam(env,"#b9ae94",[a.x,.21,a.z],[b.x,.21,b.z],.20);
       }
@@ -211,7 +210,7 @@ function addWaterways(env:T.Group,scene:T.Scene){
       const mid=channelZ(x,row), width=1.25+.13*Math.sin(x*.37);
       north.push(new T.Vector3(x,0,mid-width));south.push(new T.Vector3(x,0,mid+width));
     }
-    ribbon(north,south,true);
+    ribbon(north,south);
     for(const x of bridgeXs){
       const mid=channelZ(x,row),width=x===0?4.35:2.05;
       for(let i=0;i<14;i++){
@@ -227,17 +226,6 @@ function addWaterways(env:T.Group,scene:T.Scene){
       }
     }
   }
-  // A continuous moat turns around the four bastions, outside the curtain walls.
-  const inner:T.Vector3[]=[],outer:T.Vector3[]=[];
-  for(let i=0;i<=240;i++){
-    const a=i*Math.PI/120,c=Math.cos(a),z=Math.sin(a);
-    const r=1/(Math.abs(c)**18+Math.abs(z)**18)**(1/18);
-    const ripple=.30*Math.sin(a*31)+.19*Math.sin(a*49);
-    const bend=z<0?Math.max(0,1-Math.abs(c*r*wallWidth)/22)*4.2:0;
-    inner.push(new T.Vector3(c*r*(wallWidth+1.55+ripple),0,z*r*(wallSpan+1.5+ripple)-bend));
-    outer.push(new T.Vector3(c*r*(wallWidth+4.6+ripple),0,z*r*(wallSpan+4.35+ripple)-bend));
-  }
-  ribbon(inner,outer,false);
   const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(water,3));geo.computeVertexNormals();
   const clock={value:0};
   scene.add(new T.Mesh(geo,new T.ShaderMaterial({side:T.DoubleSide,uniforms:{clock},
@@ -313,8 +301,6 @@ function addCityWalls(env:T.Group) {
     if(side%2){
       wall(line,-extent,-1.55);wall(line,1.55,extent);
       const gate=new T.Group();gate.scale.setScalar(.70);addSouthGate(gate,false);line.add(gate);
-      box(line,"#ccbb9b",0,.27,2.97,2.60,.32,6.75);
-      for(const dx of [-1.28,1.28])box(line,stone,dx,.59,3.95,.15,.43,4.75);
       continue;
     }
     const center=0;
@@ -458,8 +444,11 @@ export function makeTown() {
   Object.assign(sun.shadow.camera,{left:-53,right:53,top:50,bottom:-50});
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.035;sun.shadow.bias=-.00025;
-  const edge=outline(77,.7);
-  const outlineShape=new T.Shape(edge.map(p=>new T.Vector2(p.x,-p.z*.81)));
+  // Follow the curtain wall, with a shallow threshold for the south gate guards.
+  const w=wallWidth+.65, d=wallSpan+.65;
+  const footprint=[[-w,d],[-3.5,d],[-3.5,d+2.1],[3.5,d+2.1],[3.5,d],[w,d],
+    [w,-d],[16,-d-.9],[10,-d-3.6],[-10,-d-3.6],[-16,-d-.9],[-w,-d]];
+  const outlineShape=new T.Shape(footprint.map(([x,z])=>new T.Vector2(x,-z)));
   for(const [color,depth,y] of [["#8c7957",1.28,-1.41],["#c1c58f",.16,-.14]] as const){
     const geo=new T.ExtrudeGeometry(outlineShape,{depth,bevelEnabled:true,bevelSize:.12,bevelThickness:.09,bevelSegments:1});
     const meadow=y>-.2;
@@ -569,6 +558,17 @@ export function makeTown() {
     box(palace,stone,side*6.45,.91,-17,.48,1.80,10.9);
     box(palace,stone,side*4.28,.91,-11.6,4.5,1.80,.56);
     box(palace,"#7c8275",side*4.28,1.84,-11.6,4.56,.16,.67);
+    // Carved stone rails and capped newels frame the stairs to the audience hall.
+    for(let i=0;i<5;i++){
+      const x=side*(2.1+i*.46);
+      box(palace,"#ddcfb7",x,1.12,-18.12,.14,.65,.14);
+      cyl(palace,"#e4d7bf",x,1.50,-18.12,.05,.14,.16,8);
+    }
+    for(const y of [1.06,1.33])box(palace,"#d3c5ac",side*3.02,y,-18.12,1.84,.10,.11);
+    for(const z of [-15.1,-13.2]){
+      box(palace,"#978f7b",side*3.40,.25,z,1.38,.22,1.0);
+      pine(palace,side*3.40,z,.58,.35);
+    }
     const gallery=house(side*5.20,-17.25,6.55,1.6);
     gallery.rotation.y=-side*Math.PI/2;palace.add(gallery);
     for(const z of [-21.85,-12.55]){
@@ -643,6 +643,27 @@ export function makeTown() {
     rock(env,i%2?"#a7a18a":"#928f78",x,.38,z,.36,.33,.32);
     if(i%3===0)rock(env,"#8d9e64",x,.58,z+.18,.46,.32,.36);
   }
+  // A timber tea terrace overlooks the pond from its western bank.
+  const deckX=27.25,deckZ=.55;
+  for(let i=0;i<11;i++)box(env,i%3?"#b89367":"#a9815b",deckX,.41,deckZ+(i-5)*.31,2.34,.17,.298);
+  for(const dz of [-1.5,-.75,0,.75,1.5])box(env,wood,deckX+1.08,.79,deckZ+dz,.10,.84,.10);
+  box(env,"#956e4d",deckX+1.08,1.11,deckZ,.13,.12,3.18);
+  for(const dz of [-.87,.87]){
+    cyl(env,wood,deckX,.63,deckZ+dz,.12,.20,.31,8);
+    cyl(env,"#a47950",deckX,.84,deckZ+dz,.42,.42,.11,12);
+    for(const dx of [-.20,.20])cyl(env,"#dfcfad",deckX+dx,.95,deckZ+dz,.07,.05,.11,8);
+    for(const dx of [-.66,.66])cyl(env,wood,deckX+dx,.61,deckZ+dz,.23,.18,.27,8);
+  }
+  // Cargo landings line the inner canal at the workshop and commercial quarter.
+  for(const [x,row] of [[-19,7.8],[14,-8]]){
+    const z=channelZ(x,row)+1.24;
+    for(let i=0;i<10;i++)box(env,i%3?"#ad895d":"#ba9a6e",x+(i-4.5)*.33,.40,z,.32,.15,1.28);
+    for(const dx of [-1.48,1.48])cyl(env,dark,x+dx,.42,z-.55,.085,.11,.68,8);
+    for(const dx of [-.82,-.25,.32]){
+      box(env,"#a88056",x+dx,.68,z+.2,.51,.43,.46);
+      box(env,"#745c41",x+dx,.68,z+.2,.09,.45,.48);
+    }
+  }
   // Flank the central tower with planted terraces and tile the public forecourt.
   for(const side of [-1,1]){
     box(env,"#b8aa92",side*3.45,.26,2.2,1.14,.36,3.15);
@@ -682,8 +703,7 @@ export function makeTown() {
     [14,-21,4],[32,-21,4],[35,-14.2,4],[30,-11.5,2],[-35,-5.8,3],[-35,1.6,3],
     [-27,5.7,2],[-5.7,5.2,2],[6.5,-4,3],[23.7,.1,3],[35,1,4],[28,5.2,2],
     [-33,10.8,3],[-35,21.7,3],[-21,13.1,3],[-18.5,21.3,3],[-8.4,19.9,3],
-    [6.1,13,4],[10.2,22.4,3],[20.0,21.5,2],[34,21.2,4],[33.3,10,3],
-    [-42,31.2,5],[31,33.8,4],[-41,-32.1,4],[43,-33.4,5],[-8,-36,5],[17,-33,4]]){
+    [6.1,13,4],[10.2,22.4,3],[20.0,21.5,2],[34,21.2,4],[33.3,10,3]]){
     grove(x,z,n);
   }
   // Low, continuous grass beds with tapered blades and thinner, shorter margins.
@@ -747,18 +767,11 @@ export function makeTown() {
   const cargoBoat=riverBoat(true);scene.add(cargoBoat);
   let voyage=-.83;
   const freight=riverBoat(false);freight.position.set(-19,.33,channelZ(-19,7.8)-.5);scene.add(freight);
-  // Carry the paved approach beyond the island lip so the exit has its own landing.
-  const landingZ=wallSpan+3.0;
-  box(env,"#b6a78d",0,-.20,landingZ,3.02,.68,3.18);
-  for(let row=0;row<5;row++)for(let col=0;col<3;col++)
-    box(env,(row+col)%3?"#d5c5aa":"#cabb9f",col-.99,.18,landingZ+(row-2)*.62,.98,.12,.606);
-  lane(0,wallSpan+.78,2.92,1.62);
-  for(let i=0;i<16;i++)box(env,i%3?"#cabb9d":"#d6c4a1",0,.27,wallSpan+1.9+i*.31,3.03,.18,.306);
-  for(const side of [-1,1])box(env,stone,side*1.52,.48,wallSpan+4.0,.14,.52,4.85);
+  const landingZ=wallSpan+1.72;
   addCityWalls(env);
   const portal = new T.Group();
   portal.position.set(0, .41, landingZ);
-  portal.scale.setScalar(1.25);
+  portal.scale.setScalar(.96);
   portal.renderOrder = 20;
   portal.rotation.x = -Math.PI / 2;
   scene.add(portal);
