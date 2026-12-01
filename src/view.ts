@@ -23,6 +23,8 @@ const light = (s: T.Scene) => {
   s.add(sun);
   return sun;
 };
+const initialYaw = Math.atan2(30, 15);
+
 export class View {
   renderer = new T.WebGLRenderer({
     antialias: true,
@@ -215,10 +217,14 @@ export class View {
   private angle = 0;
   // Camera-space offsets in fractions of the unzoomed view's half extents.
   private zoomCenter = new T.Vector2();
+  private introElapsed: number | null = null;
   frameMissionPreview() {
     this.camera.zoom = 0.765;
     this.zoomCenter.x = 0.36 / this.camera.zoom;
     this.resize();
+  }
+  startBattleIntro() {
+    this.introElapsed = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1.9 : 0;
   }
   private resize() {
     const w = this.host.clientWidth,
@@ -229,7 +235,7 @@ export class View {
     this.updateCamera(w / h);
   }
   private updateCamera(aspect: number) {
-    const yaw = Math.atan2(30, 15) + this.angle;
+    const yaw = initialYaw + this.angle;
     const cos = Math.cos(yaw),
       sin = Math.sin(yaw);
     const halfWidth = Math.max(
@@ -282,6 +288,7 @@ export class View {
           return;
         e.preventDefault();
         if (isPreview()) return;
+        this.introElapsed = null;
         const bounds = this.host.getBoundingClientRect();
         const unit =
           e.deltaMode === WheelEvent.DOM_DELTA_LINE
@@ -339,7 +346,11 @@ export class View {
     const background = (e: PointerEvent) =>
       e.target === c || e.target === document.body;
     document.body.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0 || !background(e)) return;
+      if (e.button !== 0) return;
+      if (background(e) || (e.target instanceof Element && e.target.closest(".marker"))) {
+        this.introElapsed = null;
+      }
+      if (!background(e)) return;
       (e.target as HTMLElement).setPointerCapture(e.pointerId);
       this.pointer.set(e.pointerId, pt(e.clientX, e.clientY));
       this.moved = this.pointer.size > 1;
@@ -450,7 +461,16 @@ export class View {
     list[i].visible = true;
     return list[i];
   }
-  draw(g: Game) {
+  draw(g: Game, delta: number) {
+    if (this.introElapsed !== null) {
+      this.introElapsed += delta;
+      const t = T.MathUtils.smoothstep(this.introElapsed, 0.2, 1.9);
+      this.angle = -initialYaw * t;
+      this.camera.zoom = T.MathUtils.lerp(1.15, 1.38, t);
+      this.zoomCenter.x = 0.05 * t / this.camera.zoom;
+      this.updateCamera(this.host.clientWidth / this.host.clientHeight);
+      if (t === 1) this.introElapsed = null;
+    }
     this.feedback.shakeCamera();
     if (g.time !== this.lastEnvironmentTime) {
       this.environment.update(g.time);

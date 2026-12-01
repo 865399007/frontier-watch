@@ -426,6 +426,8 @@ if (openingPicker) {
   $("deploy").onclick = () => enterMission(mission.id);
   view.ground = () => {};
   view.select = () => {};
+} else {
+  view.startBattleIntro();
 }
 let last = performance.now(),
   acc = 0,
@@ -460,7 +462,7 @@ function frame(now: number) {
     updateSmall();
     uiTime = now;
   }
-  view.draw(game);
+  view.draw(game, delta);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
