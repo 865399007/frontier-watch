@@ -321,6 +321,19 @@ export class View {
       });
     let dragMode: "pan" | "rotate" | null = null;
     let lastX = 0, lastY = 0;
+    const projectedAnchor = new T.Vector3();
+    const touches = new Map<number, Point>();
+    let pinch: { span: number; bearing: number; zoom: number; yaw: number; anchor: Point } | null = null;
+    const resetPinch = () => {
+      pinch = null;
+      if (touches.size !== 2) return;
+      const [a, b] = [...touches.values()];
+      pinch = {
+        span: Math.max(1, dist(a, b)), bearing: Math.atan2(b.z - a.z, b.x - a.x),
+        zoom: this.camera.zoom, yaw: this.angle,
+        anchor: this.point((a.x + b.x) / 2, (a.z + b.z) / 2),
+      };
+    };
     const background = (e: PointerEvent) =>
       e.target === c || e.target === document.body;
     document.body.addEventListener("pointerdown", (e) => {
@@ -328,6 +341,10 @@ export class View {
       (e.target as HTMLElement).setPointerCapture(e.pointerId);
       this.pointer.set(e.pointerId, pt(e.clientX, e.clientY));
       this.moved = this.pointer.size > 1;
+      if (e.pointerType === "touch") {
+        touches.set(e.pointerId, pt(e.clientX, e.clientY));
+        resetPinch();
+      }
       const p = this.point(e.clientX, e.clientY);
       const blank =
         e.target !== c ||
@@ -343,6 +360,22 @@ export class View {
       if (e.target === c) this.hover = this.point(e.clientX, e.clientY);
       const start = this.pointer.get(e.pointerId);
       if (!start) return;
+      if (touches.has(e.pointerId)) touches.set(e.pointerId, pt(e.clientX, e.clientY));
+      if (pinch) {
+        const [a, b] = [...touches.values()];
+        const bounds = this.host.getBoundingClientRect();
+        this.angle = pinch.yaw + Math.atan2(b.z - a.z, b.x - a.x) - pinch.bearing;
+        this.camera.zoom = T.MathUtils.clamp(pinch.zoom * dist(a, b) / pinch.span, 0.6, 3);
+        this.updateCamera(bounds.width / bounds.height);
+        const anchor = projectedAnchor.set(pinch.anchor.x, 0, pinch.anchor.z).project(this.camera);
+        const midX = (a.x + b.x - 2 * bounds.left) / bounds.width - 1;
+        const midY = 1 - (a.z + b.z - 2 * bounds.top) / bounds.height;
+        this.zoomCenter.x += (anchor.x - midX) / this.camera.zoom;
+        this.zoomCenter.y += (anchor.y - midY) / this.camera.zoom;
+        this.zoomCenter.clampScalar(-0.9, 0.9);
+        this.updateCamera(bounds.width / bounds.height);
+        return;
+      }
       if (dist(start, pt(e.clientX, e.clientY)) >= 6) this.moved = true;
       if (this.moved && dragMode) {
         const width = this.host.clientWidth, height = this.host.clientHeight;
@@ -361,6 +394,7 @@ export class View {
     });
     const cancel = (e: PointerEvent) => {
       if (!this.pointer.delete(e.pointerId)) return;
+      if (touches.delete(e.pointerId)) resetPinch();
       this.moved = true;
       dragMode = null;
     };
@@ -368,6 +402,7 @@ export class View {
     document.body.addEventListener("lostpointercapture", cancel);
     document.body.addEventListener("pointerup", (e) => {
       if (!this.pointer.delete(e.pointerId)) return;
+      if (touches.delete(e.pointerId)) resetPinch();
       dragMode = null;
       if (this.moved) return;
       const p = this.point(e.clientX, e.clientY);
