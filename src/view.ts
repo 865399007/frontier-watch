@@ -678,7 +678,10 @@ export class View {
           bar.position.y += top * unitScale + (id === "health" ? 0.009 : 0);
           bar.quaternion.copy(this.camera.quaternion);
           bar.scale.set((id === "bar" ? 1 : T.MathUtils.clamp(e.hp / e.max, 0, 1)) * unitScale, 0.092, 1);
-          if (id === "health") bar.translateZ(0.015);
+          if (id === "health") {
+            bar.translateX((bar.scale.x - unitScale) / 2);
+            bar.translateZ(0.015);
+          }
         }
       }
     }
