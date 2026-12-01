@@ -82,3 +82,50 @@
   border: 1px solid var(--gold);
   border-radius: 8px;
 }
+
+#mission-home {
+  --dock-height: clamp(44px, 12dvh, 74px);
+  bottom: calc(var(--dock-height) + env(safe-area-inset-bottom, 0px));
+}
+.home-dock {
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  height: calc(var(--dock-height) + env(safe-area-inset-bottom, 0px));
+  padding: 0 max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left));
+  display: flex;
+  justify-content: center;
+  background: linear-gradient(#49534f, #303c39 48%, #26322f);
+  border-top: 3px solid #202c27;
+  box-shadow: inset 0 1px #798077;
+}
+.home-dock button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  flex: 0 1 clamp(60px, 12vw, 104px);
+  position: relative;
+  padding: 0 2px;
+  color: #d8d9c9;
+  background: transparent;
+  font: bold clamp(11px, 2.5dvh, 15px)/1 Georgia, SimSun, serif;
+  text-shadow: 0 1px 2px #141a16;
+}
+.home-dock svg {
+  height: calc(var(--dock-height) * .63);
+  width: auto;
+  stroke: #30352f;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 0 #202822);
+}
+.home-dock [aria-current] {
+  margin-top: -7px;
+  border: 2px solid #302f24;
+  border-radius: 12px 12px 0 0;
+  background: repeating-linear-gradient(48deg,transparent 0 12px,#f8cf6840 13px 18px),linear-gradient(#efb74c,#d99539);
+  color: #fff5d9;
+  box-shadow: inset 0 2px #ffdc86;
+}
+.home-dock [aria-current] svg { height: calc(var(--dock-height) * .76) }
+.home-dock button:focus-visible { outline: 2px solid #fff2b1; outline-offset: -3px }

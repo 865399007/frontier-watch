@@ -8,8 +8,8 @@
     />
     <meta name="theme-color" content="#233e32" />
     <title>微境王国 · 边境守望</title>
-    <script type="module" crossorigin src="./assets/index-BWPWqocr.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-KAjei-LM.css">
+    <script type="module" crossorigin src="./assets/index-CdNzOh3w.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Bj5jU-i_.css">
   </head>
   <body>
     <div id="rotate-prompt" role="status">
@@ -22,6 +22,13 @@
         <h1 id="home-name"></h1>
         <div id="home-medals" aria-label="关卡星级"></div>
         <div class="launch-row"><button id="deploy">开始游戏</button></div>
+        <nav class="home-dock" aria-label="首页导航">
+          <button data-section="shop"><svg viewBox="0 0 48 44" aria-hidden="true"><path fill="#b87b45" d="M7 17h34v23H7z"/><path fill="#593f36" d="M12 23h24v10H12z"/><path fill="#c28348" d="M5 32h38v6H5z"/><path fill="#dd644b" d="M8 5h32l5 12q0 6-6 6-4 0-5-4-3 7-9 1-6 6-11-1-7 8-11-2z"/><path fill="#ffdeb1" d="M15 5h7l-1 12q-4 6-8 0zm14 0h6l3 12q-4 6-8 0z"/></svg><span>商店</span></button>
+          <button data-section="tech"><svg viewBox="0 0 48 44" aria-hidden="true"><path fill="#96a29d" d="m19 4 8-1 2 5 5 2 5-2 5 7-4 4 1 6 4 3-3 8-7-1-4 3-1 5h-9l-2-5-6-2-5 2-4-7 4-5-1-5-4-3 3-8 6 1 5-3z"/><circle cx="24" cy="23" r="10" fill="#465650"/><path fill="#80c4bc" d="m26 10-9 14h6l-2 10 11-16h-7z"/></svg><span>科技</span></button>
+          <button data-section="hero"><svg viewBox="0 0 48 44" aria-hidden="true"><path fill="#478879" d="M21 18Q21-2 39 2l6 7-9-1-4 10z"/><path fill="#8d9ca2" d="M6 26Q5 11 21 10q17-2 18 14l-3 15-10 2-1-8-10 3-5 4z"/><path fill="#c4cdbe" d="m5 24 30-4 4 6-27 5-5 7z"/><path fill="#46545c" d="m13 29 17-3-2 8-14 3z"/><path d="m19 28-1 8m7-10-1 8" stroke="#c7d1c6"/></svg><span>英雄</span></button>
+          <button data-section="battle" aria-current="page"><svg viewBox="0 0 48 44" aria-hidden="true"><path fill="#d8d9c8" d="m9 32 23-27 12-3-3 13-26 22z"/><path fill="#9ba9aa" d="m13 33 25-24-2 6-21 22z"/><path fill="#b87535" d="m14 28 5 5-10 10-5-5z"/><path fill="#ffcb58" d="m8 23 16 13-3 5L5 27z"/><path fill="#b77432" d="m9 13 6-5 29 30-5 5z"/><path fill="#9254ac" d="m3 10 5-8 9-1 6 7-1 9-8 5-9-4z"/><path fill="#daa1e8" stroke="none" d="m7 10 3-6 7 1-2 5z"/></svg><span>战斗</span></button>
+          <button data-section="town"><svg viewBox="0 0 48 44" aria-hidden="true"><path fill="#9b9b89" d="M7 21h34v20H7z"/><path fill="#767e76" d="m2 22 10-10 8 2 5-10 6 10 7-2 8 10-6 3-15-7-16 8z"/><path fill="#c4b595" d="m14 27 11-9 11 9v15H14z"/><path fill="#615948" d="M21 42v-8q4-6 8 0v8z"/></svg><span>城镇</span></button>
+        </nav>
         <dialog id="home-dialog"><h2></h2><div class="panel-content"></div><button id="home-close">返回大厅</button></dialog>
       </section>
       <header class="hud status">
