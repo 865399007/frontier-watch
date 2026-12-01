@@ -38,7 +38,10 @@ type Soldier = {
   role: SoldierRole;
   facing: number;
   stance: Point;
-  march?: { distance: number; goal: number; lane: number; goalLane: number };
+  road: ReturnType<typeof roadSpot>;
+  post: ReturnType<typeof roadSpot>;
+  march?: { goal: number; goalLane: number };
+  targetId?: number;
   hp: number;
   timer: number;
   cd: number;
@@ -222,13 +225,17 @@ export class Game {
     if (this.paused || this.ended || this.slots[home]?.type !== "barracks") return;
     const {d: goal, lane: goalLane} = roadSpot(spot);
     for (const soldier of this.armies) {
-      if (soldier.home === home)
-        soldier.march = { distance: soldier.march?.distance ?? nearest(soldier.p), lane: soldier.march?.lane ?? roadSpot(soldier.p).lane, goalLane, goal };
+      if (soldier.home === home) {
+        soldier.targetId = undefined;
+        soldier.march = {goal, goalLane};
+      }
     }
     this.effect(position(goal, goalLane), "move");
   }
   private soldier(home: number, p: Point, level: number, expires: number, role: SoldierRole) {
+    const post = roadSpot(p);
     this.armies.push({
+      post, road: {...post},
       role,
       home,
       p,
@@ -240,6 +247,20 @@ export class Game {
       timer: 0,
       cd: 0,
     });
+  }
+  private walkSoldier(s: Soldier, goal: number, lane: number, step: number) {
+    const crossing = s.road.d < 0 && goal < 0 && s.road.lane !== lane;
+    const gap = (crossing ? 0 : goal) - s.road.d;
+    if (s.road.d >= 0) s.road.lane = lane;
+    if (gap !== 0) {
+      s.road.d = Math.abs(gap) <= step ? (crossing ? 0 : goal) : s.road.d + Math.sign(gap)*step;
+      const next = position(s.road.d, s.road.lane);
+      s.facing = heading(s.p, next, s.facing);
+      s.stance.x += next.x - s.p.x;
+      s.stance.z += next.z - s.p.z;
+      s.p = next;
+    }
+    return !crossing && s.road.d === goal;
   }
   effect(p: Point, type: string) {
     this.fx.push(this.effectPool.acquire({ p: { ...p }, type, age: 0 }));
@@ -423,6 +444,7 @@ export class Game {
         if (h.hp <= 0) h.dead = R.revive;
       } else h.hp = Math.min(R.heroHP, h.hp + dt * 1.6);
     }
+    const pursued = new Set<number>();
     for (const s of this.armies) {
       s.expires -= dt;
       if (s.hp <= 0) {
@@ -430,27 +452,39 @@ export class Game {
         continue;
       }
       if (s.march) {
-        if (s.march.distance >= 0) s.march.lane = s.march.goalLane;
-        const crossing = s.march.goal < 0 && s.march.lane !== s.march.goalLane;
-        const delta = (crossing ? 0 : s.march.goal) - s.march.distance;
-        s.march.distance += Math.sign(delta) * Math.min(Math.abs(delta), 3.2 * dt);
-        const next = position(s.march.distance,s.march.lane);
-        s.facing = heading(s.p, next, s.facing);
-        s.stance.x += next.x - s.p.x;
-        s.stance.z += next.z - s.p.z;
-        s.p = next;
-        if (crossing || Math.abs(delta) > 3.2 * dt) continue;
+        if (!this.walkSoldier(s, s.march.goal, s.march.goalLane, 3.2*dt)) continue;
+        s.post = {...s.road};
         s.march = undefined;
       }
-      const foe = this.enemies.find(
-        (e) =>
-          e.hp > 0 &&
-          e.type !== "bat" &&
-          !blocked.has(e.id) &&
-          dist(e.p, s.p) < (s.role === "pike" ? 1.9 : 1.3),
-      );
       s.cd -= dt;
-      if (!foe) continue;
+      let foe: Enemy | undefined;
+      if (s.home >= 0) {
+        // Measure the leash along the road, including the junction between two incoming lanes.
+        let nearestGap = Infinity;
+        for (const e of this.enemies) {
+          if (e.hp <= 0 || e.type === "bat" || blocked.has(e.id) || pursued.has(e.id)) continue;
+          const acrossLanes = e.d < 0 && s.post.d < 0 && (e.lane ?? 0) !== s.post.lane;
+          const fromPost = acrossLanes ? -e.d - s.post.d : Math.abs(e.d - s.post.d);
+          if (fromPost > 2.8) continue;
+          const gap = dist(s.stance, e.p);
+          if (e.id === s.targetId) { foe = e; break; }
+          if (gap < nearestGap) { foe = e; nearestGap = gap; }
+        }
+        s.targetId = foe?.id;
+        if (!foe) {
+          this.walkSoldier(s, s.post.d, s.post.lane, 3.2*dt);
+          continue;
+        }
+        pursued.add(foe.id);
+        const reach = s.role === "pike" ? 1.05 : 0.76;
+        if (dist(s.stance, foe.p) > reach) {
+          this.walkSoldier(s, foe.d, foe.lane ?? 0, 3.2*dt);
+          if (dist(s.stance, foe.p) > reach) continue;
+        }
+      } else {
+        foe = this.enemies.find(e => e.hp > 0 && e.type !== "bat" && !blocked.has(e.id) && dist(e.p, s.p) < 1.3);
+        if (!foe) continue;
+      }
       s.facing = heading(s.stance, foe.p, s.facing);
       foe.facing = heading(foe.p, s.stance, foe.facing);
       blocked.add(foe.id);

@@ -173,3 +173,24 @@ test("林间哨站的英雄可穿过桥面，不能走入溪水和据点", async
   assert.ok(crossed);
   assert.deepEqual(g.hero.p, destination);
 });
+
+test("兵营士兵在集结点附近沿路接敌，近战后归队", () => {
+  const g = new Game();
+  g.build(0, "barracks");
+  const soldier = g.armies[0], post = {...soldier.road};
+  const d = post.d + 2.6;
+  const enemy = {id: 777, type: "orc" as const, facing: 0, d, hp: 100, max: 100,
+    p: position(d, post.lane), lane: post.lane, stun: 15, flash: 0};
+  g.enemies.push(enemy);
+  g.step(rules.step);
+  assert.ok(soldier.road.d > post.d);
+  assert.equal(enemy.hp, 100);
+  advance(g, 30);
+  assert.ok(enemy.hp < 100);
+  assert.ok(Math.abs(soldier.road.d-post.d) <= 2.8);
+  enemy.d += 5;
+  enemy.p = position(enemy.d, post.lane);
+  advance(g, 60);
+  assert.deepEqual(soldier.road, post);
+  assert.equal(soldier.targetId, undefined);
+});
