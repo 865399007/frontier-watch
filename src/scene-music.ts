@@ -1,5 +1,5 @@
 // Each phrase is one bar of eighth notes. Zero leaves space for the accompaniment.
-export type MusicScene = "market" | "campaign" | "battle";
+export type MusicScene = "market" | "campaign" | "garrison" | "battle";
 const scores = {
   market: {
     bpm: 94, roots: [50,55,52,50,55,57,52,50],
@@ -14,6 +14,13 @@ const scores = {
       [64,0,67,0,69,0,72,0],[71,0,0,0,67,0,0,0],
       [72,0,0,74,76,0,0,0],[77,0,76,0,72,0,69,0],
       [74,0,69,0,65,0,0,0],[67,0,0,0,62,0,0,0]],
+  },
+  garrison: {
+    bpm: 86, roots: [50, 53, 48, 55, 50, 46, 48, 45],
+    melody: [[69,0,0,65,67,69,0,0],[72,0,69,0,65,0,0,0],
+      [67,0,64,67,72,0,0,0],[70,0,69,0,67,0,0,0],
+      [74,0,72,0,69,0,65,0],[65,0,67,0,70,0,0,0],
+      [72,0,67,0,64,67,0,0],[69,0,64,0,61,0,0,0]],
   },
   battle: {
     bpm: 112, roots: [50,50,46,48,50,53,48,45],
@@ -89,6 +96,10 @@ export class SceneMusic {
       if (note) voice(note, unit * 3.2, .32, "sine", .09);
       if (slot === 0 || slot === 4) voice(root - 12, unit * 4.4, .20, "triangle", .11);
       if (slot % 2 === 0) voice(root + [12,19,24,19][slot/2], unit * 2.3, .17, "triangle", .018);
+    } else if (scene === "garrison") {
+      if (note) voice(note, unit * 1.9, .32, "triangle", .065);
+      if (slot % 2 === 0) voice(root + [0, 7, 12, 7][slot / 2], unit * 1.8, .21, "sine", .018);
+      if (slot === 0 || slot === 6) voice(44, .16, .20, "sine", .008, 48);
     } else {
       if (note) voice(note, unit * 1.7, .28, "triangle", .035);
       if (slot % 2 === 0) voice(root - (slot === 6 ? 5 : 12), unit * 1.6, .30, "triangle", .015);

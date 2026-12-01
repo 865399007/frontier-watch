@@ -473,7 +473,7 @@ document.addEventListener("visibilitychange", () => {
 function syncMusic() {
   const quiet = document.hidden || (!openingPicker && (game.paused || game.ended));
   platform.music?.(quiet ? null : openingPicker && location.hash === "#town" ? "market"
-    : !openingPicker && game.phase === "fight" ? "battle" : "campaign");
+    : openingPicker ? "campaign" : game.phase === "fight" ? "battle" : "garrison");
 }
 function activateMusic() {
   if (platform instanceof BrowserAdapter) platform.unlockAudio();
@@ -484,7 +484,7 @@ window.addEventListener("keydown", activateMusic);
 window.addEventListener("hashchange", syncMusic);
 document.addEventListener("visibilitychange", syncMusic);
 window.addEventListener("pagehide", () => platform.music?.(null));
-window.addEventListener("pageshow", syncMusic);
+window.addEventListener("pageshow", openingPicker ? syncMusic : activateMusic);
 const portraitScreen = matchMedia("(orientation: portrait)");
 function frame(now: number) {
   const delta = Math.min(0.2, (now - last) / 1000);
