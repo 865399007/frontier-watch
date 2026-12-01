@@ -40,6 +40,7 @@ function enterMission(id: string) {
   if (!missions.some((m) => m.id === id)) return;
   const url = new URL(location.href);
   url.searchParams.delete("preview");
+  url.hash = "";
   url.searchParams.set("level", id);
   location.assign(url.href);
 }
@@ -433,7 +434,7 @@ if (openingPicker) {
   $("map").setAttribute("aria-label", mission.name + "立体地图预览");
   $("mission-home").hidden = false;
   view.frameMissionPreview();
-  setupLobby(platform);
+  setupLobby(platform, view.icons);
   $("deploy").setAttribute("aria-label", "进入" + mission.name + "驻防");
   for (const [id, offset] of [["previous-map", -1], ["next-map", 1]] as const) {
     const target = missions[(index + offset + missions.length) % missions.length];
@@ -462,7 +463,7 @@ const portraitScreen = matchMedia("(orientation: portrait)");
 function frame(now: number) {
   const delta = Math.min(0.2, (now - last) / 1000);
   last = now;
-  if (portraitScreen.matches) {
+  if (portraitScreen.matches || (openingPicker && $("battle-page").hidden)) {
     requestAnimationFrame(frame);
     return;
   }

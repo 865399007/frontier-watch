@@ -129,3 +129,30 @@
 }
 .home-dock [aria-current] svg { height: calc(var(--dock-height) * .76) }
 .home-dock button:focus-visible { outline: 2px solid #fff2b1; outline-offset: -3px }
+
+.lobby-subpage > canvas { visibility: hidden }
+.lobby-page {
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  background: radial-gradient(ellipse at top, #f7f1d9, #d3ddc6);
+  color: #2c4839;
+  padding: clamp(12px, 4dvh, 36px) max(6vw, var(--left));
+}
+.lobby-page h1, .lobby-page h2 { font-family: Georgia, SimSun, serif }
+.lobby-page h1 { margin: 0 auto .65em; max-width: 900px; font-size: clamp(22px, 4.5dvh, 36px) }
+.page-content {
+  margin: auto; max-width: 900px; display: grid; gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.page-content article {
+  display: flex; align-items: center; gap: 12px;
+  background: #f9f5e7; border: 1px solid #ada884; border-radius: 9px;
+  padding: 10px 14px; box-shadow: 0 2px 4px #384b3521;
+}
+.page-content img { width: clamp(48px, 10dvh, 88px); height: auto; flex: none }
+.page-content h2 { margin: 0; font-size: clamp(16px, 3dvh, 22px) }
+.page-content p { margin: 5px 0 0; font-size: 14px; line-height: 1.6; white-space: pre-line }
+#hero-page article { grid-column: 1 / -1 }
+#hero-page img { width: clamp(80px, 26dvh, 156px) }
