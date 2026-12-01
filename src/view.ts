@@ -358,6 +358,8 @@ export class View {
   }
   private inputs() {
     const c = this.renderer.domElement;
+    const portal = document.getElementById("town-portal")!;
+    portal.onclick = e => { if (e.detail === 0) location.hash = "battle"; };
     const isTown = () => this.host.classList.contains("town-open");
     const isPreview = () => this.host.classList.contains("mission-home") && !isTown();
     const controls = () => isTown() ? this.townControls : this.battleControls;
@@ -369,7 +371,7 @@ export class View {
       "wheel",
       (e) => {
         if (
-          e.target !== c &&
+          e.target !== c && e.target !== portal &&
           !(e.target instanceof Element && e.target.closest(".marker"))
         )
           return;
@@ -433,7 +435,7 @@ export class View {
       };
     };
     const background = (e: PointerEvent) =>
-      e.target === c || e.target === document.body;
+      e.target === c || e.target === portal || e.target === document.body;
     document.body.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
       if (background(e) || (e.target instanceof Element && e.target.closest(".marker"))) {
@@ -509,7 +511,11 @@ export class View {
       if (!this.pointer.delete(e.pointerId)) return;
       if (touches.delete(e.pointerId)) resetPinch();
       dragMode = null;
-      if (this.moved || isTown()) return;
+      if (this.moved) return;
+      if (isTown()) {
+        if (e.target === portal) location.hash = "battle";
+        return;
+      }
       const p = this.point(e.clientX, e.clientY);
       const inside = e.target === c && (p.x / 15) ** 2 + (p.z / 9.5) ** 2 <= 1;
       const i = inside ? nodes.findIndex((n) => dist(n, p) < 1.15) : -1;

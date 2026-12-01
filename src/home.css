@@ -184,3 +184,17 @@
   background: var(--panel); color: #f9efcf; border: 1px solid var(--gold);
   border-radius: 9px; box-shadow: var(--shadow);
 }
+
+#town-portal {
+  position: absolute;
+  width: var(--portal-hit-size, 44px);
+  height: var(--portal-hit-size, 44px);
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  touch-action: none;
+}
+#town-portal:focus-visible { outline: 2px solid #fff1aa }

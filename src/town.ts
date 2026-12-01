@@ -484,6 +484,23 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
   moored.rotation.y=.09;scene.add(moored);
   env.add(stall(6.95,9.64,"#60878d",3));
   addCityWalls(env);
+  const portal = new T.Group();
+  portal.position.set(0, .16, wallSpan + 1.92);
+  portal.rotation.x = -Math.PI / 2;
+  scene.add(portal);
+  const glow = new T.MeshBasicMaterial({color: "#55ead7", transparent: true, opacity: .56, depthWrite: false});
+  portal.add(new T.Mesh(new T.CircleGeometry(.85, 48), glow));
+  const rim = new T.MeshBasicMaterial({color: "#ffdd8a"});
+  const arcMaterial = new T.MeshBasicMaterial({color: "#b7fff0"});
+  portal.add(new T.Mesh(new T.RingGeometry(.89, .98, 48), rim));
+  const arcs = new T.Group();
+  arcs.position.z = .012;
+  portal.add(arcs);
+  for (let i = 0; i < 4; i++) {
+    arcs.add(new T.Mesh(new T.RingGeometry(.65, .76, 16, 1, i*Math.PI/2, 1.08), arcMaterial));
+  }
+  const portalPoint = new T.Vector3();
+  const portalButton = document.getElementById("town-portal")!;
   lane(0,13.13,2.05,2.84);
   lane(0,-12.95,1.5,1.75);lane(-1.13,-12.22,3.55,.9);
   lane(-2.52,-9.68,1.04,5.60);
@@ -533,6 +550,8 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
   const radius = Math.hypot(4,23.1), initialYaw = Math.atan2(4,23.1);
   return (renderer:T.WebGLRenderer,dt:number,pageHeight:number,
     {angle,zoomCenter,camera}: {angle:number; zoomCenter:T.Vector2; camera:T.OrthographicCamera})=>{
+    arcs.rotation.z += dt * .85;
+    glow.opacity = .50 + .16 * Math.sin(arcs.rotation.z * 3);
     millWheel.rotation.z+=dt*.42;
     voyage+=dt*.071;
     const bx=16.5*Math.sin(voyage),vx=16.5*Math.cos(voyage);
@@ -566,5 +585,9 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
     camera.bottom=(centerY-1)*vertical;
     camera.updateProjectionMatrix();
     renderer.render(scene,camera);
+    portalPoint.copy(portal.position).project(camera);
+    portalButton.style.left = ((1 + portalPoint.x) * w / 2) + "px";
+    portalButton.style.top = ((1 - portalPoint.y) * h / 2) + "px";
+    portalButton.style.setProperty("--portal-hit-size", Math.max(44, w * camera.zoom / half) + "px");
   };
 }

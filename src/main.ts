@@ -452,6 +452,7 @@ if (openingPicker) {
     const url = new URL(location.href);
     url.searchParams.delete("level");
     url.searchParams.set("preview", target.id);
+    url.hash = "battle";
     const link = $(id) as HTMLAnchorElement;
     link.href = url.href;
     link.setAttribute("aria-label", "预览" + target.name);

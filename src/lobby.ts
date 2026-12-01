@@ -130,12 +130,14 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
   function displayRoute() {
     const route = location.hash.slice(1);
     const selected = buttons.find(b => b.dataset.section === route)?.dataset.section ?? "battle";
+    home.querySelector<HTMLElement>("#battle-page")!.hidden = selected !== "battle";
+    if (selected === "battle") document.title = "选择关卡 · 边境守望";
     for (const button of buttons) {
       const current = button.dataset.section === selected;
       home.querySelector<HTMLElement>("#" + button.dataset.section + "-page")!.hidden = !current;
       if (current) {
         button.setAttribute("aria-current", "page");
-        document.title = (selected === "battle" ? "选择关卡" : button.textContent?.trim()) + " · 边境守望";
+        document.title = button.textContent?.trim() + " · 边境守望";
       } else button.removeAttribute("aria-current");
     }
     home.parentElement!.classList.toggle("town-open", selected === "town");
