@@ -45,6 +45,7 @@ export class CombatFeedback {
   private width = 1;
   private screenHeight = 1;
   private ratio = 1;
+  private labelScale = 1;
   private projected = new T.Vector3();
   private camera: T.OrthographicCamera;
   constructor(host: HTMLElement, camera: T.OrthographicCamera) {
@@ -57,6 +58,7 @@ export class CombatFeedback {
     this.width = w;
     this.screenHeight = h;
     this.ratio = dpr;
+    this.labelScale = T.MathUtils.clamp(Math.min(w, h) / 480, 0.8, 1.15);
     this.canvas.width = Math.round(w * dpr);
     this.canvas.height = Math.round(h * dpr);
   }
@@ -247,7 +249,9 @@ export class CombatFeedback {
             ? 1.15 - (0.15 * (t - 0.045)) / 0.055
             : 1;
       ctx.save();
-      ctx.translate(p.x + h.lane * (0.45 + travel), p.y - 10 - 46 * travel);
+      ctx.translate(p.x, p.y);
+      ctx.scale(this.labelScale, this.labelScale);
+      ctx.translate(h.lane * (0.45 + travel), -4 - 18 * travel);
       ctx.scale(scale, scale);
       ctx.globalAlpha = Math.min(1, Math.max(0, (0.91 - t) / 0.24));
       ctx.font = "bold " + (h.force >= 1 ? 14 : 12) + "px Georgia,serif";
