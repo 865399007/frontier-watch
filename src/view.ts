@@ -321,9 +321,8 @@ export class View {
       });
     let dragMode: "pan" | "rotate" | null = null;
     let lastX = 0, lastY = 0;
-    const projectedAnchor = new T.Vector3();
     const touches = new Map<number, Point>();
-    let pinch: { span: number; bearing: number; zoom: number; yaw: number; anchor: Point } | null = null;
+    let pinch: { span: number; bearing: number; zoom: number; yaw: number; center: T.Vector2 } | null = null;
     const resetPinch = () => {
       pinch = null;
       if (touches.size !== 2) return;
@@ -331,7 +330,7 @@ export class View {
       pinch = {
         span: Math.max(1, dist(a, b)), bearing: Math.atan2(b.z - a.z, b.x - a.x),
         zoom: this.camera.zoom, yaw: this.angle,
-        anchor: this.point((a.x + b.x) / 2, (a.z + b.z) / 2),
+        center: this.zoomCenter.clone(),
       };
     };
     const background = (e: PointerEvent) =>
@@ -366,13 +365,8 @@ export class View {
         const bounds = this.host.getBoundingClientRect();
         this.angle = pinch.yaw + Math.atan2(b.z - a.z, b.x - a.x) - pinch.bearing;
         this.camera.zoom = T.MathUtils.clamp(pinch.zoom * dist(a, b) / pinch.span, 0.6, 3);
-        this.updateCamera(bounds.width / bounds.height);
-        const anchor = projectedAnchor.set(pinch.anchor.x, 0, pinch.anchor.z).project(this.camera);
-        const midX = (a.x + b.x - 2 * bounds.left) / bounds.width - 1;
-        const midY = 1 - (a.z + b.z - 2 * bounds.top) / bounds.height;
-        this.zoomCenter.x += (anchor.x - midX) / this.camera.zoom;
-        this.zoomCenter.y += (anchor.y - midY) / this.camera.zoom;
-        this.zoomCenter.clampScalar(-0.9, 0.9);
+        // Preserve the island origin's screen position while twisting and zooming.
+        this.zoomCenter.copy(pinch.center).multiplyScalar(pinch.zoom / this.camera.zoom);
         this.updateCamera(bounds.width / bounds.height);
         return;
       }
