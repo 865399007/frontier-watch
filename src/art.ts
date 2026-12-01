@@ -257,7 +257,7 @@ export function towerModel(type: TowerId, level = 1) {
   if (level > 2) flag(g, 0.72, 1, 0, "#c04d38");
   return g;
 }
-export function knight(hero = true) {
+export function knight(hero = true, role: import("./game").SoldierRole = "soldier") {
   const g = new T.Group();
   for (const x of [-0.16, 0.16]) box(g, "#464d4d", x, 0.22, 0, 0.22, 0.4, 0.24);
   box(g, hero ? "#375676" : "#39706c", 0, 0.63, 0, 0.6, 0.55, 0.4);
@@ -273,8 +273,17 @@ export function knight(hero = true) {
   shield.rotation.x = Math.PI / 2;
   box(g, "#416f8b", -0.38, 0.66, 0.38, 0.29, 0.28, 0.04);
   box(g, "#eee3a8", -0.38, 0.66, 0.41, 0.07, 0.22, 0.02);
-  beam(g, "#dce0cc", [0.43, 0.57, 0.18], [0.58, 1.35, 0.2], 0.1);
+  if (role === "pike") {
+    beam(g, "#886338", [0.38,.15,.17],[.55,1.97,.36],.085);
+    cyl(g,"#c6d5c8",.55,2.14,.36,0,.13,.38,4);
+  } else if (role === "hammer") {
+    beam(g,"#91623e",[.38,.45,.15],[.58,1.45,.20],.14);
+    box(g,"#766d67",.58,1.48,.20,.64,.34,.36);
+    box(g,"#bb945d",.58,1.48,.20,.16,.36,.38);
+  } else {
+    beam(g, "#dce0cc", [0.43, 0.57, 0.18], [0.58, 1.35, 0.2], 0.1);
   box(g, "#d4a344", 0.45, 0.71, 0.18, 0.3, 0.09, 0.11);
+  }
   return g;
 }
 export function creature(id: string) {

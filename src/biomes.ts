@@ -265,7 +265,33 @@ function barn(g: T.Group, x: number, z: number, s: number) {
   box(b, "#887a68", 0.58, 2.15, -0.25, 0.25, 0.74, 0.29);
 }
 export function newScenery(g: T.Group) {
-  if (id === "mill") {
+  if (id === "amber") {
+    for (const [x,z] of [[-8,-5.6],[-3,-7],[1,-6.5],[5,-5.6],[-8,5.6]]) {
+      for (let i=0;i<4;i++) {
+        const height = 0.7 + (i % 3)*0.47;
+        const shard = cyl(g, i%2 ? "#d69745" : "#f0b954", x+i*.38,height*.5,z+Math.sin(i),.14,.35,height,5);
+        shard.rotation.z = (i-1)*.13;
+      }
+    }
+    for (const z of [6.45,7.05]) box(g,"#675d50",0,.17,z,8,.12,.09);
+    for(let x=-4;x<=4;x+=.6) box(g,"#947957",x,.08,6.75,.19,.12,1);
+    box(g,"#77614b",1,.62,6.75,1.45,.7,.87);
+    for(const x of [.5,1.5]) for(const z of [6.39,7.11])
+      cyl(g,"#463f39",x,.27,z,.21,.21,.14,8).rotation.x=Math.PI/2;
+  } else if (id === "marsh") {
+    for (const [x,z] of [[-8,-4],[-4,6.2],[2,6.5],[1,-6.9],[8,3.7]]) {
+      const pond=cyl(g,"#588f89",x,.025,z,1.5,1.55,.05,24);
+      pond.scale.z=.63;
+      for(let i=0;i<8;i++) {
+        const a=i*2.4, rx=x+1.35*Math.cos(a), rz=z+.8*Math.sin(a);
+        cyl(g,"#677f4b",rx,.38,rz,.035,.055,.76,5);
+        rock(g,"#92674c",rx,.79,rz,.075,.18,.075);
+      }
+      box(g,"#75654c",x+1.4,.76,z,.11,1.52,.11);
+      box(g,"#e7c878",x+1.4,1.5,z,.28,.38,.28);
+      cyl(g,"#455e56",x+1.4,1.77,z,0,.32,.21,4);
+    }
+  } else if (id === "mill") {
     for (const [x, z, w, d] of [
       [-4.5, -4.7, 4.3, 1.9],
       [-1, -5.7, 2, 1.5],

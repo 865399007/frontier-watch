@@ -32,7 +32,9 @@ export type Enemy = {
   nextSwing?: number;
   p: Point;
 };
+export type SoldierRole = "soldier" | "pike" | "hammer";
 type Soldier = {
+  role: SoldierRole;
   facing: number;
   stance: Point;
   march?: { distance: number; goal: number };
@@ -149,7 +151,7 @@ export class Game {
     this.slots[i] = { type, level: 1, spent: t.cost, cd: 0, priority: 0 };
     if (type === "barracks")
       for (let j = 0; j < 2; j++)
-        this.soldier(i, position(nearest(nodes[i]) + j * 0.7), 1, Infinity);
+        this.soldier(i, position(nearest(nodes[i]) + j * 0.7), 1, Infinity, j === 0 ? "soldier" : "pike");
     this.effect(nodes[i], "build");
     this.onChange();
     return true;
@@ -225,8 +227,9 @@ export class Game {
     }
     this.effect(position(goal), "move");
   }
-  private soldier(home: number, p: Point, level: number, expires: number) {
+  private soldier(home: number, p: Point, level: number, expires: number, role: SoldierRole) {
     this.armies.push({
+      role,
       home,
       p,
       stance: { x: p.x + (this.armies.length % 2 ? 0.27 : -0.25), z: p.z },
@@ -317,7 +320,7 @@ export class Game {
     if (i === 2) {
       const d = nearest(spot);
       for (let j = 0; j < 3; j++)
-        this.soldier(-1, position(d + j * 0.5), 1, R.reinforceTime);
+        this.soldier(-1, position(d + j * 0.5), 1, R.reinforceTime, j === 2 ? "hammer" : "soldier");
       this.effect(position(d), "build");
     }
     if (i === 3) {
@@ -433,7 +436,7 @@ export class Game {
           e.hp > 0 &&
           e.type !== "bat" &&
           !blocked.has(e.id) &&
-          dist(e.p, s.p) < 1.3,
+          dist(e.p, s.p) < (s.role === "pike" ? 1.9 : 1.3),
       );
       s.cd -= dt;
       if (!foe) continue;
@@ -442,8 +445,9 @@ export class Game {
       blocked.add(foe.id);
       if (s.cd <= 0) {
         this.attack("melee", s.stance, foe.p, 0.56);
-        this.hit(foe, 7 * s.level, false, "melee", s.stance);
-        s.cd = 1;
+        this.hit(foe, (s.role === "hammer" ? 12 : 7) * s.level, false, "melee", s.stance);
+        if (s.role === "hammer") foe.stun = Math.max(foe.stun, 0.45);
+        s.cd = s.role === "hammer" ? 1.6 : 1;
       }
       if (foe.hp > 0 && foe.stun <= 0) {
         this.enemySwing(foe, s.stance);

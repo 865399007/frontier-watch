@@ -316,7 +316,7 @@ export function makeMap() {
     flag(g, 8.9, 0.05, -1.85, "#b54f39");
   } else newScenery(g);
   const model = batch(g);
-  const landmark = mission.id === "outpost" ? undefined : battlefieldLandmark();
+  const landmark = ["mill", "stones", "beacon"].includes(mission.id) ? battlefieldLandmark() : undefined;
   if (landmark) model.add(landmark.model);
   const wind = trees.children.length ? forestWind(trees) : undefined;
   if (wind) model.add(wind.model);

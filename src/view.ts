@@ -154,7 +154,8 @@ export class View {
     const rallyFlag = new T.Group();
     flag(rallyFlag, 0, 0, 0, "#49869a");
     this.resources.set("rallyFlag", batch(rallyFlag));
-    this.resources.set("soldier", batch(knight(false)));
+    for (const role of ["soldier", "pike", "hammer"] as const)
+      this.resources.set(role, batch(knight(false, role)));
     const white = new T.MeshBasicMaterial({ color: 0xfffdf0 });
     for (const id of Object.keys(enemyTypes)) {
       const normal = batch(creature(id)),
@@ -541,7 +542,7 @@ export class View {
         marker.rotation.y = this.camera.rotation.y;
       }
       if (s.hp <= 0) return;
-      const m = this.take("soldier");
+      const m = this.take(s.role);
       m.position.set(s.stance.x, 0.06, s.stance.z);
       m.scale.setScalar(0.65 * unitScale);
       m.rotation.y = s.facing;
