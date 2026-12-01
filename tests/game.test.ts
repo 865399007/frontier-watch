@@ -139,3 +139,22 @@ test("命中反馈使用减伤后的数值，同一死亡只触发一次", () =>
   assert.equal(g.kills, 1);
   assert.equal(impacts.length, 2);
 });
+
+test("兵营士兵沿道路前往集结点，仅调动所选兵营", () => {
+  const g = new Game();
+  g.build(0, "barracks");
+  g.build(1, "barracks");
+  const otherPost = { ...g.armies[2].stance };
+  const target = position(total * 0.7);
+  const heroGoal = g.hero.goal;
+  g.rally(0, target);
+  advance(g, 1);
+  assert.ok(g.armies[0].march);
+  advance(g, 1500);
+  for (const soldier of g.armies.filter(s => s.home === 0)) {
+    assert.deepEqual(soldier.p, position(nearest(target)));
+    assert.equal(soldier.march, undefined);
+  }
+  assert.deepEqual(g.armies[2].stance, otherPost);
+  assert.equal(g.hero.goal, heroGoal);
+});

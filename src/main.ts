@@ -170,6 +170,7 @@ view.dismiss = () => {
 };
 view.ground = (p: Point) => {
   if (menu.index >= 0) {
+    game.rally(menu.index, p);
     clear();
   } else if (aim >= 2) {
     game.skill(aim, p);

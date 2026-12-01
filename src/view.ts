@@ -380,7 +380,8 @@ export class View {
         return;
       }
       if (this.selected >= 0) {
-        this.dismiss();
+        if (onRoad(p) && inside) this.ground(p);
+        else this.dismiss();
         return;
       }
       if (inside && onRoad(p)) {

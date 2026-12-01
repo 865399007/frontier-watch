@@ -35,6 +35,7 @@ export type Enemy = {
 type Soldier = {
   facing: number;
   stance: Point;
+  march?: { distance: number; goal: number };
   hp: number;
   timer: number;
   cd: number;
@@ -213,6 +214,15 @@ export class Game {
       this.hero.goal = nearest(p);
       this.effect(position(this.hero.goal), "move");
     }
+  }
+  rally(home: number, spot: Point) {
+    if (this.paused || this.ended || this.slots[home]?.type !== "barracks") return;
+    const goal = nearest(spot);
+    for (const soldier of this.armies) {
+      if (soldier.home === home)
+        soldier.march = { distance: soldier.march?.distance ?? nearest(soldier.p), goal };
+    }
+    this.effect(position(goal), "move");
   }
   private soldier(home: number, p: Point, level: number, expires: number) {
     this.armies.push({
@@ -405,6 +415,17 @@ export class Game {
       if (s.hp <= 0) {
         if ((s.timer -= dt) <= 0) s.hp = R.soldierHP * s.level;
         continue;
+      }
+      if (s.march) {
+        const delta = s.march.goal - s.march.distance;
+        s.march.distance += Math.sign(delta) * Math.min(Math.abs(delta), 3.2 * dt);
+        const next = position(s.march.distance);
+        s.facing = heading(s.p, next, s.facing);
+        s.stance.x += next.x - s.p.x;
+        s.stance.z += next.z - s.p.z;
+        s.p = next;
+        if (Math.abs(delta) > 3.2 * dt) continue;
+        s.march = undefined;
       }
       const foe = this.enemies.find(
         (e) =>

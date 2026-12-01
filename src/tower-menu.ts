@@ -179,6 +179,7 @@ export class TowerMenu {
       const v = towers[this.pending as TowerId];
       return v.name + " · " + v.desc + " · " + v.cost + " 金币 · 再点确认";
     }
+    if (t?.type === "barracks") return "兵营 " + t.level + " 级 · 点击道路设置士兵集结点";
     return t
       ? towers[t.type].name +
           " " +
@@ -187,7 +188,7 @@ export class TowerMenu {
           power(t) +
           " · 射程 " +
           range(t).toFixed(1) +
-          (t.type === "barracks" ? "" : " · 索敌 " + priorities[t.priority])
+          (" · 索敌 " + priorities[t.priority])
       : "选择塔型查看射程与造价";
   }
 }
