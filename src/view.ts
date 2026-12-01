@@ -298,7 +298,7 @@ export class View {
   private townControls = { angle: 0, zoomCenter: new T.Vector2(), camera: new T.OrthographicCamera(-12,12,7,-7,.1,100) };
   private town?: ReturnType<typeof makeTown>;
   drawTown(delta: number, height: number) {
-    (this.town ??= makeTown(light))(this.renderer, delta, height, this.townControls);
+    (this.town ??= makeTown(light)).render(this.renderer, delta, height, this.townControls);
   }
   frameMissionPreview() {
     this.camera.zoom = 0.765;
@@ -358,8 +358,11 @@ export class View {
   }
   private inputs() {
     const c = this.renderer.domElement;
-    const portal = document.getElementById("town-portal")!;
-    portal.onclick = e => { if (e.detail === 0) location.hash = "battle"; };
+    const townRoute = (target: EventTarget | null) =>
+      target instanceof HTMLElement ? target.dataset.townRoute : undefined;
+    for (const button of Array.from(document.querySelectorAll<HTMLButtonElement>("[data-town-route]"))) {
+      button.onclick = e => { if (e.detail === 0) location.hash = button.dataset.townRoute!; };
+    }
     const isTown = () => this.host.classList.contains("town-open");
     const isPreview = () => this.host.classList.contains("mission-home") && !isTown();
     const controls = () => isTown() ? this.townControls : this.battleControls;
@@ -371,7 +374,7 @@ export class View {
       "wheel",
       (e) => {
         if (
-          e.target !== c && e.target !== portal &&
+          e.target !== c && !townRoute(e.target) &&
           !(e.target instanceof Element && e.target.closest(".marker"))
         )
           return;
@@ -435,7 +438,7 @@ export class View {
       };
     };
     const background = (e: PointerEvent) =>
-      e.target === c || e.target === portal || e.target === document.body;
+      e.target === c || !!townRoute(e.target) || e.target === document.body;
     document.body.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
       if (background(e) || (e.target instanceof Element && e.target.closest(".marker"))) {
@@ -513,7 +516,14 @@ export class View {
       dragMode = null;
       if (this.moved) return;
       if (isTown()) {
-        if (e.target === portal) location.hash = "battle";
+        let route = townRoute(e.target);
+        if (!route && e.target === c && this.town) {
+          const rect = c.getBoundingClientRect();
+          this.ray.setFromCamera(new T.Vector2(2*(e.clientX-rect.left)/rect.width-1,
+            1-2*(e.clientY-rect.top)/rect.height), this.townControls.camera);
+          route = this.town.pick(this.ray);
+        }
+        if (route) location.hash = route;
         return;
       }
       const p = this.point(e.clientX, e.clientY);

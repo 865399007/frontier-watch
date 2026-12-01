@@ -334,11 +334,57 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
     const tile=box(env,["#cdb791","#dac29a","#d3bc94","#d5bf9a"][(c*7+r*3)%4],x,.115,z,.90,.08,.46);
     tile.rotation.y=Math.sin(c*11+r)*.022;
   }
-  env.add(house(-3.25,-2.88,4.3,3.15,true),house(1.38,-3.17,3.36,2.12),house(5.25,-3.45,3.16,2.48));
-  const sign=plaque("酒 楼");sign.position.set(-3.25,2.98,-2.88+1.425+.209);scene.add(sign);
-  for(const [x,z,h,name] of [[1.38,-3.17,1.86,"茶 肆"],[5.25,-3.45,2.10,"绸 庄"]] as const){
-    const sign=plaque(name);sign.position.set(x,h,z+1.12);scene.add(sign);
+  // These three landmarks remain separate meshes for picking after the town is batched.
+  const tavern = house(-3.25,-2.88,4.3,3.15,true);
+  for (const x of [-1.65,1.62]) {
+    rock(tavern,"#96634a",x,.62,1.70,.35,.48,.35);
+    cyl(tavern,"#b95543",x,1.04,1.70,.21,.19,.12);
   }
+  box(tavern,wood,-2.12,2.52,1.9,.1,.12,1.32);
+  box(tavern,"#ab4c37",-2.12,1.94,2.34,.07,1.03,.53);
+  const jewels = house(5.65,-3.65,3.9,2.85,true);
+  roof(jewels,2.75,2.16,3.88,.76,roofColors);
+  for (const side of [-1,1]) {
+    const x=side*1.22;
+    box(jewels,"#834834",x,.54,1.62,1.05,.76,.62);
+    box(jewels,"#d7b77a",x,.94,1.62,1.16,.10,.71);
+    for(const dx of [-.25,0,.25]) {
+      const jade = cyl(jewels,dx===0?"#62aa91":"#ba8056",x+dx,1.15,1.62,.07,.17,.29,8);
+      jade.rotation.z=dx*.46;
+    }
+  }
+  env.add(house(1.38,-3.17,3.36,2.12));
+  const tea = plaque("茶 肆");tea.position.set(1.38,1.86,-2.05);scene.add(tea);
+
+  const arsenal = house(0,-17.25,6.1,3.25,true);
+  box(arsenal,"#a05540",0,4.31,0,3.38,.96,1.78);
+  roof(arsenal,4.65,2.82,4.72,1.02,roofColors);
+  for(const side of [-1,1]){
+    box(arsenal,stone,side*3.85,.55,.72,.34,1.1,4.48);
+    box(arsenal,"#566866",side*3.85,1.14,.72,.48,.15,4.55);
+    box(arsenal,stone,side*2.66,.54,2.90,2.66,1.08,.34);
+    box(arsenal,"#566866",side*2.66,1.11,2.90,2.8,.14,.48);
+    box(arsenal,vermilion,side*1.23,1.12,2.90,.24,2.24,.26);
+    // Two display racks flank the entrance to the military courtyard.
+    for(const dx of [-.38,0,.38]){
+      const x=side*2.45+dx;
+      cyl(arsenal,wood,x,1.08,2.05,.046,.05,1.75,7);
+      cyl(arsenal,"#91a5a0",x,2.07,2.05,0,.11,.35,4);
+    }
+    box(arsenal,dark,side*2.45,1.02,2.05,1.25,.14,.24);
+  }
+  roof(arsenal,3.05,1.40,2.22,.60,roofColors);
+  const facilities = [
+    {route:"hero", group:tavern, height:4.8},
+    {route:"shop", group:jewels, height:5.1},
+    {route:"tech", group:arsenal, height:6.05},
+  ].map(({route,group,height})=>{
+    const model=batch(group);
+    model.children[0].name=route;
+    scene.add(model);
+    return {model, anchor: new T.Vector3(group.position.x,height,group.position.z),
+      button:document.querySelector<HTMLButtonElement>('[data-town-route="'+route+'"]')!};
+  });
   env.add(stall(-7.32,-1.3,"#a45e4c",0),stall(1.50,-.89,"#698e7a",1),stall(6.12,-.89,"#b1874e",2));
   const front=stall(4.5,3.54,"#738992",0);front.rotation.y=Math.PI;env.add(front);
   for(const [x,z] of [[-5.5,.05],[-3.66,.1]]) {
@@ -364,6 +410,35 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
   lane(0,-5.4,1.3,3.2);
   lane(-11.5,1.4,4,2.1);lane(11.5,1.4,4,2.1);
 
+  // A second crossing ties the western lane to the orchard across the canal.
+  const crossingX = -10.5, crossingZ = riverZ(crossingX);
+  for (let i = 0; i < 11; i++) {
+    const z = (i-5)*.43, y = .19 + .56*(1-(z/2.4)**2);
+    const slab = box(env,"#bba98a",crossingX,y,crossingZ+z,1.78,.19,.47);
+    slab.rotation.x = 1.12*z/(2.4**2);
+    for (const side of [-1,1]) {
+      const x = crossingX + side*.83;
+      if (i%2===0) box(env,stone,x,y+.32,crossingZ+z,.13,.57,.13);
+      const rail=box(env,"#c4b291",x,y+.59,crossingZ+z,.10,.10,.47);
+      rail.rotation.x = slab.rotation.x;
+    }
+  }
+  // A red parasol marks the market square, with room on both sides for foot traffic.
+  for (const [x,z,color] of [[-6.5,3.6,"#ba6549"],[8.1,.05,"#c39652"]] as const) {
+    cyl(env,wood,x,1.2,z,.055,.065,2.14);
+    cyl(env,color,x,2.22,z,.10,.96,.50,10);
+    cyl(env,"#e0bd78",x,2.51,z,.05,.08,.15,8);
+    cyl(env,"#ab8357",x,.79,z,.53,.56,.13,10);
+  }
+  // Flowering trees soften the corners of the northern court and eastern shops.
+  for(const [x,z] of [[-4.6,-15.7],[4.7,-15.7],[11.9,-2.8],[-12.4,12.2]]) {
+    cyl(env,wood,x,.82,z,.13,.20,1.48);
+    for(const [dx,dz,h] of [[-.43,.1,1.90],[.43,.16,2.07],[.08,-.23,2.55]]){
+      beam(env,wood,[x,1.12,z],[x+dx,h,z+dz],.13);
+      rock(env,"#bf8879",x+dx,h,z+dz,.68,.64,.62);
+      rock(env,"#ddab95",x+dx-.12,h+.22,z+dz,.57,.49,.54);
+    }
+  }
   // Outer wards share the original gate axes and both banks of the canal.
   lane(0,-16.2,1.65,6.9);
   lane(0,16.4,2.05,6.7);
@@ -548,7 +623,7 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
     return {model,route,index:i%(route.length-1),progress:(i*.37)%1,wait:0,speed:.77+(i%4)*.11,phase:i*1.7};
   });
   const radius = Math.hypot(4,23.1), initialYaw = Math.atan2(4,23.1);
-  return (renderer:T.WebGLRenderer,dt:number,pageHeight:number,
+  const render = (renderer:T.WebGLRenderer,dt:number,pageHeight:number,
     {angle,zoomCenter,camera}: {angle:number; zoomCenter:T.Vector2; camera:T.OrthographicCamera})=>{
     arcs.rotation.z += dt * .85;
     glow.opacity = .50 + .16 * Math.sin(arcs.rotation.z * 3);
@@ -585,9 +660,16 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
     camera.bottom=(centerY-1)*vertical;
     camera.updateProjectionMatrix();
     renderer.render(scene,camera);
+    for (const {button,anchor} of facilities) {
+      portalPoint.copy(anchor).project(camera);
+      button.style.left = ((1 + portalPoint.x) * w / 2) + "px";
+      button.style.top = ((1 - portalPoint.y) * h / 2) + "px";
+    }
     portalPoint.copy(portal.position).project(camera);
     portalButton.style.left = ((1 + portalPoint.x) * w / 2) + "px";
     portalButton.style.top = ((1 - portalPoint.y) * h / 2) + "px";
     portalButton.style.setProperty("--portal-hit-size", Math.max(44, w * camera.zoom / half) + "px");
   };
+  const targets = facilities.map(f => f.model.children[0]);
+  return {render, pick: (ray:T.Raycaster) => ray.intersectObjects(targets,false)[0]?.object.name};
 }

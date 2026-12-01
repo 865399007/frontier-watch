@@ -126,24 +126,19 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
     }));
   }
   showRoster();
-  const buttons = Array.from(home.querySelectorAll<HTMLButtonElement>(".home-dock button"));
+  const pages = Array.from(home.querySelectorAll<HTMLElement>("#battle-page, .lobby-page"));
+  const back = home.querySelector<HTMLButtonElement>("#return-town")!;
+  back.onclick = () => { location.hash = "town"; };
   function displayRoute() {
-    const route = location.hash.slice(1);
-    const selected = buttons.find(b => b.dataset.section === route)?.dataset.section ?? "battle";
-    home.querySelector<HTMLElement>("#battle-page")!.hidden = selected !== "battle";
-    if (selected === "battle") document.title = "选择关卡 · 边境守望";
-    for (const button of buttons) {
-      const current = button.dataset.section === selected;
-      home.querySelector<HTMLElement>("#" + button.dataset.section + "-page")!.hidden = !current;
-      if (current) {
-        button.setAttribute("aria-current", "page");
-        document.title = button.textContent?.trim() + " · 边境守望";
-      } else button.removeAttribute("aria-current");
-    }
-    home.parentElement!.classList.toggle("town-open", selected === "town");
-    home.parentElement!.classList.toggle("lobby-subpage", selected !== "battle");
+    const route = location.hash.slice(1) || (new URLSearchParams(location.search).has("preview") ? "battle" : "town");
+    const selected = pages.find(page => page.id === route + "-page")?.id ?? "town-page";
+    for (const page of pages) page.hidden = page.id !== selected;
+    back.hidden = selected === "town-page";
+    home.parentElement!.classList.toggle("town-open", selected === "town-page");
+    home.parentElement!.classList.toggle("lobby-subpage", selected !== "battle-page");
+    const title = selected === "battle-page" ? "选择关卡" : home.querySelector("#" + selected + " h1")!.textContent;
+    document.title = title + " · 边境守望";
   }
-  for (const button of buttons) button.onclick = () => { location.hash = button.dataset.section!; };
   window.addEventListener("hashchange", displayRoute);
   displayRoute();
   home.querySelector<HTMLButtonElement>("#home-close")!.onclick = () => panel.close();

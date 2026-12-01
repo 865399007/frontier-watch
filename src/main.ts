@@ -404,6 +404,7 @@ function returnHome() {
   const url = new URL(location.href);
   url.searchParams.delete("level");
   url.searchParams.set("preview", mission.id);
+  url.hash = "town";
   location.assign(url.href);
 }
 $("help").onclick = () => show("guide");
@@ -473,7 +474,7 @@ document.addEventListener("visibilitychange", () => {
 });
 function syncMusic() {
   const quiet = document.hidden || (!openingPicker && (game.paused || game.ended));
-  platform.music?.(quiet ? null : openingPicker && location.hash === "#town" ? "market"
+  platform.music?.(quiet ? null : openingPicker && $("map").classList.contains("town-open") ? "market"
     : openingPicker ? "campaign" : game.phase === "fight" ? "battle" : "garrison");
 }
 function activateMusic() {
