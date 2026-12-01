@@ -363,6 +363,12 @@ export class View {
     for (const button of Array.from(document.querySelectorAll<HTMLButtonElement>("[data-town-route]"))) {
       button.onclick = e => { if (e.detail === 0) location.hash = button.dataset.townRoute!; };
     }
+    document.getElementById("town-reset")!.onclick = () => {
+      const state = this.townControls;
+      state.angle = 0;
+      state.camera.zoom = 1;
+      state.zoomCenter.set(0, 0);
+    };
     const isTown = () => this.host.classList.contains("town-open");
     const isPreview = () => this.host.classList.contains("mission-home") && !isTown();
     const controls = () => isTown() ? this.townControls : this.battleControls;

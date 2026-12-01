@@ -1194,13 +1194,13 @@ export function makeTown() {
       if(w.progress>=1){w.progress=0;w.index=(w.index+1)%(w.route.length-1);if(b[1]===.17)w.wait=1.7;}
     }
     const {clientWidth:w,clientHeight:h}=renderer.domElement;
-    const half=Math.max(28.6,w/pageHeight*19.6);
+    const half=Math.max(28.6,w/pageHeight*18.05);
     const vertical=half*h/w;
     camera.position.set(radius*Math.sin(angle),2.0+distance*Math.sin(pitch),1.6+radius*Math.cos(angle));
     camera.lookAt(0,2.0,1.6);
     camera.fov=T.MathUtils.radToDeg(2*Math.atan(vertical/distance));
     const offsetX=zoomCenter.x*w*camera.zoom/2;
-    const offsetY=-zoomCenter.y*h*camera.zoom/2+(h-pageHeight)/2;
+    const offsetY=-zoomCenter.y*h*camera.zoom/2+(h-pageHeight)/2+1.35*w/(2*half)*camera.zoom;
     camera.setViewOffset(w,h,offsetX,offsetY,w,h);
     camera.updateProjectionMatrix();
     renderer.render(scene,camera);
