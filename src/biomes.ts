@@ -429,7 +429,7 @@ export function newScenery(g: T.Group) {
       cyl(g, "#747057", x, 0.38, z, 0.14, 0.18, 0.75, 5);
       rock(g, "#627963", x, 1.3, z, 0.46, 1.25, 0.47);
     }
-  } else {
+  } else if (id === "beacon") {
     for (const [x, z, r, h] of [
       [-9.9, -4.2, 2.25, 3.8],
       [-8.1, -5.7, 2.65, 5],

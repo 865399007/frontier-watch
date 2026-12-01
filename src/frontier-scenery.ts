@@ -3,6 +3,11 @@ import { beam, box, cyl, rock, boulder, flag, pine } from "./art";
 import { nodes, dist, roadSpot, position, pt, approaches, path } from "./data";
 
 const palettes: Record<string, string[]> = {
+  harvest: ["#a59d70","#c6b07e","#e2ce9e","#95a26c","#b3ae80"],
+  observatory: ["#868395","#aaa0a6","#cfbec1","#747f83","#9c99a3"],
+  spore: ["#84956a","#b3a17a","#d5c39d","#788b68","#9ea881"],
+  bell: ["#919e9c","#b0b9ac","#d4d6c3","#849391","#abb9ae"],
+  aerie: ["#859689","#b5ac8d","#d9ccab","#7d9588","#9fa99a"],
   amber: ["#99885c","#cba673","#e1c18c","#797651","#a59b70"],
   marsh: ["#627e68","#a29775","#c4b48a","#547f73","#849e80"],
   salt: ["#aba488","#ccc4a7","#ede3c7","#829998","#b3b498"],
@@ -98,6 +103,62 @@ export function dressFrontier(g:T.Group,id:string,seed:number) {
       }
     }
   }
+  if (id === "harvest") {
+    cyl(g,"#c8b698",-1,1.5,-6.4,.91,1.37,3,12);
+    cyl(g,"#8b6651",-1,3.45,-6.4,0,1.47,1.04,8);
+    box(g,"#695b47",-1,.66,-5.19,.63,1.28,.12);
+    hut(g,4.6,-6.6,"#c6b991","#927657");
+    for(const [x,z] of [[-3,6.4],[1,6.7],[6,-6.1]]) {
+      box(g,"#967f56",x,.09,z,2.75,.16,1.35);
+      for(let j=0;j<18;j++){
+        const xx=x+(j%6-2.5)*.43, zz=z+(Math.floor(j/6)-1)*.39;
+        cyl(g,"#aa9656",xx,.38,zz,.035,.05,.58,5);
+        rock(g,"#d7b865",xx,.68,zz,.10,.23,.10);
+      }
+    }
+  } else if(id === "observatory"){
+    cyl(g,"#817c87",.2,.29,-6.25,1.92,2.24,.58,12);
+    cyl(g,"#b4a6a0",.2,.81,-6.25,1.48,1.7,.49,12);
+    cyl(g,"#7a747b",.2,1.24,-6.25,.51,.83,.8,8);
+    for(const [x,z] of [[-4,6.3],[4,6.4],[6,-6.1]]){
+      cyl(g,"#888593",x,.24,z,.65,.89,.48,6);
+      cyl(g,"#aba2ab",x,1.1,z,.18,.46,1.4,5);
+      rock(g,"#b8cdd4",x,1.92,z,.24,.35,.24);
+    }
+    hut(g,-4.4,-6.8,"#b0a7a4","#66717e");
+  } else if(id === "spore"){
+    for(const [x,z,h] of [[0,-6.2,3.6],[1.7,-6,2.2],[-1.7,-6.7,1.3],[-4,6.8,2.7],[-2.4,7,1.6],[8,-4.9,2.1]]) {
+      const r=h*.49;
+      cyl(g,"#d5c8a3",x,h*.42,z,.15*h,.12*h,h*.84,9);
+      rock(g,"#e2c99d",x,h*.83,z,r,.19*h,r);
+      rock(g,"#ac5c50",x,h*.94,z,r*1.04,.29*h,r*1.04);
+      for(let i=0;i<5;i++){
+        const a=i*1.256;rock(g,"#e9cc92",x+r*.64*Math.cos(a),h*1.15,z+r*.64*Math.sin(a),r*.115,.055,r*.115);
+      }
+    }
+    deck(g,-2.8,6.2,9); willow(g,6.1,-6.5,.83,false);
+  } else if(id === "bell"){
+    hut(g,2.75,-6.6,"#b9bbb4","#718089");
+    for(const x of [-1.05,1.05])for(const z of [-7.36,-5.68]){
+      box(g,"#9faaa7",x,1.74,z,.48,3.48,.48);
+      box(g,"#d9dfd4",x,3.4,z,.64,.22,.64);
+    }
+    box(g,"#806c57",0,3.54,-6.52,2.77,.32,2.24);
+    cyl(g,"#677783",0,4.17,-6.52,0,2.18,1.36,4).rotation.y=Math.PI/4;
+    for(let i=0;i<6;i++){
+      const x=-4+i*1.43,z=6.75+.3*Math.sin(i);
+      pine(g,x,z,.88+.31*(i%2),i*.22);
+      boulder(g,"#d8dfd7",x+.48,.15,z,.56,.29,.48);
+    }
+  } else if(id === "aerie"){
+    deck(g,-2.4,-6.2,12);deck(g,-2.4,-7.23,12);
+    for(const x of [-2,1.2]) flag(g,x,.37,-6,"#b16b4d");
+    hut(g,3.9,-6.17,"#c5b394","#568183");
+    for(const [x,z] of [[-5.5,6.4],[-3.7,6.7],[4,6.8]]){
+      box(g,"#ac865a",x,.46,z,1.05,.91,.85);
+      for(const dx of [-.35,.35])box(g,"#71634e",x+dx,.49,z,.09,.96,.9);
+    }
+  }
   if(id==="amber"){
     // A braced winding tower straddles the end of the cart rails.
     for(const x of [-4.8,-3.2]) for(const z of [6.2,7.2]){
@@ -164,6 +225,49 @@ export function dressFrontier(g:T.Group,id:string,seed:number) {
 export function frontierMotion(id: string) {
   if (!palettes[id]) return;
   const group = new T.Group();
+  if (id==="harvest"){
+    group.position.set(-1,2.7,-5.36);
+    for(let i=0;i<4;i++){
+      const sail=new T.Group();group.add(sail);sail.rotation.z=i*Math.PI/2;
+      box(sail,"#795a40",0,.95,0,.10,1.98,.13);
+      box(sail,"#e3d6aa",.23,1.31,.015,.42,1.26,.07);
+      for(let j=0;j<3;j++)box(sail,"#af9168",.23,.86+j*.4,.07,.47,.045,.04);
+    }
+    return {model:group,update(t:number){group.rotation.z=t*.38;}};
+  }
+  if(id==="observatory"){
+    group.position.set(.2,2.67,-6.25);
+    for(let i=0;i<3;i++){
+      const ring=new T.Mesh(new T.TorusGeometry(1.18+i*.11,.065,6,40),new T.MeshStandardMaterial({color:i===1?"#718d88":"#ba985e"}));
+      ring.rotation.set(i*.72,.35+i*.8,.4);group.add(ring);
+    }
+    rock(group,"#95b9c7",0,0,0,.45,.45,.45);
+    return {model:group,update(t:number){group.rotation.y=t*.23;}};
+  }
+  if(id==="bell"){
+    group.position.set(0,3.35,-6.52);
+    cyl(group,"#8d7955",0,-.61,0,.32,.57,.95,16);
+    cyl(group,"#c2a36b",0,-1.11,0,.56,.76,.19,16);
+    rock(group,"#695d48",0,-1.31,0,.15,.19,.15);
+    return {model:group,update(t:number){group.rotation.z=.31*Math.sin(t*1.8);}};
+  }
+  if(id==="aerie"){
+    const balloon=rock(group,"#c6875e",0,2.95,0,1.28,1.55,1.28);
+    balloon.rotation.y=.4;
+    cyl(group,"#e3c18b",0,2.8,0,1.27,1.23,.32,24);
+    box(group,"#937654",0,.77,0,.91,.59,.76);
+    for(const x of [-.4,.4])for(const z of [-.31,.31])
+      beam(group,"#816e52",[x,1,z],[2*x,2.12,2*z],.045);
+    return {model:group,update(t:number){group.position.set(-.56,1+.19*Math.sin(t),-6.6);group.rotation.z=.045*Math.sin(.8*t);}};
+  }
+  if(id==="spore"){
+    for(let i=0;i<12;i++)rock(group,"#ead297",0,0,0,.06,.085,.06);
+    return {model:group,update(t:number){group.children.forEach((p,i)=>{
+      const u=(t*.17+i/12)%1;
+      p.position.set(Math.sin(i*2.4+t*.5)*1.7,1+2.7*u,-6.1+Math.cos(i*2.4+t*.4));
+      p.scale.setScalar(.06*Math.sin(u*Math.PI));
+    });}};
+  }
   if (id === "amber") {
     cyl(group,"#846345",0,0,0,.32,.23,.43,9);
     cyl(group,"#5f6258",0,.13,0,.34,.34,.08,9);
