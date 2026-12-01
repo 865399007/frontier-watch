@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { TownWalking } from "../src/town-walking";
 import { Game, damage } from "../src/game";
 import { nodes, position, nearest, total, rules } from "../src/data";
 const advance = (g: Game, n: number) => {
@@ -348,4 +349,19 @@ test("船夫随船体再次合批时保留服色、肤色和斗笠色", async ()
   const colors = (group: typeof dressed) =>
     (group.children[0] as import("three").Mesh).geometry.getAttribute("color").array;
   assert.deepEqual(colors(batch(dressed)), colors(dressed));
+});
+
+test("市民选择完整绕行路线，保留占位并在死巷中让行", () => {
+  const streets = new TownWalking((x,z) => x >= 0 && x <= 2 && z >= 0 && z < 1);
+  streets.keepConnected(0,0);
+  const start = streets.spawn(0,0);
+  const blocker = streets.spawn(.62,0);
+  const goal = streets.nearest(1.86,0);
+  const route = streets.plan(start,goal,-1,0).reverse();
+  assert.equal(route.at(-1),goal);
+  assert.equal(route.includes(blocker),false);
+  assert.equal(new Set(route).size,route.length);
+  assert.equal(streets.reserve(blocker),false);
+  const exit = route[0];
+  assert.equal(streets.plan(start,goal,exit,0).at(-1),exit);
 });

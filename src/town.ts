@@ -1145,7 +1145,7 @@ export function makeTown() {
     model.position.set(walking.x(cell),.16,walking.z(cell));
     const active=i<40;
     if(!active)walking.release(cell);
-    return {model,goals,active,index:(index+1)%goals.length,cell,next:cell,stalled:0,wait:0,speed:.77+(i%4)*.11,phase:i*1.7};
+    return {model,goals,active,index:(index+1)%goals.length,cell,next:cell,path:[] as number[],previous:-1,plans:i,yielding:false,wait:0,speed:.77+(i%4)*.11,phase:i*1.7};
   });
   const nightButton=document.querySelector<HTMLButtonElement>("#town-night")!;
   const mapElement=document.getElementById("map")!;
@@ -1227,33 +1227,37 @@ export function makeTown() {
         continue;
       }
       if(!w.active){
-        w.cell=walking.spawn(p.x,p.z);w.next=w.cell;w.active=true;w.wait=0;
+        w.cell=walking.spawn(p.x,p.z);w.next=w.cell;w.active=true;w.wait=0;w.path.length=0;w.previous=-1;w.yielding=false;
         p.set(walking.x(w.cell),.16,walking.z(w.cell));
       }
       if(w.cell===w.next){
         if(w.cell===w.goals[w.index])w.index=(w.index+1)%w.goals.length;
         w.wait-=dt;
         if(w.wait<=0){
-          w.next=walking.next(w.cell,w.goals[w.index]);
-          if(w.next===w.cell){
-            w.stalled++;
-            if(w.stalled>=8){
-              w.index=(w.index+1)%w.goals.length;
-              w.stalled=0;
-            }
-          }else w.stalled=0;
-          w.wait=.24;
+          if(!w.path.length){
+            w.plans++;
+            w.path=walking.plan(w.cell,w.goals[w.index],w.previous,Math.imul(w.plans,2654435761)>>>0);
+          }
+          const target=w.path[w.path.length-1];
+          if(target!==undefined && walking.reserve(target)){
+            w.next=target;w.path.pop();w.yielding=false;
+          }else{
+            if(w.yielding)w.path.length=0;
+            w.yielding=!w.yielding;
+            w.wait=.35+(w.plans%5)*.07;
+          }
         }
       }
       const dx=walking.x(w.next)-p.x,dz=walking.z(w.next)-p.z;
       const distance=Math.hypot(dx,dz),travel=Math.min(distance,dt*w.speed);
       if(travel>0){
         p.x+=dx*travel/distance;p.z+=dz*travel/distance;
-        w.model.rotation.y=Math.atan2(dx,dz);
+        const turn=Math.atan2(dx,dz)-w.model.rotation.y;
+        w.model.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-10*dt));
         w.phase+=travel*10;
       }
       if(w.next!==w.cell && travel>=distance){
-        walking.release(w.cell);w.cell=w.next;w.wait=0;
+        walking.release(w.cell);w.previous=w.cell;w.cell=w.next;w.wait=0;
       }
       const onBridge=crossings.some(center=>Math.abs(center-p.z)<.96);
       p.y=.16+(onBridge?bridgeHeight(p.x,p.z):0)+(travel>0?.025*Math.abs(Math.sin(w.phase)):0);

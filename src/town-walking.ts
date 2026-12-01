@@ -10,7 +10,8 @@ export class TownWalking {
   private open = new Uint8Array(cells);
   private barriers = new Uint8Array(cells);
   private occupied = new Uint8Array(cells);
-  private distances = new Map<number, Int16Array>();
+  private links: number[][] = [];
+  private parent = new Int16Array(cells);
   private queue = new Int16Array(cells);
 
   constructor(allowed: (x: number, z: number) => boolean) {
@@ -51,28 +52,29 @@ export class TownWalking {
     if (best < 0) throw new Error("No walkable town street");
     return best;
   }
-  private flood(start: number, avoidPeople = false) {
-    const distance = new Int16Array(cells).fill(-1);
-    let read = 0, write = 1;
+  private search(start: number, goal: number, avoidPeople: boolean, previous = -1) {
+    this.parent.fill(-1);
+    this.parent[start] = start;
     this.queue[0] = start;
-    distance[start] = 0;
+    let read = 0, write = 1;
     while (read < write) {
       const cell = this.queue[read++];
-      for (let direction=0; direction<4; direction++) {
-        if (this.barriers[cell] & (1<<direction)) continue;
-        const step=steps[direction];
-        const n = cell + step;
-        if (!this.open[n] || distance[n] !== -1 || (avoidPeople && this.occupied[n])) continue;
-        if (Math.abs(step) === 1 && Math.floor(n/width) !== Math.floor(cell/width)) continue;
-        distance[n] = distance[cell]+1;
+      if (cell === goal) break;
+      for (const n of this.links[cell]) {
+        if (this.parent[n] !== -1 || (avoidPeople && this.occupied[n])) continue;
+        if (cell === start && n === previous) continue;
+        this.parent[n] = cell;
         this.queue[write++] = n;
       }
     }
-    return distance;
+    return write;
   }
   keepConnected(x: number, z: number) {
-    const connected = this.flood(this.nearest(x,z));
-    for (let i = 0; i < cells; i++) if (connected[i] < 0) this.open[i] = 0;
+    this.links = Array.from({length:cells}, (_,cell)=>
+      steps.map(step=>cell+step).filter((n,dir)=>this.open[n] &&
+        Math.abs(this.x(n)-this.x(cell))<spacing+.001 && !(this.barriers[cell] & (1<<dir))));
+    this.search(this.nearest(x,z),-1,false);
+    for (let i=0;i<cells;i++) if (this.parent[i]<0) this.open[i]=0;
   }
   spawn(x: number, z: number) {
     const cell = this.nearest(x,z,true);
@@ -80,23 +82,25 @@ export class TownWalking {
     return cell;
   }
   release(cell: number) { this.occupied[cell] = 0; }
-  next(cell: number, goal: number) {
-    let route = this.distances.get(goal);
-    if (!route) { route = this.flood(goal); this.distances.set(goal,route); }
-    const choose = (dist: Int16Array) => {
-      let best = cell, score = Infinity;
-      for (let direction=0; direction<4; direction++) {
-        if (this.barriers[cell] & (1<<direction)) continue;
-        const step=steps[direction];
-        const n = cell + step;
-        if (Math.abs(this.x(n)-this.x(cell)) > spacing+.001 || !this.open[n] || this.occupied[n]) continue;
-        if (dist[n] >= 0 && dist[n] < score) { best = n; score = dist[n]; }
-      }
-      return best;
-    };
-    let n = choose(route);
-    if (n === cell || route[n] >= route[cell]) n = choose(this.flood(goal,true));
-    if (n !== cell) this.occupied[n] = 1;
-    return n;
+  reserve(cell: number) {
+    if (this.occupied[cell]) return false;
+    this.occupied[cell] = 1;
+    return true;
+  }
+  // Store a whole detour. A pedestrian leaving a queue must finish passing
+  // it before reconsidering the original, shorter way through the queue.
+  plan(start: number, goal: number, previous: number, seed: number) {
+    let count = this.search(start,goal,true,previous);
+    if (count === 1 && previous >= 0) count = this.search(start,goal,true);
+    let end = goal;
+    if (this.parent[end] < 0) {
+      // The destination is occupied or cut off. Walk to a reachable side
+      // street first, rather than pacing at the last free cell of the queue.
+      const first = Math.floor(count*.55);
+      end = this.queue[first + seed % (count-first)];
+    }
+    const path: number[] = [];
+    while (end !== start) { path.push(end); end=this.parent[end]; }
+    return path;
   }
 }
