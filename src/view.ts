@@ -351,7 +351,11 @@ export class View {
         (!onRoad(p) && nodes.every((n) => dist(n, p) >= 1.15));
       dragMode = null;
       if (blank && !this.moved && !this.aim && this.selected < 0) {
-        dragMode = this.host.classList.contains("mission-home") || e.shiftKey ? "rotate" : "pan";
+        if (e.pointerType === "mouse") {
+          dragMode = e.shiftKey ? "pan" : "rotate";
+        } else {
+          dragMode = this.host.classList.contains("mission-home") || e.shiftKey ? "rotate" : "pan";
+        }
         lastX = e.clientX;
         lastY = e.clientY;
       }
