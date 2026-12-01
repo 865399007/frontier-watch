@@ -59,15 +59,30 @@ export const rock = (
   shape("rock", () => new T.IcosahedronGeometry(1, 2), c, x, y, z, w, h, d, g);
 // Broad fracture planes and clipped corners for exposed stone.
 export function boulder(g: T.Object3D, color: string, x: number, y: number,
-  z: number, width: number, height: number, depth: number) {
-  const stone = shape("fractured-stone", () => {
+  z: number, width: number, height: number, depth: number, soften = false) {
+  const stone = shape(soften ? "soft-verge-block" : "fractured-stone", () => {
     const corners = [
       [-0.85,-0.68,-0.52], [0.45,-0.82,-0.76], [0.9,-0.51,0.32],
       [0.32,-0.75,0.9], [-0.72,-0.71,0.7], [-1,0.13,0.35],
       [-0.74,0.72,-0.6], [0.46,0.93,-0.53], [0.96,0.18,-0.39],
       [0.76,0.57,0.61], [-0.18,0.65,0.89],
     ];
-    return new ConvexGeometry(corners.map(([a,b,c]) => new T.Vector3(a,b,c)));
+    const points=corners.map(([a,b,c])=>new T.Vector3(a,b,c));
+    if(!soften)return new ConvexGeometry(points);
+    // Round only a narrow band around the original planes.
+    const offsets:T.Vector3[]=[];
+    for(const x of [-1,0,1])for(const y of [-1,0,1])for(const z of [-1,0,1]){
+      if(x || y || z)offsets.push(new T.Vector3(x,y,z).normalize().multiplyScalar(.12));
+    }
+    const hull=new ConvexGeometry(points.flatMap(p=>offsets.map(d=>p.clone().multiplyScalar(.88).add(d))));
+    const normals=hull.getAttribute("normal"),positions=hull.getAttribute("position");
+    const n=new T.Vector3(),radial=new T.Vector3();
+    for(let i=0;i<normals.count;i++){
+      radial.fromBufferAttribute(positions,i).normalize();
+      n.fromBufferAttribute(normals,i).lerp(radial,.25).normalize();
+      normals.setXYZ(i,n.x,n.y,n.z);
+    }
+    return hull;
   }, color, x, y, z, width, height, depth, g);
   stone.rotation.y = Math.sin(x * 13 + z * 7) * Math.PI;
   return stone;

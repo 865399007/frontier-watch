@@ -1,6 +1,6 @@
 import { outline } from "./biomes";
 import * as T from "three";
-import { batch, beam, box, cyl, pine, rock } from "./art";
+import { batch, beam, box, cyl, boulder, pine, rock } from "./art";
 
 const wood = "#846044", dark = "#57473b", stone = "#ad9f80";
 const roofColors = ["#415b61", "#536d72", "#5c787b"];
@@ -675,31 +675,13 @@ export function makeTown() {
     plantPine(x,z,.80+.24*Math.abs(Math.sin(x*z)));
   }
 
-  // A single lobed canopy links the shoots along each verge.
-  const profile=[[.03,-.04],[.78,-.03],[.97,.06],[1,.17],[.92,.28],
-    [.76,.39],[.55,.48],[.30,.54],[0,.55]];
-  const tuft=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),48);
-  const vertices=tuft.attributes.position;
-  for(let i=0;i<vertices.count;i++){
-    const x=vertices.getX(i), y=vertices.getY(i), z=vertices.getZ(i);
-    const r=Math.hypot(x,z), angle=Math.atan2(z,x);
-    const lobe=.55*Math.cos(5*angle+r)+.45*Math.sin(3*angle-r);
-    const width=1+.15*lobe*r;
-    vertices.setXYZ(i,x*width+.16*y,y+.14*lobe*r,z*width);
-  }
-  tuft.computeVertexNormals();
-  const foliage=["#79925d","#8fa267","#829a60"].map(color=>new T.MeshStandardMaterial({color}));
+  // Lower tufts break the outline of the planted yards, leaving the stone streets clear.
   for(const [x,z] of [[-20,-13.6],[-19,5.6],[-7.8,-9.8],[17.6,-12.9],[13.5,-7.8],
     [17.1,-1.1],[18,6.8],[12.8,10],[8,16.6],[-6.7,17.8],[-15.4,17.4]]){
-    for(const [i,[dx,dz,width,height,depth]] of [
-      [0,0,.93,1.1,.59],[-.76,.12,.60,.78,.44],[.76,-.06,.62,.87,.48],
-      [.34,.34,.49,.68,.35],[-.32,-.29,.57,.92,.39]
-    ].entries()){
-      const crown=new T.Mesh(tuft,foliage[i%foliage.length]);
-      crown.position.set(x+dx,.12,z+dz);
-      crown.rotation.y=.30*Math.sin(x+z+i*2);
-      crown.scale.set(width,height,depth);
-      env.add(crown);
+    for(let i=0;i<6;i++){
+      const dx=Math.cos(i*2.39)*(.44+i*.17),dz=Math.sin(i*2.39)*(.34+i*.12);
+      boulder(env,i%2?"#a3ad71":"#8b9c63",x+dx,.28,z+dz,.34,.33+i%3*.09,.38,true);
+      if(i===2 || i===4) rock(env,"#deb375",x+dx,.57,z+dz,.078,.062,.075);
     }
   }
   // Narrow quays follow the bends. Mooring stairs descend to the water at the docks.
