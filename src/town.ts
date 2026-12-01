@@ -1,3 +1,4 @@
+import { forestWind } from "./environment";
 import { outline } from "./biomes";
 import * as T from "three";
 import { batch, beam, box, cyl, boulder, pine, rock } from "./art";
@@ -658,9 +659,10 @@ export function makeTown() {
   for(const [x,z,color,goods] of booths)env.add(stall(x,z,color,goods));
 
   // Reuse the battlefield crown geometry and its three evergreen palettes.
+  const trees=new T.Group();
   function plantPine(x:number,z:number,size:number){
     const variation=.5+.5*Math.sin(x*14+z*9);
-    pine(env,x,z,size,variation);
+    pine(trees,x,z,size,variation);
   }
   for(const z of [-14,-2.3,2.4,9.2,18.1])plantPine(canalX(z)-canalWidth(z)-.84,z,.88+.16*Math.sin(z));
   for(const [x,z,scale] of [[-21,-18,1.1],[-17,-18.8,.8],[-8.6,-17.5,.8],
@@ -818,7 +820,8 @@ export function makeTown() {
   }
   const portalPoint = new T.Vector3();
   const portalButton = document.getElementById("town-portal")!;
-  scene.add(batch(env));
+  const wind=forestWind(trees);
+  scene.add(batch(env),wind.model);
   const shirts=["#587f76","#a7614e","#6e7793","#ad894f","#7f9161","#a37484"];
   const models=shirts.map((c,i)=>civilian(c,i%2===0,i));
   for(const [i,[x,z]] of booths.entries()){
@@ -847,6 +850,7 @@ export function makeTown() {
     glow.opacity = .50 + .16 * Math.sin(arcs.rotation.z * 3);
     millWheel.rotation.z+=dt*.42;
     waterClock.value+=dt;
+    wind.update(waterClock.value);
     voyage+=dt*.071;
     const bz=15.9*Math.sin(voyage), speed=15.9*Math.cos(voyage);
     const bx=canalX(bz)-.20+.42*Math.cos(voyage);
