@@ -924,7 +924,7 @@ export function makeTown() {
   const wind=forestWind(trees);
   extractWindProps(env);
   scene.add(batch(env),wind.model);
-  const paper=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:"#ffd290"}),windowFrames.length);
+  const paper=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:"#e8bc81"}),windowFrames.length);
   const pane=new T.Matrix4().makeTranslation(0,0,.53).scale(new T.Vector3(.90,.90,1));
   // Project a soft fan from each window sill onto the ground in front of its facade.
   const spillCanvas=document.createElement("canvas");spillCanvas.width=96;spillCanvas.height=128;
@@ -940,12 +940,12 @@ export function makeTown() {
   spillBrush.putImageData(pixels,0,0);
   const spillTexture=new T.CanvasTexture(spillCanvas);spillTexture.colorSpace=T.SRGBColorSpace;
   const spills=new T.InstancedMesh(poolGeometry,new T.MeshBasicMaterial({map:spillTexture,
-    transparent:true,opacity:.63,depthWrite:false,blending:T.AdditiveBlending}),windowFrames.length);
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending}),windowFrames.length);
   const projection=new T.Object3D();
   windowFrames.forEach((frame,i)=>{
     const outward=new T.Vector3(0,0,1).transformDirection(frame);
     const position=new T.Vector3().setFromMatrixPosition(frame);
-    const length=3.3+.55*position.y;
+    const length=2.2+.36*position.y;
     projection.position.copy(position).addScaledVector(outward,length*.5);
     projection.position.y=.235;
     projection.rotation.order="YXZ";
@@ -1024,7 +1024,7 @@ export function makeTown() {
     for(const material of fades.values())material.opacity=lamps;
     litSilk.color.lerpColors(daySilk.color,silkColor,lamps);litSilk.emissiveIntensity=lamps;
     for(const halo of halos)halo.visible=lamps>0;
-    haloMaterial.opacity=.60*lamps;poolMaterial.opacity=.27*lamps;spills.material.opacity=.63*lamps;
+    haloMaterial.opacity=.60*lamps;poolMaterial.opacity=.27*lamps;spills.material.opacity=.23*lamps;
     mapElement.style.setProperty("--town-dusk",(t*100).toFixed(2)+"%");
   }
   function advanceTime(now:number){
