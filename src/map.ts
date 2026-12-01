@@ -13,7 +13,7 @@ import { forestCreek } from "./creek";
 import { woodlandLife, inWildlifeClearing } from "./wildlife";
 import { forestWind } from "./environment";
 import { batch, boulder, beam, box, cyl, flag, pine, rock } from "./art";
-import { dist, nodes, path, Point, pt } from "./data";
+import { dist, nodes, path, roads, Point, pt } from "./data";
 let seed = 17;
 function rand() {
   seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -150,9 +150,14 @@ export function makeMap() {
   terrain.castShadow = true;
   // Keep the forest layout independent of water rendering.
   seed = mission.seed;
-  ribbon(g, path, 0.87, groundColors[0], 0.04);
-  ribbon(g, path, 0.77, groundColors[1], 0.052);
-  ribbon(g, path, 0.6, groundColors[2], 0.058);
+  for (const road of roads) {
+    ribbon(g, road.points, 0.87, groundColors[0], 0.04);
+    ribbon(g, road.points, 0.77, groundColors[1], 0.052);
+    ribbon(g, road.points, 0.6, groundColors[2], 0.058);
+  }
+  if (roads.length > 1) {
+    cyl(g, groundColors[2], path[0].x, .054, path[0].z, .78, .78, .012, 24);
+  }
   if (mission.id === "stones") stonePaving(g);
   else
     for (let i = 0; i < 105; i++) {

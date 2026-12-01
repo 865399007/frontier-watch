@@ -3,7 +3,7 @@ import { Pool } from "./pool";
 import {
   dist,
   enemyTypes as types,
-  nearest,
+  nearest, approaches, roadSpot,
   nodes,
   Point,
   position,
@@ -21,6 +21,7 @@ function heading(from: Point, to: Point, previous: number) {
   return dx * dx + dz * dz > 1e-10 ? Math.atan2(dx, dz) : previous;
 }
 export type Enemy = {
+  lane?: number;
   facing: number;
   id: number;
   type: EnemyId;
@@ -37,7 +38,7 @@ type Soldier = {
   role: SoldierRole;
   facing: number;
   stance: Point;
-  march?: { distance: number; goal: number };
+  march?: { distance: number; goal: number; lane: number; goalLane: number };
   hp: number;
   timer: number;
   cd: number;
@@ -107,6 +108,7 @@ export class Game {
   seq = 0;
   hero = {
     facing: 0.3,
+    lane: roadSpot(nodes[6]).lane, goalLane: roadSpot(nodes[6]).lane,
     d: nearest(nodes[6]),
     goal: nearest(nodes[6]),
     hp: R.heroHP,
@@ -151,7 +153,7 @@ export class Game {
     this.slots[i] = { type, level: 1, spent: t.cost, cd: 0, priority: 0 };
     if (type === "barracks")
       for (let j = 0; j < 2; j++)
-        this.soldier(i, position(nearest(nodes[i]) + j * 0.7), 1, Infinity, j === 0 ? "soldier" : "pike");
+        this.soldier(i, position(nearest(nodes[i]) + j * 0.7, roadSpot(nodes[i]).lane), 1, Infinity, j === 0 ? "soldier" : "pike");
     this.effect(nodes[i], "build");
     this.onChange();
     return true;
@@ -214,18 +216,20 @@ export class Game {
   }
   move(p: Point) {
     if (!this.ended) {
-      this.hero.goal = nearest(p);
-      this.effect(position(this.hero.goal), "move");
+      const spot = roadSpot(p);
+      this.hero.goal = spot.d;
+      this.hero.goalLane = spot.lane;
+      this.effect(position(this.hero.goal,this.hero.goalLane), "move");
     }
   }
   rally(home: number, spot: Point) {
     if (this.paused || this.ended || this.slots[home]?.type !== "barracks") return;
-    const goal = nearest(spot);
+    const {d: goal, lane: goalLane} = roadSpot(spot);
     for (const soldier of this.armies) {
       if (soldier.home === home)
-        soldier.march = { distance: soldier.march?.distance ?? nearest(soldier.p), goal };
+        soldier.march = { distance: soldier.march?.distance ?? nearest(soldier.p), lane: soldier.march?.lane ?? roadSpot(soldier.p).lane, goalLane, goal };
     }
-    this.effect(position(goal), "move");
+    this.effect(position(goal, goalLane), "move");
   }
   private soldier(home: number, p: Point, level: number, expires: number, role: SoldierRole) {
     this.armies.push({
@@ -296,7 +300,7 @@ export class Game {
       (i >= 2 && !p)
     )
       return false;
-    const h = position(this.hero.d),
+    const h = position(this.hero.d,this.hero.lane),
       spot = p || h;
     if (i === 0) {
       this.attack("shield", h, h, 0.8);
@@ -318,10 +322,10 @@ export class Game {
       this.effect(h, "heal");
     }
     if (i === 2) {
-      const d = nearest(spot);
+      const {d,lane} = roadSpot(spot);
       for (let j = 0; j < 3; j++)
-        this.soldier(-1, position(d + j * 0.5), 1, R.reinforceTime, j === 2 ? "hammer" : "soldier");
-      this.effect(position(d), "build");
+        this.soldier(-1, position(d + j * 0.5,lane), 1, R.reinforceTime, j === 2 ? "hammer" : "soldier");
+      this.effect(position(d,lane), "build");
     }
     if (i === 3) {
       this.attack("blast", spot, spot, 2.8);
@@ -364,16 +368,17 @@ export class Game {
       this.elapsed += dt;
       while (this.queue.length && this.queue[0].at <= this.elapsed) {
         const { type } = this.queue.shift()!,
-          hp = types[type].hp;
+          hp = types[type].hp, lane = this.seq % (approaches.length || 1),
+          start = -(approaches[lane]?.total ?? 0);
         this.enemies.push(
           this.enemyPool.acquire({
             type,
             hp,
             max: hp,
             id: ++this.seq,
-            d: 0,
-            p: position(0),
-            facing: heading(position(0), position(0.1), 0),
+            d: start, lane,
+            p: position(start,lane),
+            facing: heading(position(start,lane), position(start+0.1,lane), 0),
             flash: 0,
             nextSwing: 0,
             stun: 0,
@@ -386,13 +391,14 @@ export class Game {
     if (h.hp <= 0) {
       if ((h.dead -= dt) <= 0) {
         h.hp = R.heroHP;
-        h.d = h.goal;
+        h.d = h.goal; h.lane = h.goalLane;
       }
     } else {
-      const gap = h.goal - h.d;
-      const previous = position(h.d);
+      if (h.d >= 0) h.lane = h.goalLane;
+      const gap = (h.goal < 0 && h.lane !== h.goalLane ? 0 : h.goal) - h.d;
+      const previous = position(h.d,h.lane);
       h.d += Math.sign(gap) * Math.min(Math.abs(gap), dt * 4.4);
-      const current = position(h.d);
+      const current = position(h.d,h.lane);
       h.facing = heading(previous, current, h.facing);
       h.cd -= dt;
       const foe = this.enemies.find(
@@ -421,14 +427,16 @@ export class Game {
         continue;
       }
       if (s.march) {
-        const delta = s.march.goal - s.march.distance;
+        if (s.march.distance >= 0) s.march.lane = s.march.goalLane;
+        const crossing = s.march.goal < 0 && s.march.lane !== s.march.goalLane;
+        const delta = (crossing ? 0 : s.march.goal) - s.march.distance;
         s.march.distance += Math.sign(delta) * Math.min(Math.abs(delta), 3.2 * dt);
-        const next = position(s.march.distance);
+        const next = position(s.march.distance,s.march.lane);
         s.facing = heading(s.p, next, s.facing);
         s.stance.x += next.x - s.p.x;
         s.stance.z += next.z - s.p.z;
         s.p = next;
-        if (Math.abs(delta) > 3.2 * dt) continue;
+        if (crossing || Math.abs(delta) > 3.2 * dt) continue;
         s.march = undefined;
       }
       const foe = this.enemies.find(
@@ -514,7 +522,7 @@ export class Game {
       e.flash = Math.max(0, e.flash - dt);
       e.stun = Math.max(0, e.stun - dt);
       if (!blocked.has(e.id) && !e.stun) e.d += types[e.type].speed * dt;
-      const next = position(e.d);
+      const next = position(e.d,e.lane);
       e.facing = heading(e.p, next, e.facing);
       e.p = next;
       if (e.d >= total) {

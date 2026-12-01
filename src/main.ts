@@ -236,7 +236,11 @@ function show(id: string) {
         : "<p>进入其他关卡将结束当前驻防。</p>") +
       missions
         .map((m, i) => {
-          const line = m.road.map(([x, z]) => x + 15 + "," + (z + 9)).join(" ");
+          const lines = [m.road, ...(m.approaches ?? []).map(leg => [...leg, m.road[0]])];
+          const diagram = lines.map(line => {
+            const points = line.map(([x,z]) => (x+15) + "," + (z+9)).join(" ");
+            return '<polyline points="' + points + '" />';
+          }).join("");
           const stars =
             platform.bestFor?.(m.id) ??
             (m.id === mission.id ? platform.best : 0);
@@ -245,9 +249,7 @@ function show(id: string) {
             m.id +
             '" ' +
             (!openingPicker && m.id === mission.id ? "disabled" : "") +
-            '><svg aria-hidden="true" viewBox="0 0 30 18"><polyline points="' +
-            line +
-            '" fill="none" stroke="#ba9a59" stroke-width="1.5" stroke-linejoin="round"/></svg><span><strong>' +
+            '><svg aria-hidden="true" viewBox="0 0 30 18" fill="none" stroke="#ba9a59" stroke-width="1.5" stroke-linejoin="round">' + diagram + '</svg><span><strong>' +
             String(i + 1).padStart(2, "0") +
             " · " +
             m.name +

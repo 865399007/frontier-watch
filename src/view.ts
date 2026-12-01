@@ -8,7 +8,7 @@ import {
   dist,
   enemyTypes,
   nodes,
-  path,
+  roads,
   Point,
   position,
   pt,
@@ -307,7 +307,7 @@ export class View {
       { passive: false },
     );
     const onRoad = (p: Point) =>
-      path.slice(1).some((b, i) => {
+      roads.some(({points: path}) => path.slice(1).some((b, i) => {
         const a = path[i],
           dx = b.x - a.x,
           dz = b.z - a.z;
@@ -319,7 +319,7 @@ export class View {
           ),
         );
         return Math.hypot(p.x - a.x - t * dx, p.z - a.z - t * dz) < 0.96;
-      });
+      }));
     let dragMode: "pan" | "rotate" | null = null;
     let lastX = 0, lastY = 0;
     const touches = new Map<number, Point>();
@@ -522,7 +522,7 @@ export class View {
     }
     const h = g.hero;
     if (h.hp > 0) {
-      const p = position(h.d),
+      const p = position(h.d,h.lane),
         m = this.take("hero");
       m.position.set(p.x, 0.07, p.z);
       m.scale.setScalar(unitScale);
@@ -536,7 +536,7 @@ export class View {
     g.armies.forEach((s) => {
       if (s.march && !markedBarracks.has(s.home)) {
         markedBarracks.add(s.home);
-        const target = position(s.march.goal);
+        const target = position(s.march.goal,s.march.goalLane);
         const marker = this.take("rallyFlag");
         marker.position.set(target.x, 0.07, target.z);
         marker.rotation.y = this.camera.rotation.y;
