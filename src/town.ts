@@ -1,7 +1,8 @@
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { forestWind } from "./environment";
 import { outline } from "./biomes";
 import * as T from "three";
-import { batch, beam, box, cyl, boulder, pine, rock } from "./art";
+import { batch, beam, box, cyl, boulder, rock } from "./art";
 
 const wood = "#846044", dark = "#57473b", stone = "#ad9f80";
 const roofColors = ["#415b61", "#536d72", "#5c787b"];
@@ -830,23 +831,22 @@ export function makeTown() {
   ] as const;
   for(const [x,z,color,goods] of booths)env.add(stall(x,z,color,goods));
 
-  // Reuse the battlefield crown geometry and its three evergreen palettes.
-  const trees=new T.Group();
-  function plantPine(x:number,z:number,size:number){
-    const variation=.5+.5*Math.sin(x*14+z*9);
-    pine(trees,x,z,size,variation);
+  const treeSites: {x:number; z:number; size:number; kind:"spire"|"broadleaf"|"blossom"}[]=[];
+  function plantTree(x:number,z:number,size:number,kind:typeof treeSites[number]["kind"] =
+    Math.sin(x*14+z*9)>.32 ? "spire" : "broadleaf"){
+    treeSites.push({x,z,size,kind});
   }
-  for(const z of [-14,-2.3,2.4,9.2,18.1])plantPine(canalX(z)-canalWidth(z)-.84,z,.88+.16*Math.sin(z));
+  for(const z of [-14,-2.3,2.4,9.2,18.1])plantTree(canalX(z)-canalWidth(z)-.84,z,.88+.16*Math.sin(z));
   for(const [x,z,scale] of [[-21,-18,1.1],[-17,-18.8,.8],[-8.6,-17.5,.8],
     [-21.4,-6,.75],[-18.4,1.1,1],[-16.5,5.8,.77],[-7.7,9.6,.74],
     [8.8,-18,1.0],[13,-13,.85],[18.8,-11,.80],[20.7,-3,.85],
     [11.9,2.2,.77],[18.6,9.8,.76],[9.35,17.9,.80],[-13.9,19.8,.78]]){
-    plantPine(x,z,scale);
+    plantTree(x,z,scale);
   }
-  for(const x of [-7.75,7.75])plantPine(x,-15.7,1.22);
+  for(const x of [-7.75,7.75])plantTree(x,-15.7,1.05,"blossom");
   for(const [x,z] of [[-21,-20],[-18.4,-12.1],[-19,-1],[-18.7,8.5],[-19.6,19.5],[-7,11.8],
     [8.7,11.6],[12,-18.8],[18.8,-13],[12.5,-9],[20.9,-8.4],[13.2,-.6],[20,1.7],[12.6,13],[10,20.3]]){
-    plantPine(x,z,.80+.24*Math.abs(Math.sin(x*z)));
+    plantTree(x,z,.80+.24*Math.abs(Math.sin(x*z)));
   }
 
   // Lower tufts break the outline of the planted yards, leaving the stone streets clear.
@@ -992,9 +992,27 @@ export function makeTown() {
   }
   const portalPoint = new T.Vector3();
   const portalButton = document.getElementById("town-portal")!;
-  const wind=forestWind(trees);
+  const loader=new GLTFLoader();
+  Promise.all([
+    loader.loadAsync(new URL("./trees/Broadleaf.glb",import.meta.url).href),
+    loader.loadAsync(new URL("./trees/Spire.glb",import.meta.url).href),
+    loader.loadAsync(new URL("./trees/Blossom.glb",import.meta.url).href)
+  ]).then(([broadleaf,spire,blossom])=>{
+    const models={broadleaf,spire,blossom};
+    const trees=new T.Group();
+    for(const {x,z,size,kind} of treeSites){
+      const tree=models[kind].scene.clone();
+      tree.position.set(x,0,z);
+      tree.rotation.y=x*14+z*9;
+      tree.scale.setScalar(size*(kind==="spire"?.95:.83));
+      trees.add(tree);
+    }
+    const wind=forestWind(trees);
+    scene.add(wind.model);
+    windUpdates.push(wind.update);
+  }).catch(error=>console.error("Town tree models could not be loaded",error));
   extractWindProps(env);
-  scene.add(batch(env),wind.model);
+  scene.add(batch(env));
   const paper=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:"#e8bc81"}),windowFrames.length);
   const pane=new T.Matrix4().makeTranslation(0,0,.53).scale(new T.Vector3(.90,.90,1));
   // Project a soft fan from each window sill onto the ground in front of its facade.
@@ -1122,7 +1140,6 @@ export function makeTown() {
     glow.opacity = .50 + .16 * Math.sin(arcs.rotation.z * 3);
     millWheel.rotation.z+=dt*.42;
     waterClock.value+=dt;
-    wind.update(waterClock.value);
     for(const update of windUpdates)update(waterClock.value);
     voyage+=dt*.071;
     const bz=15.9*Math.sin(voyage), speed=15.9*Math.cos(voyage);
