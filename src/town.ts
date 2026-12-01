@@ -1,3 +1,4 @@
+import { harborBirds } from "./frontier-scenery";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { outline } from "./biomes";
 import * as T from "three";
@@ -949,6 +950,9 @@ export function makeTown() {
   const axleLength=(millX-1.26-wheelX)/Math.sin(wheelYaw);
   beam(env,dark,[wheelX,1.38,wheelZ],[millX-1.26,1.38,wheelZ+axleLength*Math.cos(wheelYaw)],.18);
   const waterClock=addRiver(env,scene,nightAmount);
+  const birds=harborBirds(13,7,.23);
+  birds.model.position.set(-2,9,2);
+  scene.add(birds.model);
   const cargoBoat=riverBoat(true);scene.add(cargoBoat);
   let voyage=-.83;
   for(const z of [7.6,12.0]){
@@ -1167,6 +1171,7 @@ export function makeTown() {
     glow.opacity = .50 + .16 * Math.sin(arcs.rotation.z * 3);
     millWheel.rotation.z+=dt*.42;
     waterClock.value+=dt;
+    birds.update(waterClock.value);
     for(const update of windUpdates)update(waterClock.value);
     voyage+=dt*.071;
     const bz=15.9*Math.sin(voyage), speed=15.9*Math.cos(voyage);

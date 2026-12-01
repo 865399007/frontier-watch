@@ -265,6 +265,25 @@ export function dressFrontier(g:T.Group,id:string,seed:number) {
   }
 }
 
+export function harborBirds(radiusX:number,radiusZ:number,speed:number){
+  const model=new T.Group();
+  for(let i=0;i<3;i++){
+    const bird=new T.Group();
+    for(const side of [-1,1])beam(bird,"#f2ead7",[0,0,0],[side*.36,.14,-.08],.085);
+    model.add(bird);
+  }
+  function update(time:number){
+    model.children.forEach((bird,i)=>{
+      const angle=time*speed+i*2.4;
+      bird.position.set(radiusX*Math.cos(angle),.25*Math.sin(2*angle),radiusZ*Math.sin(angle));
+      bird.rotation.y=-angle;
+      bird.rotation.z=.12*Math.sin(angle*4);
+    });
+  }
+  update(0);
+  return {model,update};
+}
+
 // A small moving detail gives each landmark scale at the battle camera distance.
 export function frontierMotion(id: string) {
   if (!palettes[id] || id === "crown") return;
@@ -350,13 +369,16 @@ export function frontierMotion(id: string) {
     beam(group,"#74634f",[.23,.22,0],[0,.66,0],.045);
     return {model:group,update(t:number){group.position.set(-3.77,1.12+.63*Math.sin(t*.6),6.72);}};
   }
-  const count=id==="salt"?3:10;
+  if(id==="salt"){
+    const birds=harborBirds(2.5,1.1,.65);
+    birds.model.position.set(-2.7,3,-6.4);
+    return birds;
+  }
+  const count=10;
   for(let i=0;i<count;i++) {
     const particle=new T.Group();
     group.add(particle);
-    if(id==="salt"){
-      for(const sign of [-1,1]) beam(particle,"#f2ead7",[0,0,0],[sign*.36,.14,-.08],.085);
-    } else if(id==="tide"){
+    if(id==="tide"){
       box(particle,"#cfdfc5",0,0,0,.48,.014,.05);
     } else {
       const color=id==="marsh"?"#f7d974":id==="kiln"?"#ad9986":"#dbc0d2";
@@ -367,10 +389,7 @@ export function frontierMotion(id: string) {
   return {model:group,update(t:number){
     group.children.forEach((p,i)=>{
       const a=t*.65+i*2.4, phase=(t*.19+i*.113)%1;
-      if(id==="salt") {
-        p.position.set(-2.7+2.5*Math.cos(a),3+.25*Math.sin(2*a),-6.4+1.1*Math.sin(a));
-        p.rotation.y=-a;p.rotation.z=.12*Math.sin(a*4);
-      } else if(id==="marsh") {
+      if(id==="marsh") {
         p.position.set(-6+.8*i+.38*Math.sin(a),.65+.29*Math.cos(a*1.3),6.2+.63*Math.cos(a));
         p.scale.setScalar(.7+.3*Math.sin(a*1.7));
       } else if(id==="kiln"){
