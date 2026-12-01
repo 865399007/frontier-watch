@@ -390,18 +390,49 @@ function stall(x:number,z:number,tint:string,goods:number) {
 }
 // Washes and small flecks are baked once in map space so they stay fixed during camera movement.
 function meadowTexture(){
-  const canvas=document.createElement("canvas");canvas.width=canvas.height=512;
+  const size=1024, span=64;
+  const canvas=document.createElement("canvas");canvas.width=canvas.height=size;
   const ctx=canvas.getContext("2d")!;
   let seed=73;
   const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-  ctx.fillStyle="#bdc58e";ctx.fillRect(0,0,512,512);
-  for(let i=0;i<2800;i++){
-    const x=rand()*512,y=rand()*512,r=i<300?6+rand()*28:.6+rand()*2.0;
-    ctx.fillStyle=i%3?"rgba(144,155,91,.12)":"rgba(231,220,165,.23)";
-    ctx.beginPath();ctx.ellipse(x,y,r,r*(.32+.44*rand()),rand()*2,0,Math.PI*2);ctx.fill();
+  const colors=[[135,156,102],[155,174,109],[177,188,121],[193,196,133],[193,181,126],[192,168,123]];
+  const grids=[8,20,58].map(n=>{
+    const values=Float32Array.from({length:(n+1)**2},rand);
+    return (u:number,v:number)=>{
+      const x=u*n,y=v*n,col=Math.floor(x),row=Math.floor(y),i=row*(n+1)+col;
+      const dx=x-col,dy=y-row,tx=dx*dx*(3-2*dx),ty=dy*dy*(3-2*dy);
+      const north=values[i]+tx*(values[i+1]-values[i]);
+      const south=values[i+n+1]+tx*(values[i+n+2]-values[i+n+1]);
+      return north+ty*(south-north);
+    };
+  });
+  const pixels=ctx.createImageData(size,size);
+  for(let y=0;y<size;y++){
+    const v=y/size,z=(v-.5)*span,river=canalX(z),width=canalWidth(z);
+    for(let x=0;x<size;x++){
+      const u=x/size, bankDistance=Math.abs((u-.5)*span-river)-width;
+      const damp=Math.max(0,1-Math.abs(bankDistance)/2.6);
+      const value=.54*grids[0](u,v)+.32*grids[1](u,v)+.14*grids[2](u,v)-.10*damp;
+      const band=Math.min(4.99,Math.max(0,(value-.18)*7.7));
+      const i=Math.floor(band),blend=Math.min(1,(band-i)*2.6),offset=(y*size+x)*4;
+      for(let c=0;c<3;c++)pixels.data[offset+c]=colors[i][c]+blend*(colors[i+1][c]-colors[i][c]);
+      pixels.data[offset+3]=255;
+    }
+  }
+  ctx.putImageData(pixels,0,0);
+  // Group short brush marks into tussocks, leaving open stretches between them.
+  for(let i=0;i<1600;i++){
+    const x=rand()*size,y=rand()*size,h=1.3+rand()*2.8;
+    ctx.fillStyle=i%4?"rgba(104,129,69,.50)":"rgba(222,211,150,.75)";
+    ctx.beginPath();
+    for(let j=0;j<4;j++){
+      const bx=x+rand()*8,by=y+rand()*2;
+      ctx.moveTo(bx,by);ctx.lineTo(bx-2+rand()*4,by-h*(.6+rand()));ctx.lineTo(bx+1.6,by);
+    }
+    ctx.fill();
   }
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
-  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(1/52,1/52);
+  map.repeat.set(1/span,1/span);map.offset.set(.5,.5);
   return map;
 }
 export function makeTown() {
