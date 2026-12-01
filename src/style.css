@@ -708,8 +708,8 @@ dialog::backdrop {
 
 @media(max-height:400px){.wave-action{bottom:calc(var(--bottom) + 50px)}#map-tip{left:auto;right:var(--right);transform:none;bottom:calc(var(--bottom) + 96px);max-width:46%}}
 
-#campaign {
-  display: block;
+#return-home, #campaign {
+  display: inline-block;
   padding: 2px 6px;
   border: 1px solid #9caa7c;
   border-radius: 4px;

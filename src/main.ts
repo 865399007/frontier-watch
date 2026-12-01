@@ -312,12 +312,12 @@ function show(id: string) {
               nextMission.name +
               "</button>"
             : "") +
-          '<button class="secondary" data-action="campaign">选择地图</button><button class="secondary" data-action="reset">再次驻防</button>'
+          '<button class="secondary" data-action="home">返回首页</button><button class="secondary" data-action="campaign">选择地图</button><button class="secondary" data-action="reset">再次驻防</button>'
         : id === "restart"
           ? '<button class="primary" data-action="reset">重新开始</button><button class="secondary" data-action="resume">返回战场</button>'
           : '<button class="primary" data-action="resume">返回战场</button>' +
             (id === "pause"
-              ? '<button class="secondary" data-action="campaign">选择地图</button><button class="secondary" data-action="restart">重新驻防</button>'
+              ? '<button class="secondary" data-action="home">返回首页</button><button class="secondary" data-action="campaign">选择地图</button><button class="secondary" data-action="restart">重新驻防</button>'
               : ""));
   if (!dialog.open) dialog.showModal();
 }
@@ -350,6 +350,7 @@ $("modal").onclick = (e) => {
     return;
   }
   const a = button.dataset.action;
+  if (a === "home") returnHome();
   if (a === "campaign") show("campaign");
   if (a === "back") leavePicker();
   if (a === "reset") reset();
@@ -361,6 +362,18 @@ dialog.oncancel = (e) => {
   if (modal === "campaign") leavePicker();
   else resume();
 };
+function returnHome() {
+  const inProgress = !game.ended && (game.phase !== "ready" || game.slots.some(Boolean));
+  if (inProgress && !window.confirm("返回首页将结束本次驻防，确定离开吗？")) {
+    last = performance.now();
+    return;
+  }
+  const url = new URL(location.href);
+  url.searchParams.delete("level");
+  url.searchParams.set("preview", mission.id);
+  location.assign(url.href);
+}
+$("return-home").onclick = returnHome;
 $("campaign").onclick = () => show("campaign");
 $("help").onclick = () => show("guide");
 $("pause").onclick = () => show("pause");
