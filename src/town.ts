@@ -574,10 +574,18 @@ export function makeTown() {
     [3.9,3.15,"#678c95",3],[1.85,8.2,"#bf734c",1],[-8.2,-3.0,"#7c9d86",3]
   ] as const;
   for(const [x,z,color,goods] of booths)env.add(stall(x,z,color,goods));
-  for(const [x,z,color] of [[3.8,7.3,"#c26c43"],[-2.95,.82,"#c7a255"],[6.8,-2.0,"#bc9459"]] as const){
-    cyl(env,wood,x,1.10,z,.058,.075,2.15);
-    cyl(env,color,x,2.32,z,.10,1.08,.52,10);
-    cyl(env,"#d8b474",x,2.62,z,.07,.09,.13,8);
+  for(const [x,z] of [[3.8,7.3],[-2.95,.82],[6.8,-2.0]]){
+    for(const side of [-1,1]){
+      const height=2.13-side*.14;
+      for(const end of [-1,1])box(env,wood,x+end*.84,height/2,z+side*.59,.085,height,.085);
+      box(env,dark,x,height,z+side*.59,1.92,.10,.09);
+    }
+    for(let i=0;i<15;i++){
+      const dz=(i-7)*.10;
+      box(env,i%3?"#ba9c69":"#c8ae7d",x,2.20-dz*.23,z+dz,2.02,.075,.101);
+    }
+    for(const dx of [-.66,0,.66])
+      beam(env,"#8a7050",[x+dx,2.41,z-.74],[x+dx,2.07,z+.74],.035);
   }
 
   // Reuse the battlefield crown geometry and its three evergreen palettes.
