@@ -606,42 +606,36 @@ export function makeTown() {
     plantPine(x,z,.80+.24*Math.abs(Math.sin(x*z)));
   }
 
-  // Each shoot has a narrow base, a broad blade and a softly folded, rising tip.
-  const leafVertices:number[]=[], leafIndices:number[]=[];
-  const sections=10, sides=8;
-  for(let row=0;row<=sections;row++){
-    const t=row/sections;
-    const breadth=.006+.15*Math.sin(Math.PI*t)**.82*(.65+.55*t);
-    for(let col=0;col<sides;col++){
-      const angle=col*2*Math.PI/sides;
-      const x=breadth*Math.cos(angle);
-      leafVertices.push(x, .32*Math.sin(t*1.85)+.12*t+.27*breadth*Math.sin(angle)-.25*Math.abs(x), .52*t*t);
-      if(row<sections){
-        const a=row*sides+col,b=row*sides+(col+1)%sides;
-        leafIndices.push(a,b,a+sides,b,b+sides,a+sides);
-      }
-    }
-  }
-  const leafGeometry=new T.BufferGeometry();
-  leafGeometry.setAttribute("position",new T.Float32BufferAttribute(leafVertices,3));
-  leafGeometry.setIndex(leafIndices);leafGeometry.computeVertexNormals();
-  const leafTones=["#81945e","#98a76b","#a4af74"].map(color=>new T.MeshStandardMaterial({color}));
-  // Lower tufts break the outline of the planted yards, leaving the stone streets clear.
+  // Low, continuous grass beds with tapered blades and thinner, shorter margins.
+  const grassVertices:number[]=[], grassColors:number[]=[];
+  const rootColor=new T.Color("#718455");
+  const tipColors=["#99ac6c","#aaba77","#91a568"].map(color=>new T.Color(color));
   for(const [x,z] of [[-20,-13.6],[-19,5.6],[-7.8,-9.8],[17.6,-12.9],[13.5,-7.8],
-    [17.1,-1.1],[18,6.8],[12.8,10],[8,16.6],[-6.7,17.8],[-15.4,17.4]]){
-    for(let i=0;i<6;i++){
-      const dx=Math.cos(i*2.39)*(.44+i*.17),dz=Math.sin(i*2.39)*(.34+i*.12);
-      for(let j=0;j<7;j++){
-        const leaf=new T.Mesh(leafGeometry,leafTones[(i+j)%3]);
-        leaf.position.set(x+dx,.12,z+dz);
-        leaf.rotation.y=x+dz+j*2.40;
-        const upright=j>=5;
-        leaf.scale.set(1, upright?1.16:.66+.12*(j%3), upright?.51:.79+.12*(j%3));
-        env.add(leaf);
-      }
-      if(i===2 || i===4) rock(env,"#deb375",x+dx,.48,z+dz,.078,.062,.075);
+    [18.1,-1.1],[18,6.8],[12.8,10],[8,16.6],[-6.7,17.8],[-15.4,17.4]]){
+    let seed=Math.round((x+30)*397+(z+30)*71);
+    const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+    for(let i=0;i<260;i++){
+      const a=random()*Math.PI*2, r=random()**.60;
+      const outline=1+.14*Math.sin(3*a+x)+.11*Math.cos(5*a+z);
+      const px=x+1.5*r*outline*Math.cos(a), pz=z+.68*r*outline*Math.sin(a);
+      const height=(.25+.30*(1-r))*(.8+.5*random());
+      const direction=a+.9*(random()-.5), lean=height*(.32+.56*random());
+      const base=.14, width=.047+.025*random();
+      const dx=Math.cos(direction), dz=Math.sin(direction);
+      const left=[px-dz*width,base,pz+dx*width], right=[px+dz*width,base,pz-dx*width];
+      const mid=[px+dx*lean*.24,base+height*.57,pz+dz*lean*.24];
+      const tip=[px+dx*lean,base+height,pz+dz*lean];
+      grassVertices.push(...left,...right,...mid,...left,...mid,...tip,...mid,...right,...tip);
+      const color=tipColors[i%tipColors.length];
+      for(const c of [rootColor,rootColor,color,rootColor,color,color,color,rootColor,color])
+        grassColors.push(c.r,c.g,c.b);
     }
   }
+  const grass=new T.BufferGeometry();
+  grass.setAttribute("position",new T.Float32BufferAttribute(grassVertices,3));
+  grass.setAttribute("color",new T.Float32BufferAttribute(grassColors,3));
+  grass.computeVertexNormals();
+  env.add(new T.Mesh(grass,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide})));
   // Narrow quays follow the bends. Mooring stairs descend to the water at the docks.
   for(let z=-19.5;z<20.5;z+=.75){
     for(const side of [-1,1]){
