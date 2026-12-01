@@ -296,8 +296,18 @@ export class View {
   private battleControls = { angle: 0, zoomCenter: new T.Vector2(), camera: this.camera };
   private introElapsed: number | null = null;
   private townControls = { angle: 0, zoomCenter: new T.Vector2(), camera: new T.PerspectiveCamera(20,1,1,300) };
+  private townReset?: { start: number; angle: number; zoom: number; center: T.Vector2 };
   private town?: ReturnType<typeof makeTown>;
   drawTown(delta: number, height: number) {
+    const reset = this.townReset;
+    if (reset) {
+      const progress = T.MathUtils.smoothstep(performance.now() - reset.start, 0, 500);
+      const remaining = 1 - progress;
+      this.townControls.angle = reset.angle * remaining;
+      this.townControls.camera.zoom = 1 + (reset.zoom - 1) * remaining;
+      this.townControls.zoomCenter.copy(reset.center).multiplyScalar(remaining);
+      if (remaining === 0) this.townReset = undefined;
+    }
     (this.town ??= makeTown()).render(this.renderer, delta, height, this.townControls);
   }
   frameMissionPreview() {
@@ -365,9 +375,13 @@ export class View {
     }
     document.getElementById("town-reset")!.onclick = () => {
       const state = this.townControls;
-      state.angle = 0;
-      state.camera.zoom = 1;
-      state.zoomCenter.set(0, 0);
+      if (this.townReset) return;
+      this.townReset = {
+        start: performance.now(),
+        angle: Math.atan2(Math.sin(state.angle), Math.cos(state.angle)),
+        zoom: state.camera.zoom,
+        center: state.zoomCenter.clone(),
+      };
     };
     const isTown = () => this.host.classList.contains("town-open");
     const isPreview = () => this.host.classList.contains("mission-home") && !isTown();
@@ -399,6 +413,7 @@ export class View {
               ? bounds.height
               : 1;
         const state = controls();
+        if (isTown()) this.townReset = undefined;
         const previous = state.camera.zoom;
         const next = T.MathUtils.clamp(
           previous * Math.exp(-e.deltaY * unit * 0.0018),
@@ -450,6 +465,7 @@ export class View {
     const background = (e: PointerEvent) =>
       e.target === c || !!townRoute(e.target) || e.target === document.body;
     document.body.addEventListener("pointerdown", (e) => {
+      if (isTown() && mapSurface(e.target)) this.townReset = undefined;
       if (e.pointerType === "mouse" && e.button === 2) {
         if (isPreview() || !mapSurface(e.target)) return;
         e.preventDefault();
