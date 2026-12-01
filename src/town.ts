@@ -1,3 +1,4 @@
+import { outline } from "./biomes";
 import * as T from "three";
 import { batch, beam, box, cyl, pine, rock } from "./art";
 
@@ -95,7 +96,13 @@ function stall(x:number,z:number,tint:string,goods:number) {
   }
   for(let i=0;i<3;i++) {
     const dx=(i-1)*.62;
-    if(goods===2) {
+    if(goods===3) {
+      box(g,wood,dx,1.04,0,.54,.10,.57);
+      for(const z of [-.14,.12]) {
+        rock(g,"#a1bcb3",dx,1.15,z,.17,.075,.083);
+        cyl(g,"#78958f",dx-.19,1.15,z,0,.079,.13,3).rotation.z=-Math.PI/2;
+      }
+    } else if(goods===2) {
       cyl(g,["#a36548","#997757","#668480"][i],dx,1.15,0,.16,.21,.32);
       cyl(g,"#544c42",dx,1.32,0,.105,.105,.03);
     } else {
@@ -112,12 +119,12 @@ function stall(x:number,z:number,tint:string,goods:number) {
 export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
   const scene=new T.Scene(),env=new T.Group();
   const sun=light(scene);sun.castShadow=true;
-  Object.assign(sun.shadow.camera,{left:-15,right:15,top:12,bottom:-12});
+  Object.assign(sun.shadow.camera,{left:-22,right:22,top:24,bottom:-24});
   sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.035;
-  const edge=[[-10,-3.8],[-9.2,-5.1],[-5.4,-5.5],[-2,-5.2],[2.8,-5.65],[7.4,-5.15],[9.5,-4.5],[10.3,-2.6],[10,1.5],[10.35,3.25],[8.75,4.6],[4.2,4.95],[.7,4.65],[-2.9,5.2],[-6.9,4.8],[-9.5,4],[-10.25,2]];
-  const outline=new T.Shape(edge.map(([x,z])=>new T.Vector2(x,-z)));
-  for(const [color,depth,y] of [["#8c7957",.55,-.68],["#afb277",.16,-.14]] as const){
-    const geo=new T.ExtrudeGeometry(outline,{depth,bevelEnabled:true,bevelSize:.12,bevelThickness:.09,bevelSegments:1});
+  const edge=outline(15,.7);
+  const outlineShape=new T.Shape(edge.map(p=>new T.Vector2(p.x,-p.z)));
+  for(const [color,depth,y] of [["#8c7957",1.28,-1.41],["#afb277",.16,-.14]] as const){
+    const geo=new T.ExtrudeGeometry(outlineShape,{depth,bevelEnabled:true,bevelSize:.12,bevelThickness:.09,bevelSegments:1});
     const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({color}));mesh.rotation.x=-Math.PI/2;mesh.position.y=y;env.add(mesh);
   }
   // Staggered warm paving ties the market stalls into one broad pedestrian street.
@@ -145,24 +152,141 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
     rock(env,"#98a467",x+.14,.25,z-.06,.22,.18,.20);
     for (const offset of [-.12,.09]) rock(env,"#d9b16f",x+offset,.39,z+.09,.042,.048,.044);
   }
+  // The lanes link the market to the granary, orchard, workshops and quay.
+  const lane = (x:number,z:number,w:number,d:number) => box(env,"#cbb68d",x,.105,z,w,.065,d);
+  for (const x of [-10.5,10.5]) lane(x,.5,1.65,22.8);
+  for (const z of [-7,10.4]) lane(0,z,22.5,1.65);
+  lane(0,7.3,2,12);
+  lane(0,-5.4,1.3,3.2);
+  lane(-11.5,1.4,4,2.1);lane(11.5,1.4,4,2.1);
+
+  // Northern granary and working windmill.
+  const mx=-8.1,mz=-10.6;
+  cyl(env,"#c8b38e",mx,1.68,mz,1,1.35,3.2);
+  cyl(env,"#715a4e",mx,3.74,mz,.13,1.31,1.13);
+  box(env,dark,mx,.69,mz+1.2,.62,1.12,.13);
+  const sails=new T.Group(); sails.position.set(mx,2.90,mz+1.40);
+  for(let i=0;i<4;i++) {
+    const arm=new T.Group();arm.rotation.z=i*Math.PI/2;
+    box(arm,wood,0,1.04,0,.1,2.14,.10);
+    box(arm,"#decda6",.20,1.46,0,.39,1.12,.06);
+    for(const y of [1.04,1.48,1.9])box(arm,wood,.20,y,.05,.44,.055,.045);
+    sails.add(arm);
+  }
+  const axle = sails.position.clone();
+  sails.position.set(0,0,0);
+  const rotor=batch(sails);rotor.position.copy(axle);scene.add(rotor);
+  for (const x of [-5.6,-3.9]) {
+    cyl(env,"#ba956a",x,1.13,-11.3,.63,.70,2);
+    cyl(env,"#ac7950",x,2.41,-11.3,.05,.87,.72);
+  }
+  for(let row=0;row<4;row++) {
+    box(env,"#98784f",-4.7,.16,-9.7+row*.35,3.35,.15,.26);
+    for(let i=0;i<12;i++) {
+      const x=-6.2+i*.27,z=-9.7+row*.35;
+      cyl(env,"#be9b51",x,.43,z,.025,.036,.48,5);
+      rock(env,"#dbb967",x,.69,z,.075,.16,.08);
+    }
+  }
+  // A clock tower overlooks the northern lane.
+  const clockX=.25,clockZ=-10.8;
+  box(env,stone,clockX,2.12,clockZ,1.64,4.05,1.62);
+  for(const y of [.4,2.95,4.05])box(env,wood,clockX,y,clockZ,1.85,.16,1.83);
+  cyl(env,"#496c6e",clockX,4.77,clockZ,.06,1.40,1.4,4).rotation.y=Math.PI/4;
+  cyl(env,"#e2c890",clockX,3.53,clockZ+.85,.39,.39,.095).rotation.x=Math.PI/2;
+  box(env,dark,clockX,3.64,clockZ+.915,.046,.24,.046);
+  box(env,dark,clockX+.10,3.54,clockZ+.917,.23,.046,.046);
+  env.add(house(4.0,-10.9,3.35,2.21),house(8.5,-11.2,3.6,1.95));
+  // Kiln, stacked pots and racks of dyed cloth.
+  rock(env,"#b07657",7.4,.94,-8.7,.91,.95,.78);
+  cyl(env,"#996c52",7.6,1.93,-8.85,.27,.39,1.02);
+  rock(env,"#654c40",7.38,.69,-8.03,.39,.45,.12);
+  for(let i=0;i<5;i++) cyl(env,i%2?"#ac795c":"#688c8a",8.7+i*.25,.41,-8.52+(i%2)*.37,.12,.22,.49);
+  for(const x of [3,5.5])box(env,wood,x,1.08,-8.7,.09,1.96,.09);
+  box(env,wood,4.25,1.99,-8.7,2.7,.09,.09);
+  for(let i=0;i<3;i++)box(env,["#ba7767","#668e91","#cba561"][i],3.42+i*.76,1.46,-8.7,.61,1.04,.07);
+
+  // Orchard terraces and a public fountain in the southern square.
+  for(const x of [-8.4,-5.7,-3.0])for(const z of [6.15,8.55]){
+    cyl(env,wood,x,.69,z,.13,.18,1.18);
+    rock(env,"#738d60",x,1.56,z,.77,.81,.72);
+    rock(env,"#93aa6b",x-.23,1.86,z+.07,.55,.51,.52);
+    for(const side of [-1,1])rock(env,"#bc6550",x+side*.44,1.63,z+.51,.105,.11,.10);
+  }
+  for(const x of [-8,-5.6,-3.2])box(env,wood,x,.52,9.67,2.22,.11,.12);
+  for(const x of [-9.1,-6.8,-4.4,-2.12])box(env,wood,x,.49,9.67,.13,.74,.14);
+  cyl(env,"#bdad8f",0,.19,5.82,1.65,1.73,.18,12);
+  cyl(env,stone,0,.38,5.82,1.15,1.24,.31,12);
+  cyl(env,"#79b8b3",0,.54,5.82,.99,.99,.04,12);
+  cyl(env,"#c1b295",0,.84,5.82,.17,.31,.66);
+  cyl(env,"#d1c3a6",0,1.18,5.82,.55,.23,.23);
+  rock(env,"#a2d4c6",0,1.40,5.82,.12,.23,.12);
+
+  // Stone-lined basin, footbridge, moored skiffs and a fish seller.
+  box(env,stone,7.8,.13,7.02,10.9,.14,2.6);
+  box(env,"#6ba5a4",7.8,.214,7.02,10.5,.035,2.22);
+  for(let i=0;i<12;i++)box(env,"#8dbeb3",3.1+i*.82,.236,6.58+.78*(i%3)/2,.36,.012,.041);
+  for(let j=0;j<9;j++){
+    const z=5.59+j*.35;
+    box(env,"#ab8058",10.5,.26+.18*Math.sin(j*Math.PI/8),z,1.72,.12,.32);
+  }
+  for(const x of [9.64,11.36]){
+    for(const z of [5.66,7,8.33])box(env,wood,x,.69,z,.095,.80,.095);
+    box(env,wood,x,1.03,7,.09,.10,2.85);
+  }
+  for(const x of [4.3,6.8]){
+    const hull=rock(env,"#80583e",x,.35,7.13,.87,.22,.37);
+    hull.rotation.y=.15;rock(env,"#b58b63",x,.49,7.13,.65,.11,.26);
+    beam(env,wood,[x-.35,.50,6.79],[x+.43,.58,7.51],.075);
+  }
+  env.add(stall(5.12,9.11,"#60878d",3));
+  for(const x of [-1.44,1.44])box(env,stone,x,1.35,12.55,.64,2.55,.80);
+  box(env,wood,0,2.47,12.55,3.35,.34,.68);
+  const gateRoof=new T.Group();roof(gateRoof,3.45,1.52,2.7,.51,roofColors);
+  gateRoof.position.z=12.55;env.add(gateRoof);
+  for(const x of [-1,1])lantern(env,x,2.02,12.95);
+  for(const [x,z] of [[-12,-10],[-12.5,-6],[-11.8,6],[-10,12.1],[-6.6,12.8],[3.2,12.6],[12,10.5],[12,-9.6],[4,-13.1],[-2,-13.1]]){
+    pine(env,x,z,.72,2);rock(env,"#8e9772",x+.62,.31,z+.36,.40,.33,.39);
+  }
+  // Goods arrive through the side entrances by cart.
+  for(const [x,z] of [[-12.1,.45],[12.0,-1.35]]) {
+    box(env,wood,x,.60,z,1.06,.15,1.51);
+    for(const side of [-1,1]) {
+      cyl(env,dark,x+side*.60,.50,z,.40,.40,.11,12).rotation.z=Math.PI/2;
+      cyl(env,"#bf9864",x+side*.67,.50,z,.12,.12,.12,8).rotation.z=Math.PI/2;
+      box(env,"#ac835b",x+side*.49,.83,z,.09,.42,1.53);
+      beam(env,wood,[x+side*.4,.59,z+.48],[x+side*.4,.31,z+1.63],.087);
+    }
+    for(const dz of [-.43,.05,.42])rock(env,"#c2a77b",x,.83,z+dz,.39,.21,.24);
+  }
+  for(const x of [-13.05,13.05])for(const z of [-7.6,-4.9,4.9,7.6]){
+    for(const dz of [-.97,.97])box(env,wood,x,.55,z+dz,.15,.96,.15);
+    for(const y of [.40,.76])box(env,"#ac8960",x,y,z,.10,.10,2.08);
+    rock(env,"#88996a",x-.28,.32,z-.62,.41,.26,.35);
+  }
   scene.add(batch(env));
   const shirts=["#587f76","#a7614e","#6e7793","#ad894f","#7f9161","#a37484"];
   const models=shirts.map((c,i)=>civilian(c,i%2===0,i));
   for(const [i,x,z] of [[0,-7.4,-1.87],[1,1.46,-1.5],[2,6.16,-1.52],[3,4.4,4.15],[4,-4.9,.28],[5,-3.05,.13]]){
     const vendor=models[i].clone();vendor.position.set(x,.12,z);vendor.rotation.y=i===3?Math.PI:-.24;scene.add(vendor);
   }
-  const walkers=Array.from({length:17},(_,i)=>{
+  const walkers=Array.from({length:27},(_,i)=>{
     const model=models[i%models.length].clone();scene.add(model);
     const side=i%2?-1:1;
     const stop=i%3===0?-7.3:i%3===1?1.55:6.12;
     const lane=.69+(i%5)*.43;
-    const route=[[-8.8,lane],[stop-.45,lane],[stop,.17],[stop+.49,lane],[8.65,lane+.1],[8.85,2.91],[-8.75,2.95],[-8.8,lane]];
+    let route=[[-8.8,lane],[stop-.45,lane],[stop,.17],[stop+.49,lane],[8.65,lane+.1],[8.85,2.91],[-8.75,2.95],[-8.8,lane]];
+    if(i>=17) {
+      route=i%2 ? [[-10.5,1.4],[-10.5,-7],[-8,-7],[2,-7],[10.5,-7],[10.5,1.4],[-10.5,1.4]]
+        : [[-10.5,2.6],[-10.5,10.4],[0,10.4],[10.5,10.4],[10.5,7],[10.5,2.6],[-10.5,2.6]];
+    }
     if(side<0)route.reverse();
     return {model,route,index:i%(route.length-1),progress:(i*.37)%1,wait:0,speed:.77+(i%4)*.11,phase:i*1.7};
   });
   const radius = Math.hypot(4,23.1), initialYaw = Math.atan2(4,23.1);
   return (renderer:T.WebGLRenderer,dt:number,pageHeight:number,
     {angle,zoomCenter,camera}: {angle:number; zoomCenter:T.Vector2; camera:T.OrthographicCamera})=>{
+    rotor.rotation.z += dt*.42;
     for(const w of walkers){
       const a=w.route[w.index],b=w.route[w.index+1];
       if(w.wait<=0){
@@ -170,13 +294,15 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
         w.phase+=dt*w.speed*10;
       } else w.wait-=dt;
       const t=Math.min(1,w.progress),stride=w.wait>0?0:Math.sin(w.phase);
-      w.model.position.set(a[0]+(b[0]-a[0])*t,.16+.025*Math.abs(stride),a[1]+(b[1]-a[1])*t);
+      const x=a[0]+(b[0]-a[0])*t, z=a[1]+(b[1]-a[1])*t;
+      const bridgeLift=Math.abs(x-10.5)<.85 && z>5.43 && z<8.55 ? .16+.18*Math.sin(Math.PI*(z-5.43)/3.12) : 0;
+      w.model.position.set(x,.16+bridgeLift+.025*Math.abs(stride),z);
       w.model.rotation.y=w.wait>0&&a[1]===.17?Math.PI:Math.atan2(b[0]-a[0],b[1]-a[1]);
       w.model.children[1].rotation.x=stride*.46;w.model.children[2].rotation.x=-stride*.46;
       if(w.progress>=1){w.progress=0;w.index=(w.index+1)%(w.route.length-1);if(b[1]===.17)w.wait=1.7;}
     }
     const {clientWidth:w,clientHeight:h}=renderer.domElement;
-    const half=Math.max(11.25,w/pageHeight*4.15);
+    const half=Math.max(19.2,w/pageHeight*11.9);
     const vertical = half*h/w;
     const yaw = initialYaw + angle;
     camera.position.set(radius*Math.sin(yaw),15,-.1+radius*Math.cos(yaw));

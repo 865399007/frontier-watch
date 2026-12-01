@@ -22,10 +22,8 @@ export const cliffColors = palette ? [palette[0],palette[4],palette[0],palette[3
       ? ["#948982", "#a99b90", "#998d88", "#b9ab9d"]
       : ["#a08b67", "#877961", "#b19b72", "#998964"];
 export const cliffDepth = id === "beacon" ? 2.9 : id === "mill" ? 0.96 : 1.48;
-export function outline() {
+export function outline(halfWidth = id === "outpost" ? 13.4 : 15, phase = id === "outpost" ? 0 : (mission.seed % 360) * Math.PI / 180) {
   // Leave room around the outer entrances on multi-road maps.
-  const halfWidth = id === "outpost" ? 13.4 : 15;
-  const phase = id === "outpost" ? 0 : (mission.seed % 360) * Math.PI / 180;
   return Array.from({ length: 72 }, (_, i) => {
     const a = i * Math.PI / 36;
     const x = Math.cos(a), z = Math.sin(a);
