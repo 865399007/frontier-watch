@@ -23,6 +23,16 @@ export const cliffColors = palette ? [palette[0],palette[4],palette[0],palette[3
       : ["#a08b67", "#877961", "#b19b72", "#998964"];
 export const cliffDepth = id === "beacon" ? 2.9 : id === "mill" ? 0.96 : 1.48;
 export function outline() {
+  if (id === "outpost") {
+    // A rounded square with shallow, repeatable cuts and shelves along its rim.
+    return Array.from({ length: 72 }, (_, i) => {
+      const a = i * Math.PI / 36;
+      const x = Math.cos(a), z = Math.sin(a);
+      const squareRadius = 13.4 / (x ** 8 + z ** 8) ** (1 / 8);
+      const drift = 0.32 * Math.sin(9 * a + 0.4) + 0.18 * Math.cos(17 * a);
+      return pt(x * (squareRadius + drift), z * (squareRadius + drift));
+    });
+  }
   if (palette) {
     const phase = mission.seed % 19;
     return Array.from({length: 56}, (_, i) => {
