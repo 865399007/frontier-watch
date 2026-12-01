@@ -15,6 +15,24 @@ function roof(g: T.Group, width: number, depth: number, y: number, rise: number,
     return [x,y+rise*(.48*t+.52*t*t)+lift,z];
   }
   for(let side=0;side<4;side++) {
+    // Raised tile rolls follow each roof face, including the sweep at its corners.
+    const seams:number[]=[];
+    const count=Math.max(4,Math.round((side%2?width:depth)/.29));
+    for(let i=1;i<count;i++){
+      const u=2*i/count-1;
+      for(let j=0;j<4;j++){
+        const strip=(t:number)=>{
+          const l=point(side,u-.016,t), crest=point(side,u,t), r=point(side,u+.016,t);
+          crest[1]+=.045;
+          return [l,crest,r];
+        };
+        const [a,b,c]=strip(j/4),[d,e,f]=strip((j+1)/4);
+        seams.push(...a,...b,...e,...a,...e,...d,...b,...c,...f,...b,...f,...e);
+      }
+    }
+    const rolls=new T.BufferGeometry();
+    rolls.setAttribute("position",new T.Float32BufferAttribute(seams,3));rolls.computeVertexNormals();
+    g.add(new T.Mesh(rolls,new T.MeshStandardMaterial({color:"#607a7e",side:T.DoubleSide})));
     for(let row=0;row<4;row++){
       const vertices:number[]=[];
       for(let i=0;i<8;i++){
@@ -68,11 +86,30 @@ function house(x:number,z:number,w:number,h:number,tavern=false) {
   roof(g,w+.90,d+1.12,h+.26,tavern?1.18:.87,roofColors);
   // Fascia boards and shallow tile seams make the roof readable from above.
   box(g,"#a06c48",0,h+.21,d*.5+.29,w+.50,.14,.18);
-  for(let i=-Math.floor(w/.75);i<=Math.floor(w/.75);i++) {
-    const x=i*.30;
-    beam(g,"#526d70",[x,h+.36,d*.5+.48],[x*.56,h+.79,d*.28],.035);
+  for(const side of [-1,1]){
+    const sx=side*(w/2+.025);
+    box(g,wood,sx,h*.56,0,.08,.80,.92);
+    box(g,"#b59873",sx+side*.045,h*.56,0,.04,.62,.73);
+    for(const dz of [-.25,0,.25])box(g,dark,sx+side*.08,h*.56,dz,.045,.64,.045);
+    box(g,dark,sx+side*.08,h*.56,0,.05,.06,.75);
+    box(g,"#aa7954",side*w*.32,h+.10,d*.5+.20,.52,.13,.44);
   }
   return g;
+}
+function shopAwning(g:T.Group,width:number,color:string){
+  const front=1.68;
+  const stripes=7;
+  for(let i=0;i<stripes;i++){
+    const x=((i+.5)/stripes-.5)*width;
+    const cloth=i%2?"#ead7a8":color;
+    const panel=box(g,cloth,x,1.62,front+.47,width/stripes,.07,1.12);
+    panel.rotation.x=.24;
+    box(g,cloth,x,1.40,front+1.0,width/stripes,.20,.065);
+  }
+  for(const side of [-1,1]){
+    cyl(g,wood,side*(width/2-.08),.86,front+.94,.06,.078,1.51,8);
+    beam(g,wood,[side*(width/2-.08),1.15,front+.94],[side*(width/2-.08),1.56,front+.57],.066);
+  }
 }
 function gateGuard(side: number) {
   const guard = new T.Group(), iron = "#4b6266", brass = "#bc965c";
@@ -135,7 +172,16 @@ export function addSouthGate(g:T.Group, withGuards = true) {
     }
   }
   box(g,wood,0,3.95,0,4.03,.18,1.65);
-  roof(g,4.83,2.35,4.05,1.03,roofColors);
+  // A projecting lower eave and a narrower upper storey give the tower its stepped silhouette.
+  roof(g,5.48,2.80,3.77,.57,roofColors);
+  box(g,"#a86246",0,4.38,0,3.65,.78,1.24);
+  for(const face of [-1,1]){
+    box(g,wood,0,4.41,face*.65,3.28,.46,.09);
+    for(const x of [-1.48,-.98,-.49,0,.49,.98,1.48])
+      box(g,vermilion,x,4.40,face*.72,.095,.64,.12);
+    box(g,"#c39961",0,4.12,face*.72,3.54,.08,.14);
+  }
+  roof(g,4.83,2.35,4.77,1.03,roofColors);
 }
 const wallSpan = 23;
 const canalX = (z:number) => -12.7 + 1.65*Math.sin((z-2)*.115);
@@ -334,6 +380,7 @@ export function makeTown() {
   // These three landmarks remain separate meshes for picking after the town is batched.
   const tavern = house(7.1,6.2,4.45,3.15,true);
   tavern.rotation.y=.40;
+  shopAwning(tavern,3.65,"#b76546");
   for (const x of [-1.65,1.62]) {
     rock(tavern,"#96634a",x,.62,1.70,.35,.48,.35);
     cyl(tavern,"#b95543",x,1.04,1.70,.21,.19,.12);
@@ -341,6 +388,7 @@ export function makeTown() {
   box(tavern,wood,-2.12,2.52,1.9,.1,.12,1.32);
   box(tavern,"#ab4c37",-2.12,1.94,2.34,.07,1.03,.53);
   const jewels = house(-5.6,-7.8,3.95,2.85,true);
+  shopAwning(jewels,3.42,"#779589");
   roof(jewels,2.75,2.16,3.88,.76,roofColors);
   for (const side of [-1,1]) {
     const x=side*1.22;
@@ -388,6 +436,17 @@ export function makeTown() {
   box(env,"#c0ad8e",0,.45,-20.0,8,.84,4.0);
   for(let i=0;i<4;i++)box(env,"#d2c2a3",0,.17+i*.11,-16.95-i*.32,3.8,.19+i*.22,.40);
   box(hall,"#a55940",0,4.36,0,4.29,1.12,1.88);
+  for(const side of [-1,1]){
+    for(const x of [-2.68,-1.63,1.63,2.68]){
+      cyl(hall,vermilion,x,1.48,side*1.89,.105,.14,2.36,10);
+      cyl(hall,"#b8aa91",x,.37,side*1.89,.21,.25,.22,8);
+      box(hall,"#bd8657",x,2.76,side*1.89,.50,.18,.43);
+    }
+    box(hall,"#ad754a",0,2.94,side*1.89,6.12,.16,.27);
+    box(hall,wood,0,4.45,side*.96,3.9,.59,.085);
+    for(const x of [-1.68,-1.12,-.56,0,.56,1.12,1.68])
+      box(hall,vermilion,x,4.45,side*1.02,.10,.75,.10);
+  }
   roof(hall,5.50,2.88,4.92,1.27,roofColors);
   const courtGate=new T.Group();courtGate.position.set(0,0,-11.6);courtGate.scale.setScalar(.76);
   addSouthGate(courtGate,false);env.add(courtGate);
@@ -516,22 +575,31 @@ export function makeTown() {
     const boat=riverBoat(false);boat.position.set(canalX(z)+canalWidth(z)-.72,.33,z);
     boat.rotation.y=-1.32;scene.add(boat);
   }
-  lane(0,wallSpan+1.27,2.45,2.9);
+  // Carry the paved approach beyond the island lip so the exit has its own landing.
+  const landingZ=wallSpan+3.0;
+  box(env,"#b6a78d",0,-.20,landingZ,3.02,.68,3.18);
+  for(let row=0;row<5;row++)for(let col=0;col<3;col++)
+    box(env,(row+col)%3?"#d5c5aa":"#cabb9f",col-.99,.18,landingZ+(row-2)*.62,.98,.12,.606);
+  lane(0,wallSpan+.78,2.92,1.62);
   addCityWalls(env);
   const portal = new T.Group();
-  portal.position.set(0, .16, wallSpan + 1.92);
+  portal.position.set(0, .30, landingZ);
+  portal.scale.setScalar(1.25);
+  portal.renderOrder = 20;
   portal.rotation.x = -Math.PI / 2;
   scene.add(portal);
-  const glow = new T.MeshBasicMaterial({color: "#55ead7", transparent: true, opacity: .56, depthWrite: false});
+  const glow = new T.MeshBasicMaterial({color: "#55ead7", transparent: true, opacity: .56, depthTest: false, depthWrite: false});
   portal.add(new T.Mesh(new T.CircleGeometry(.85, 48), glow));
-  const rim = new T.MeshBasicMaterial({color: "#ffdd8a"});
-  const arcMaterial = new T.MeshBasicMaterial({color: "#b7fff0"});
+  const rim = new T.MeshBasicMaterial({color: "#ffdd8a", transparent:true, depthTest:false, depthWrite:false});
+  const arcMaterial = new T.MeshBasicMaterial({color: "#b7fff0", transparent:true, depthTest:false, depthWrite:false});
   portal.add(new T.Mesh(new T.RingGeometry(.89, .98, 48), rim));
   const arcs = new T.Group();
+  arcs.renderOrder=21;
   arcs.position.z = .012;
   portal.add(arcs);
   for (let i = 0; i < 4; i++) {
-    arcs.add(new T.Mesh(new T.RingGeometry(.65, .76, 16, 1, i*Math.PI/2, 1.08), arcMaterial));
+    const arc=new T.Mesh(new T.RingGeometry(.65, .76, 16, 1, i*Math.PI/2, 1.08), arcMaterial);
+    arc.renderOrder=22;arcs.add(arc);
   }
   const portalPoint = new T.Vector3();
   const portalButton = document.getElementById("town-portal")!;
@@ -600,7 +668,7 @@ export function makeTown() {
     portalPoint.copy(portal.position).project(camera);
     portalButton.style.left = ((1 + portalPoint.x) * w / 2) + "px";
     portalButton.style.top = ((1 - portalPoint.y) * h / 2) + "px";
-    portalButton.style.setProperty("--portal-hit-size", Math.max(44, w * camera.zoom / half) + "px");
+    portalButton.style.setProperty("--portal-hit-size", Math.max(44, portal.scale.x * w * camera.zoom / half) + "px");
   };
   const targets = facilities.map(f => f.model.children[0]);
   return {render, pick: (ray:T.Raycaster) => ray.intersectObjects(targets,false)[0]?.object.name};
