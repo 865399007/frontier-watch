@@ -389,14 +389,14 @@ function stall(x:number,z:number,tint:string,goods:number) {
   return g;
 }
 // Washes and small flecks are baked once in map space so they stay fixed during camera movement.
-function meadowTexture(){
-  const size=1024, span=64;
+function meadowMaterial(){
+  const size=512, span=64;
   const canvas=document.createElement("canvas");canvas.width=canvas.height=size;
   const ctx=canvas.getContext("2d")!;
   let seed=73;
   const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-  const colors=[[135,156,102],[155,174,109],[177,188,121],[193,196,133],[193,181,126],[192,168,123]];
-  const grids=[8,20,58].map(n=>{
+  const colors=[[156,174,111],[163,181,116],[174,186,119],[183,190,125],[188,186,127],[188,177,126]];
+  const grids=[12,36,95].map(n=>{
     const values=Float32Array.from({length:(n+1)**2},rand);
     return (u:number,v:number)=>{
       const x=u*n,y=v*n,col=Math.floor(x),row=Math.floor(y),i=row*(n+1)+col;
@@ -414,26 +414,50 @@ function meadowTexture(){
       const damp=Math.max(0,1-Math.abs(bankDistance)/2.6);
       const value=.54*grids[0](u,v)+.32*grids[1](u,v)+.14*grids[2](u,v)-.10*damp;
       const band=Math.min(4.99,Math.max(0,(value-.18)*7.7));
-      const i=Math.floor(band),blend=Math.min(1,(band-i)*2.6),offset=(y*size+x)*4;
+      const i=Math.floor(band),blend=band-i,offset=(y*size+x)*4;
       for(let c=0;c<3;c++)pixels.data[offset+c]=colors[i][c]+blend*(colors[i+1][c]-colors[i][c]);
       pixels.data[offset+3]=255;
     }
   }
   ctx.putImageData(pixels,0,0);
-  // Group short brush marks into tussocks, leaving open stretches between them.
-  for(let i=0;i<1600;i++){
-    const x=rand()*size,y=rand()*size,h=1.3+rand()*2.8;
-    ctx.fillStyle=i%4?"rgba(104,129,69,.50)":"rgba(222,211,150,.75)";
-    ctx.beginPath();
-    for(let j=0;j<4;j++){
-      const bx=x+rand()*8,by=y+rand()*2;
-      ctx.moveTo(bx,by);ctx.lineTo(bx-2+rand()*4,by-h*(.6+rand()));ctx.lineTo(bx+1.6,by);
-    }
-    ctx.fill();
-  }
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
   map.repeat.set(1/span,1/span);map.offset.set(.5,.5);
-  return map;
+
+  // A separate, seamless detail tile keeps individual blades sharp at close zoom.
+  const tile=document.createElement("canvas");tile.width=tile.height=512;
+  const pen=tile.getContext("2d")!;
+  pen.fillStyle="rgb(220,220,220)";pen.fillRect(0,0,512,512);
+  for(let i=0;i<6400;i++){
+    const x=rand()*512,y=rand()*512;
+    const length=2+rand()**2*12, spread=.8+length*.14;
+    const lean=length*(.55*Math.sin(x*Math.PI/128)+.6*(rand()-.5));
+    const tone=Math.round(167+rand()*86);
+    pen.fillStyle=`rgb(${tone},${tone},${tone})`;
+    // Wrap the few blades that cross a tile boundary.
+    for(const dx of x<16?[0,512]:x>496?[0,-512]:[0]){
+      for(const dy of y<16?[0,512]:[0]){
+        const bx=x+dx,by=y+dy;
+        pen.beginPath();pen.moveTo(bx-spread/2,by);
+        pen.quadraticCurveTo(bx+lean*.25,by-length*.66,bx+lean,by-length);
+        pen.quadraticCurveTo(bx+spread*.65,by-length*.35,bx+spread/2,by);
+        pen.fill();
+      }
+    }
+  }
+  const detail=new T.CanvasTexture(tile);
+  detail.wrapS=detail.wrapT=T.RepeatWrapping;detail.anisotropy=4;
+  const material=new T.MeshStandardMaterial({map});
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.grassDetail={value:detail};
+    shader.fragmentShader="uniform sampler2D grassDetail;\n"+shader.fragmentShader;
+    shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>",`
+      #include <map_fragment>
+      vec2 lawnUv = vMapUv * 16.0;
+      float blade = texture2D(grassDetail, lawnUv).r;
+      diffuseColor.rgb *= 1.0 + (blade - 0.86) * 1.35;
+    `);
+  };
+  return material;
 }
 export function makeTown() {
   const scene=new T.Scene(),env=new T.Group();
@@ -451,7 +475,7 @@ export function makeTown() {
   for(const [color,depth,y] of [["#8c7957",1.28,-1.41],["#c1c58f",.16,-.14]] as const){
     const geo=new T.ExtrudeGeometry(outlineShape,{depth,bevelEnabled:true,bevelSize:.12,bevelThickness:.09,bevelSegments:1});
     const meadow=y>-.2;
-    const material=meadow ? new T.MeshStandardMaterial({map:meadowTexture()}) : new T.MeshStandardMaterial({color});
+    const material=meadow ? meadowMaterial() : new T.MeshStandardMaterial({color});
     const mesh=new T.Mesh(geo,material);
     mesh.rotation.x=-Math.PI/2;mesh.position.y=y;
     mesh.receiveShadow=true;
