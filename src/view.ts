@@ -197,6 +197,14 @@ export class View {
     this.resources.set("rallyFlag", batch(rallyFlag));
     for (const role of ["soldier", "pike", "hammer"] as const)
       this.resources.set(role, batch(knight(false, role)));
+    const allyBar = new T.Group();
+    const barGeometry = new T.PlaneGeometry(1, 1);
+    for (const color of [0x344839, 0x95da73]) {
+      const part = new T.Mesh(barGeometry, new T.MeshBasicMaterial({color, depthTest: false, depthWrite: false}));
+      part.renderOrder = 10 + allyBar.children.length;
+      allyBar.add(part);
+    }
+    this.resources.set("allyBar", allyBar);
     const white = new T.MeshBasicMaterial({ color: 0xfffdf0 });
     for (const id of Object.keys(enemyTypes)) {
       const normal = batch(creature(id)),
@@ -504,6 +512,23 @@ export class View {
     list[i].visible = true;
     return list[i];
   }
+  private drawAllyBar(p: Point, hp: number, maxHP: number, hero: boolean) {
+    if (this.host.classList.contains("mission-home")) return;
+    const pixel = (this.camera.top - this.camera.bottom) / (this.camera.zoom * this.host.clientHeight);
+    const width = T.MathUtils.clamp((hero ? 1 : 0.73) / pixel, hero ? 18 : 13, hero ? 36 : 26);
+    const height = hero ? 4 : 3;
+    const bar = this.take("allyBar");
+    bar.quaternion.copy(this.camera.quaternion);
+    bar.position.set(p.x, 0.07, p.z);
+    // Leave space below the projected feet and the hero's ground selection ring.
+    const ringDepth = hero ? 0.88 * unitScale * Math.hypot(this.camera.matrixWorld.elements[4], this.camera.matrixWorld.elements[6]) : 0;
+    bar.translateY(-Math.max(hero ? 6 * pixel : 4 * pixel, Math.abs(ringDepth) + 3 * pixel));
+    const [track, fill] = bar.children;
+    const innerWidth = (width - 2) * T.MathUtils.clamp(hp / maxHP, 0, 1);
+    track.scale.set(width * pixel, height * pixel, 1);
+    fill.scale.set(innerWidth * pixel, (height - 1.5) * pixel, 1);
+    fill.position.x = (innerWidth - width + 2) * pixel / 2;
+  }
   private updateWaveMarkers(g: Game) {
     const waiting = g.phase === "rest" || g.phase === "ready";
     const count = waiting ? waves[g.wave].reduce((sum, group) => sum + group[1], 0) : 0;
@@ -627,6 +652,7 @@ export class View {
       m.position.set(p.x, 0.07, p.z);
       m.scale.setScalar(unitScale);
       m.rotation.y = h.facing;
+      this.drawAllyBar(p, h.hp, rules.heroHP, true);
       if (this.heroSelected) {
         const halo = this.take("fxmove") as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>;
         halo.material.opacity = 1;
@@ -648,6 +674,7 @@ export class View {
       m.position.set(s.stance.x, 0.06, s.stance.z);
       m.scale.setScalar(0.65 * unitScale);
       m.rotation.y = s.facing;
+      this.drawAllyBar(s.stance, s.hp, rules.soldierHP * s.level, false);
     });
     for (const s of g.shots) {
       const t = s.t / s.duration,
