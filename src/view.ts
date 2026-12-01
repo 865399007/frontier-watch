@@ -24,6 +24,7 @@ const light = (s: T.Scene) => {
   return sun;
 };
 const initialYaw = Math.atan2(30, 15);
+const battleIntroSeconds = 0.8;
 
 export class View {
   renderer = new T.WebGLRenderer({
@@ -224,7 +225,7 @@ export class View {
     this.resize();
   }
   startBattleIntro() {
-    this.introElapsed = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1.9 : 0;
+    this.introElapsed = matchMedia("(prefers-reduced-motion: reduce)").matches ? battleIntroSeconds : 0;
   }
   private resize() {
     const w = this.host.clientWidth,
@@ -464,7 +465,7 @@ export class View {
   draw(g: Game, delta: number) {
     if (this.introElapsed !== null) {
       this.introElapsed += delta;
-      const t = T.MathUtils.smoothstep(this.introElapsed, 0.2, 1.9);
+      const t = T.MathUtils.smoothstep(this.introElapsed, 0, battleIntroSeconds);
       this.angle = -initialYaw * t;
       this.camera.zoom = T.MathUtils.lerp(1.15, 1.38, t);
       this.zoomCenter.x = 0.05 * t / this.camera.zoom;
