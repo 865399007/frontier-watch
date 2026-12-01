@@ -498,11 +498,36 @@ export function makeTown() {
   for(let i=0;i<16;i++)box(env,"#cbbca4",0,.145,12+i*.81,2.85,.06,.79);
   const dais=cyl(env,"#c9b89d",0,.19,2,1.65,1.71,.11,12);
   dais.rotation.y=Math.PI/12;
-  // A carved waystone stands at the heart of the square.
-  for(const [radius,h,y] of [[.84,.18,.24],[.60,.18,.42],[.42,.98,.98],[.34,.20,1.57]]){
-    cyl(env,"#a99f8a",0,y,2.0,radius*.88,radius,h,8);
+  const well=new T.Group();well.position.set(0,.245,2);env.add(well);
+  const stones=["#acaa98","#b9b6a2","#a5a594","#c2beaa"].map(color=>new T.MeshStandardMaterial({color}));
+  for(let row=0;row<3;row++){
+    const cap=row===2,outer=cap?.98:.91,inner=cap?.64:.68;
+    for(let block=0;block<12;block++){
+      const start=(block+row*.5)*Math.PI/6+.009,end=start+Math.PI/6-.018;
+      const face=new T.Shape();
+      face.absarc(0,0,outer,start,end,false);
+      face.absarc(0,0,inner,end,start,true);face.closePath();
+      const mesh=new T.Mesh(new T.ExtrudeGeometry(face,{depth:cap?.15:.21,
+        bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:1,curveSegments:4}),
+        stones[(block*7+row)%stones.length]);
+      mesh.rotation.x=-Math.PI/2;mesh.position.y=row*.23;well.add(mesh);
+    }
   }
-  for(const z of [1.69,2.31])box(env,"#807f72",0,.98,z,.17,.53,.045);
+  cyl(well,"#365e5a",0,.045,0,.68,.68,.035,32);
+  for(const side of [-1,1]){
+    box(well,wood,side*.90,.85,-.12,.15,1.70,.18);
+    box(well,dark,side*.90,1.57,-.12,.21,.12,.22);
+  }
+  beam(well,dark,[-1.06,1.58,-.12],[1.19,1.58,-.12],.09);
+  cyl(well,"#916944",0,1.58,-.12,.15,.15,.88,12).rotation.z=Math.PI/2;
+  for(let i=-2;i<=2;i++)cyl(well,"#c09d69",i*.055,1.58,-.12,.16,.16,.045,12).rotation.z=Math.PI/2;
+  beam(well,wood,[1.19,1.58,-.12],[1.19,1.31,.02],.095);
+  beam(well,dark,[1.19,1.31,.02],[1.41,1.31,.02],.085);
+  beam(well,"#bc9a66",[0,1.55,.035],[0,.90,.035],.035);
+  for(const side of [-1,1])beam(well,dark,[0,.90,.035],[side*.17,.76,.035],.025);
+  cyl(well,"#956e49",0,.62,.035,.18,.14,.26,12);
+  cyl(well,"#524735",0,.754,.035,.155,.155,.012,12);
+  cyl(well,"#62635a",0,.57,.035,.16,.155,.045,12);
   // These three landmarks remain separate meshes for picking after the town is batched.
   const tavern = house(7.1,6.2,4.45,3.15,true);
   tavern.rotation.y=.40;
