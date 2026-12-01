@@ -338,3 +338,14 @@ test("科技点强化箭塔射击、炮弹范围和法师塔与兵营的半径",
     }
   }
 });
+
+test("船夫随船体再次合批时保留服色、肤色和斗笠色", async () => {
+  const T = await import("three");
+  const {batch, box} = await import("../src/art");
+  const pilot = new T.Group();
+  for (const color of ["#547978", "#d5a37b", "#c3a06a"]) box(pilot,color,0,0,0,1,1,1);
+  const dressed = batch(pilot);
+  const colors = (group: typeof dressed) =>
+    (group.children[0] as import("three").Mesh).geometry.getAttribute("color").array;
+  assert.deepEqual(colors(batch(dressed)), colors(dressed));
+});

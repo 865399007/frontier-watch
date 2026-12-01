@@ -672,10 +672,19 @@ export function batch(root: T.Object3D) {
       : object.geometry.clone();
     geo.applyMatrix4(object.matrixWorld);
     geo.deleteAttribute("uv");
-    const color = (object.material as T.MeshStandardMaterial).color,
-      values = new Float32Array(geo.getAttribute("position").count * 3);
-    for (let i = 0; i < values.length; i += 3) color.toArray(values, i);
-    geo.setAttribute("color", new T.BufferAttribute(values, 3));
+    const material = object.material as T.MeshStandardMaterial;
+    const colors = geo.getAttribute("color");
+    if (material.vertexColors && colors) {
+      // Nested batches already carry the clothing and skin tones on their vertices.
+      for (let i = 0; i < colors.count; i++) {
+        colors.setXYZ(i, colors.getX(i) * material.color.r,
+          colors.getY(i) * material.color.g, colors.getZ(i) * material.color.b);
+      }
+    } else {
+      const values = new Float32Array(geo.getAttribute("position").count * 3);
+      for (let i = 0; i < values.length; i += 3) material.color.toArray(values, i);
+      geo.setAttribute("color", new T.BufferAttribute(values, 3));
+    }
     parts.push(geo);
   });
   const group = new T.Group(),
