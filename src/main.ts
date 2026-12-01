@@ -44,6 +44,7 @@ function enterMission(id: string) {
   location.assign(url.href);
 }
 function bind() {
+  game.findHeroPath = (from, to) => view.findHeroPath(from, to);
   view.feedback.reset();
   game.onAttack = (cue) => view.feedback.attack(cue);
   game.onImpact = (cue) => view.feedback.impact(cue);

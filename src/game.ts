@@ -127,6 +127,11 @@ export class Game {
     dead: 0,
     cd: 0,
   };
+  private guardPost = this.hero.p;
+  private heroOrdered = false;
+  private heroThink = 0;
+  private patrolAngle = 0;
+  findHeroPath: (from: Point, to: Point) => Point[] = () => [];
   cd = [0, 0, 0, 0];
   armies: Soldier[] = [];
   enemies: Enemy[] = [];
@@ -246,8 +251,41 @@ export class Game {
   }
   move(route: Point[]) {
     if (!route.length || this.paused || this.ended || this.hero.hp <= 0) return;
+    this.guardPost = route[route.length - 1];
+    this.heroOrdered = true;
     this.hero.route = route.slice();
     this.effect(route[route.length - 1], "move");
+  }
+  private planHeroMovement(dt: number) {
+    const h = this.hero;
+    if (this.heroOrdered) return;
+    this.heroThink -= dt;
+    if (this.heroThink > 0) return;
+    const nearby = this.enemies.filter(e => e.hp > 0 && e.type !== "bat" &&
+      dist(this.guardPost, e.p) <= 2.8).sort((a,b) => dist(a.p,h.p) - dist(b.p,h.p));
+    this.heroThink = .32;
+    for (const enemy of nearby) {
+      if (dist(h.p, enemy.p) < 1.35) {
+        h.route = [];
+        return;
+      }
+      const route = this.findHeroPath(h.p, enemy.p);
+      if (route.length && route.every(p => dist(p, this.guardPost) <= 2.8)) {
+        h.route = route;
+        return;
+      }
+    }
+    if (dist(h.p, this.guardPost) > 1 || this.phase !== "fight") {
+      if (dist(h.p, this.guardPost) > .05) h.route = this.findHeroPath(h.p, this.guardPost);
+      return;
+    }
+    if (h.route.length) return;
+    this.patrolAngle += 2.4;
+    const patrol = {x: this.guardPost.x + .75 * Math.cos(this.patrolAngle),
+      z: this.guardPost.z + .75 * Math.sin(this.patrolAngle)};
+    const route = this.findHeroPath(h.p, patrol);
+    if (route.every(p => dist(p, this.guardPost) <= 1)) h.route = route;
+    this.heroThink = nearby.length ? .32 : 1.25;
   }
   rally(home: number, spot: Point) {
     const tower = this.slots[home];
@@ -452,8 +490,10 @@ export class Game {
       if ((h.dead -= dt) <= 0) {
         h.hp = R.heroHP;
         h.route = [];
+        this.heroOrdered = false;
       }
     } else {
+      this.planHeroMovement(dt);
       let remaining = dt * 4.4;
       while (remaining > 0 && h.route.length) {
         const next = h.route[0], gap = dist(h.p, next);
@@ -466,12 +506,17 @@ export class Game {
           remaining = 0;
         }
       }
+      if (this.heroOrdered && !h.route.length) {
+        this.heroOrdered = false;
+        this.heroThink = .4;
+      }
       const current = h.p;
       h.cd -= dt;
       const foe = this.enemies.find(
         (e) => e.hp > 0 && e.type !== "bat" && dist(e.p, current) < 1.35,
       );
-      if (foe && !h.route.length) {
+      if (foe && !this.heroOrdered) {
+        h.route = [];
         h.facing = heading(current, foe.p, h.facing);
         foe.facing = heading(foe.p, current, foe.facing);
         blocked.add(foe.id);
@@ -503,15 +548,18 @@ export class Game {
       let foe: Enemy | undefined;
       if (s.home >= 0) {
         // Measure the leash along the road, including the junction between two incoming lanes.
-        let nearestGap = Infinity;
+        let bestScore = Infinity;
+        const squad = this.armies.filter(ally => ally !== s && ally.home === s.home &&
+          ally.hp > 0 && !ally.march && ally.targetId !== undefined);
         for (const e of this.enemies) {
-          if (e.hp <= 0 || e.type === "bat" || blocked.has(e.id) || pursued.has(e.id)) continue;
+          if (e.hp <= 0 || e.type === "bat") continue;
           const acrossLanes = e.d < 0 && s.post.d < 0 && (e.lane ?? 0) !== s.post.lane;
           const fromPost = acrossLanes ? -e.d - s.post.d : Math.abs(e.d - s.post.d);
-          if (fromPost > 2.8) continue;
-          const gap = dist(s.stance, e.p);
-          if (e.id === s.targetId) { foe = e; break; }
-          if (gap < nearestGap) { foe = e; nearestGap = gap; }
+          const supporting = squad.some(ally => ally.targetId === e.id && dist(ally.stance, e.p) <= 1.35);
+          if (fromPost > (supporting ? 3.8 : 2.8)) continue;
+          const engaged = blocked.has(e.id) || pursued.has(e.id);
+          const score = dist(s.stance, e.p) + (engaged ? 10 : 0) - (e.id === s.targetId ? .5 : 0);
+          if (score < bestScore) { foe = e; bestScore = score; }
         }
         s.targetId = foe?.id;
         if (!foe) {
@@ -529,7 +577,8 @@ export class Game {
         if (!foe) continue;
       }
       s.facing = heading(s.stance, foe.p, s.facing);
-      foe.facing = heading(foe.p, s.stance, foe.facing);
+      const defending = !blocked.has(foe.id);
+      if (defending) foe.facing = heading(foe.p, s.stance, foe.facing);
       blocked.add(foe.id);
       if (s.cd <= 0) {
         this.attack("melee", s.stance, foe.p, 0.56, s.level, this.slots[s.home]?.branch);
@@ -537,7 +586,7 @@ export class Game {
         if (s.role === "hammer") foe.stun = Math.max(foe.stun, 0.45);
         s.cd = s.role === "hammer" ? 1.6 : 1;
       }
-      if (foe.hp > 0 && foe.stun <= 0) {
+      if (defending && foe.hp > 0 && foe.stun <= 0) {
         this.enemySwing(foe, s.stance);
         s.hp -= dt * (foe.type === "king" ? 25 : 8);
       }
