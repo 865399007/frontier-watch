@@ -270,6 +270,7 @@ export class View {
   }
   private inputs() {
     const c = this.renderer.domElement;
+    const isPreview = () => this.host.classList.contains("mission-home");
     c.oncontextmenu = (e) => e.preventDefault();
     this.host.addEventListener(
       "wheel",
@@ -280,6 +281,7 @@ export class View {
         )
           return;
         e.preventDefault();
+        if (isPreview()) return;
         const bounds = this.host.getBoundingClientRect();
         const unit =
           e.deltaMode === WheelEvent.DOM_DELTA_LINE
@@ -351,10 +353,12 @@ export class View {
         (!onRoad(p) && nodes.every((n) => dist(n, p) >= 1.15));
       dragMode = null;
       if (blank && !this.moved && !this.aim && this.selected < 0) {
-        if (e.pointerType === "mouse") {
+        if (isPreview()) {
+          dragMode = e.pointerType === "mouse" && e.shiftKey ? null : "rotate";
+        } else if (e.pointerType === "mouse") {
           dragMode = e.shiftKey ? "pan" : "rotate";
         } else {
-          dragMode = this.host.classList.contains("mission-home") || e.shiftKey ? "rotate" : "pan";
+          dragMode = e.shiftKey ? "rotate" : "pan";
         }
         lastX = e.clientX;
         lastY = e.clientY;
@@ -369,9 +373,11 @@ export class View {
         const [a, b] = [...touches.values()];
         const bounds = this.host.getBoundingClientRect();
         this.angle = pinch.yaw + Math.atan2(b.z - a.z, b.x - a.x) - pinch.bearing;
-        this.camera.zoom = T.MathUtils.clamp(pinch.zoom * dist(a, b) / pinch.span, 0.6, 3);
-        // Preserve the island origin's screen position while twisting and zooming.
-        this.zoomCenter.copy(pinch.center).multiplyScalar(pinch.zoom / this.camera.zoom);
+        if (!isPreview()) {
+          this.camera.zoom = T.MathUtils.clamp(pinch.zoom * dist(a, b) / pinch.span, 0.6, 3);
+          // Preserve the island origin's screen position while twisting and zooming.
+          this.zoomCenter.copy(pinch.center).multiplyScalar(pinch.zoom / this.camera.zoom);
+        }
         this.updateCamera(bounds.width / bounds.height);
         return;
       }
