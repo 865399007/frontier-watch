@@ -139,9 +139,12 @@ test("兵营士兵沿道路前往集结点，仅调动所选兵营", () => {
   g.build(0, "barracks");
   g.build(1, "barracks");
   const otherPost = { ...g.armies[2].stance };
-  const target = position(total * 0.7);
+  const target = position(nearest(nodes[0]) + 1);
   const heroGoal = g.hero.route;
-  g.rally(0, target);
+  assert.equal(g.rally(0, target), true);
+  const order = g.armies[0].march;
+  assert.equal(g.rally(0, position(total)), false);
+  assert.equal(g.armies[0].march, order);
   advance(g, 1);
   assert.ok(g.armies[0].march);
   advance(g, 1500);

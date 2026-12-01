@@ -181,7 +181,11 @@ view.dismiss = () => {
 };
 view.ground = (p: Point) => {
   if (menu.index >= 0) {
-    game.rally(menu.index, p);
+    if (game.slots[menu.index]?.type === "barracks" && !game.rally(menu.index, p)) {
+      $("map-tip").textContent = "超出集结范围，请点击圈内道路";
+      $("map-tip").hidden = false;
+      return;
+    }
     clear();
   } else if (aim >= 2) {
     game.skill(aim, p);

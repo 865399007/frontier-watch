@@ -222,15 +222,20 @@ export class Game {
     this.effect(route[route.length - 1], "move");
   }
   rally(home: number, spot: Point) {
-    if (this.paused || this.ended || this.slots[home]?.type !== "barracks") return;
+    const tower = this.slots[home];
+    if (this.paused || this.ended || tower?.type !== "barracks") return false;
     const {d: goal, lane: goalLane} = roadSpot(spot);
+    const target = position(goal, goalLane);
+    const radius = range(tower);
+    if (dist(nodes[home], spot) > radius || dist(nodes[home], target) > radius) return false;
     for (const soldier of this.armies) {
       if (soldier.home === home) {
         soldier.targetId = undefined;
         soldier.march = {goal, goalLane};
       }
     }
-    this.effect(position(goal, goalLane), "move");
+    this.effect(target, "move");
+    return true;
   }
   private soldier(home: number, p: Point, level: number, expires: number, role: SoldierRole) {
     const post = roadSpot(p);
