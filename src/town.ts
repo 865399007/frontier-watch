@@ -1022,7 +1022,7 @@ export function makeTown() {
       const tree=models[kind].scene.clone();
       tree.position.set(x,0,z);
       tree.rotation.y=x*14+z*9;
-      tree.scale.setScalar(size*(kind==="spire"?.95:.83));
+      tree.scale.setScalar(size * (kind === "spire" ? .95 * (2 / 3) : .83));
       trees.add(tree);
     }
     const wind=forestWind(trees);
