@@ -84,7 +84,7 @@ export type ImpactCue = {
   amount: number;
   lethal: boolean;
 };
-export const effectLifetime = 1.4;
+export const effectLifetime = 0.65;
 export type Effect = { p: Point; type: string; age: number };
 export const range = (t: Tower) => towers[t.type].range + (t.level - 1) * 0.35;
 export const power = (t: Tower) =>

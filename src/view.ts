@@ -527,6 +527,22 @@ export class View {
           (s.type === "cannon" ? 2.6 : 0.36) * Math.sin(t * Math.PI),
         s.a.z + (s.b.z - s.a.z) * t,
       );
+      if (s.type === "arrow") {
+        m.scale.set(0.55, 0.55, 3.6);
+        m.lookAt(s.b.x, 0.68 * unitScale, s.b.z);
+      } else if (s.type === "mage") {
+        for (let i = 1; i <= 3; i++) {
+          const u = Math.max(0, t - 0.055 * i);
+          const mote = this.take("mage");
+          mote.position.set(
+            s.a.x + (s.b.x - s.a.x) * u,
+            towerShotHeight * (1-u) + 0.68 * unitScale * u + 0.36 * Math.sin(Math.PI*u),
+            s.a.z + (s.b.z - s.a.z) * u,
+          );
+          mote.scale.setScalar(1 - i * 0.22);
+        }
+        m.scale.setScalar(1);
+      }
     }
     for (const f of g.fx) {
       const m = this.take("fx" + f.type) as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>;
@@ -543,6 +559,6 @@ export class View {
         list[i].visible = false;
     });
     this.renderer.render(this.scene, this.camera);
-    this.feedback.draw();
+    this.feedback.draw(g.fx);
   }
 }

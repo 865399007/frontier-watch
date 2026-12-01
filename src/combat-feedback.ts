@@ -1,4 +1,5 @@
 import * as T from "three";
+import { effectLifetime } from "./game";
 import type { AttackCue, ImpactCue, Strike } from "./game";
 import type { Point } from "./data";
 
@@ -19,8 +20,8 @@ type Contact = ImpactCue & {
   lane: number;
   seed: number;
 };
-const swingDuration = 0.42;
-const sparkDuration = 0.56;
+const swingDuration = 0.19;
+const sparkDuration = 0.21;
 type Swing = AttackCue & { age: number };
 export const unitScale = 0.85;
 const height = (type: string) =>
@@ -181,10 +182,48 @@ export class CombatFeedback {
       y: (1 - v.y) * this.screenHeight * 0.5,
     };
   }
-  draw() {
+  draw(effects: readonly import("./game").Effect[]) {
     const ctx = this.ctx;
     ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
     ctx.clearRect(0, 0, this.width, this.screenHeight);
+    for (const fx of effects) {
+      if (!["heal", "shield", "burst", "blast"].includes(fx.type)) continue;
+      const t = fx.age / effectLifetime;
+      const p = this.pixel(fx.p, 0.18);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.scale(this.labelScale, this.labelScale);
+      ctx.globalAlpha = Math.sin(Math.PI * Math.min(1, t)) * 0.85;
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3 + fx.p.x;
+        const radius = 5 + 14 * t;
+        const x = Math.cos(a) * radius, y = Math.sin(a) * radius * 0.5;
+        if (fx.type === "heal") {
+          ctx.fillStyle = i % 2 ? "#a6ecab" : "#e3ffd7";
+          const lift = y - (9 + i % 3 * 4) * t;
+          ctx.fillRect(x - 3, lift - 1, 6, 2);
+          ctx.fillRect(x - 1, lift - 3, 2, 6);
+        } else if (fx.type === "shield") {
+          ctx.strokeStyle = "#c1f4ff";
+          ctx.beginPath();
+          ctx.moveTo(x - 3, y - 6);
+          ctx.lineTo(x - 2, y - 1);
+          ctx.lineTo(x, y + 1);
+          ctx.lineTo(x + 2, y - 1);
+          ctx.lineTo(x + 3, y - 6);
+          ctx.closePath();
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = "rgba(99,83,65,.45)";
+          ctx.beginPath();
+          ctx.arc(x, y - 9*t, 2 + 4*t, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = i % 2 ? "#ffbb60" : "#fff0af";
+          ctx.fillRect(1.4*x, y - 14*Math.sin(Math.PI*t), 2.5, 2.5);
+        }
+      }
+      ctx.restore();
+    }
     for (const s of this.swings) {
       const t = s.age / swingDuration,
         unitAttack = s.kind === "melee" || s.kind === "claw" || s.kind === "shield",
