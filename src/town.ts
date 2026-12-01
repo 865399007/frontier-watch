@@ -525,6 +525,46 @@ function meadowMaterial(){
   };
   return material;
 }
+// Merge overlapping streets into strips, keeping the same masonry grid through junctions.
+function stonePaving(areas:number[][]){
+  const canvas=document.createElement("canvas");canvas.width=canvas.height=512;
+  const ctx=canvas.getContext("2d")!;
+  ctx.fillStyle="#838782";ctx.fillRect(0,0,512,512);
+  let seed=923;
+  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  const stone=["#aeb3af","#b5b8b4","#a8afac","#b2b5af","#aab1b0"];
+  for(let row=0;row<8;row++)for(let col=0;col<4;col++){
+    const x=col*128+(row%2)*64,y=row*64,chip=1+random()*4;
+    const color=stone[Math.floor(random()*stone.length)];
+    for(const left of x>384?[x,x-512]:[x]){
+      ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(left+2+chip,y+2);
+      ctx.lineTo(left+125,y+2);ctx.lineTo(left+126,y+60);
+      ctx.lineTo(left+123,y+62);ctx.lineTo(left+2,y+62);ctx.lineTo(left+2,y+2+chip);
+      ctx.closePath();ctx.fill();
+      ctx.fillStyle="rgba(255,255,246,.22)";ctx.fillRect(left+4+chip,y+2,119-chip,1.6);
+    }
+  }
+  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+  map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
+  const vertices:number[]=[],uv:number[]=[];
+  const cuts=[...new Set(areas.flatMap(a=>[a[1],a[3]]))].sort((a,b)=>a-b);
+  for(let i=1;i<cuts.length;i++){
+    const z=cuts[i-1],endZ=cuts[i];
+    const spans=areas.filter(a=>a[1]<endZ && a[3]>z).sort((a,b)=>a[0]-b[0]);
+    for(let j=0;j<spans.length;j++){
+      const x=spans[j][0];let endX=spans[j][2];
+      while(j+1<spans.length && spans[j+1][0]<=endX)endX=Math.max(endX,spans[++j][2]);
+      for(const [px,pz] of [[x,z],[x,endZ],[endX,z],[endX,z],[x,endZ],[endX,endZ]]){
+        vertices.push(px,.143,pz);uv.push(px/4.4,pz/4.4);
+      }
+    }
+  }
+  const geometry=new T.BufferGeometry();geometry.setAttribute("position",new T.Float32BufferAttribute(vertices,3));
+  geometry.setAttribute("uv",new T.Float32BufferAttribute(uv,2));geometry.computeVertexNormals();
+  const surface=new T.Mesh(geometry,new T.MeshStandardMaterial({map,roughness:.95}));
+  surface.receiveShadow=true;return surface;
+}
+
 export function makeTown() {
   const scene=new T.Scene(),env=new T.Group();
   // Cool skylight keeps shaded tiles legible while the sun warms exposed stone.
@@ -547,21 +587,19 @@ export function makeTown() {
     mesh.receiveShadow=true;
     if(meadow)scene.add(mesh);else env.add(mesh);
   }
-  const lane=(x:number,z:number,w:number,d:number) => box(env,"#d9c8a9",x,.105,z,w,.065,d);
+  const streets:number[][]=[];
+  const lane=(x:number,z:number,w:number,d:number)=>streets.push([x-w/2,z-d/2,x+w/2,z+d/2]);
   // The ceremonial spine links the two gates through an octagonal paved market.
   lane(0,2.6,4.35,43.2);
   for(const x of [10.8,19.4])lane(x,.3,2.35,39);
   for(const z of [-10.6,.2,10.6,19.5])lane(15,z,12.9,2.38);
   for(const z of crossings)lane(-11.6,z,18.6,1.9);
   for(let row=-10;row<=10;row++){
-    for(let col=-7;col<=8;col++){
-      if(Math.abs(row)*.69+Math.abs(col) >11.9)continue;
-      const x=col*1.06+(row%2)*.23,z=2+row*.90;
-      box(env,["#e2d2b9","#dac8ad","#e4d5be"][Math.abs(col*17+row*11)%3],
-        x,.14,z,1.055,.065,.894);
-    }
+    const limit=Math.floor(11.9-Math.abs(row)*.69);
+    const left=-Math.min(7,limit),right=Math.min(8,limit);
+    lane((left+right)*.53+(row%2)*.23,2+row*.90,(right-left+1)*1.06,.901);
   }
-  for(let i=0;i<16;i++)box(env,"#cbbca4",0,.145,12+i*.81,2.85,.06,.79);
+  lane(0,18.075,2.85,12.94);
   const dais=cyl(env,"#c9b89d",0,.19,2,1.65,1.71,.11,12);
   dais.rotation.y=Math.PI/12;
   const well=new T.Group();well.position.set(0,.245,2);env.add(well);
@@ -719,8 +757,6 @@ export function makeTown() {
   });
   // A separate northern compound, with galleries framing the raised main hall.
   lane(0,-16.9,13.4,10.8);
-  for(let r=0;r<6;r++)for(let c=0;c<5;c++)
-    box(env,(r+c)%3?"#d3c4a6":"#dccab0",(c-2)*1.15,.16,-16.45+r*.77,1.13,.055,.75);
   const hall=house(0,-20.0,6.8,3.22,true);
   hall.scale.set(1.10,1.08,1.08);hall.position.y=.65;env.add(hall);
   box(env,"#c0ad8e",0,.45,-20.0,8,.84,4.0);
@@ -930,8 +966,9 @@ export function makeTown() {
   const landingZ=wallSpan+3.0;
   box(env,"#b6a78d",0,-.20,landingZ,3.02,.68,3.18);
   for(let row=0;row<5;row++)for(let col=0;col<3;col++)
-    box(env,(row+col)%3?"#d5c5aa":"#cabb9f",col-.99,.18,landingZ+(row-2)*.62,.98,.12,.606);
+    box(env,(row+col)%3?"#afb3ad":"#a3aaa7",col-.99,.18,landingZ+(row-2)*.62,.98,.12,.606);
   lane(0,wallSpan+.78,2.92,1.62);
+  scene.add(stonePaving(streets));
   addCityWalls(env);
   const portal = new T.Group();
   portal.position.set(0, .30, landingZ);
