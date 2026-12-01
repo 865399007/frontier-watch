@@ -52,10 +52,39 @@ function roof(g: T.Group, width: number, depth: number, y: number, rise: number,
   for(const sign of [-1,1])beam(g,colors[0],[sign*ridge,y+rise,0],[sign*(ridge+.13),y+rise+.21,0],.11);
 }
 function lantern(g:T.Group,x:number,y:number,z:number) {
-  beam(g,dark,[x,y+.44,z],[x,y+.18,z],.035);
-  rock(g,"#ba5040",x,y,z,.20,.24,.18);
-  for(const sign of [-1,1]) cyl(g,"#c4a063",x,y+sign*.19,z,.12,.12,.055);
-  box(g,"#ce9550",x,y-.30,z,.045,.16,.045);
+  const parts=new T.Group();
+  beam(parts,dark,[0,0,0],[0,-.26,0],.035);
+  rock(parts,"#ba5040",0,-.44,0,.20,.24,.18);
+  for(const sign of [-1,1])cyl(parts,"#c4a063",0,-.44+sign*.19,0,.12,.12,.055);
+  box(parts,"#ce9550",0,-.74,0,.045,.16,.045);
+  const lamp=batch(parts);lamp.name="hanging-lantern";
+  lamp.position.set(x,y+.44,z);g.add(lamp);
+}
+
+function flagCloth(width:number,height:number,pennant=false,emblem=false){
+  const geometry=new T.PlaneGeometry(width,height,12,8);
+  const material=new T.MeshStandardMaterial({color:pennant?"#b95843":"#a64f3d",side:T.DoubleSide});
+  if(emblem){
+    const canvas=document.createElement("canvas");canvas.width=64;canvas.height=128;
+    const ctx=canvas.getContext("2d")!;
+    ctx.fillStyle="#a64f3d";ctx.fillRect(0,0,64,128);
+    ctx.fillStyle="#d2a05f";
+    for(const y of [6,116])ctx.fillRect(4,y,56,5);
+    ctx.beginPath();
+    for(let i=0;i<6;i++)ctx.lineTo(32+16*Math.cos(i*Math.PI/3),64+16*Math.sin(i*Math.PI/3));
+    ctx.fill();
+    material.color.set(0xffffff);material.map=new T.CanvasTexture(canvas);material.map.colorSpace=T.SRGBColorSpace;
+  }
+  geometry.translate(pennant?width/2:0,-height/2,0);
+  const pos=geometry.attributes.position,uv=geometry.attributes.uv;
+  if(pennant)for(let i=0;i<pos.count;i++){
+    const u=uv.getX(i), taper=1-.93*Math.max(0,(u-.5)*2);
+    pos.setY(i,-height*(1-uv.getY(i))*taper-.08*Math.sin(Math.PI*u));
+  }
+  const cloth=new T.Mesh(geometry,material);
+  cloth.name=pennant?"corner-pennant":"hanging-banner";
+  cloth.castShadow=true;cloth.receiveShadow=true;
+  return cloth;
 }
 function house(x:number,z:number,w:number,h:number,tavern=false) {
   const g=new T.Group(); g.position.set(x,0,z);
@@ -314,12 +343,8 @@ function addCityWalls(env:T.Group) {
     roof(tower,2.48,2.48,3,.83,roofColors);
     if(Math.abs(z)===span){
       cyl(tower,wood,0,4.35,0,.034,.047,1.03,7);
-      const fabric=new T.BufferGeometry();
-      fabric.setAttribute("position",new T.Float32BufferAttribute([
-        0,4.79,0,.48,4.70,.09,0,4.45,0, 0,4.45,0,.48,4.70,.09,.49,4.41,.09,
-        .48,4.70,.09,.85,4.74,-.04,.49,4.41,.09],3));
-      fabric.computeVertexNormals();
-      tower.add(new T.Mesh(fabric,new T.MeshStandardMaterial({color:"#b95843",side:T.DoubleSide})));
+      const flag=flagCloth(.86,.35,true);
+      flag.position.y=4.79;tower.add(flag);
     }
   }
 }
@@ -538,7 +563,8 @@ export function makeTown() {
     cyl(tavern,"#b95543",x,1.04,1.70,.21,.19,.12);
   }
   box(tavern,wood,-2.12,2.52,1.9,.1,.12,1.32);
-  box(tavern,"#ab4c37",-2.12,1.94,2.34,.07,1.03,.53);
+  const tavernFlag=flagCloth(.53,1.03);tavernFlag.rotation.y=Math.PI/2;
+  tavernFlag.position.set(-2.12,2.47,2.34);tavern.add(tavernFlag);
   const jewels = house(-5.6,-7.8,3.95,2.85,true);
   shopAwning(jewels,3.42,"#779589");
   roof(jewels,2.75,2.16,3.88,.76,roofColors);
@@ -570,11 +596,46 @@ export function makeTown() {
   }
   roof(arsenal,3.05,1.40,2.22,.60,roofColors);
   arsenal.rotation.y=.02;
+  const windUpdates:((time:number)=>void)[]=[];
+  function extractWindProps(root:T.Group){
+    const props:T.Object3D[]=[];
+    root.updateMatrixWorld(true);
+    root.traverse(obj=>{
+      if(["corner-pennant","hanging-banner","hanging-lantern"].includes(obj.name))props.push(obj);
+    });
+    for(const prop of props){
+      // Keep the building transform on a fixed parent; animate in attachment space.
+      const mount=new T.Group();mount.matrixAutoUpdate=false;
+      mount.matrix.copy(prop.matrixWorld);scene.add(mount);
+      const phase=mount.matrix.elements[12]*.42+mount.matrix.elements[14]*.31;
+      mount.add(prop);prop.position.set(0,0,0);prop.rotation.set(0,0,0);prop.scale.setScalar(1);
+      if(prop.name==="hanging-lantern"){
+        windUpdates.push(t=>{
+          prop.rotation.z=.072*Math.sin(t*1.85+phase)+.017*Math.sin(t*2.9+phase);
+          prop.rotation.x=.035*Math.sin(t*1.62+phase);
+        });
+        continue;
+      }
+      const geo=(prop as T.Mesh<T.BufferGeometry>).geometry,pos=geo.attributes.position,uv=geo.attributes.uv;
+      const rest=new Float32Array(pos.array);
+      const pennant=prop.name==="corner-pennant";
+      windUpdates.push(t=>{
+        for(let i=0;i<pos.count;i++){
+          const free=pennant?uv.getX(i):1-uv.getY(i);
+          const wave=t*3.4+phase-free*5+uv.getX(i)*.45;
+          pos.setZ(i,free*(.19*Math.sin(wave)+.05*Math.sin(2*wave)));
+          pos.setY(i,rest[3*i+1]+free*.04*Math.cos(wave));
+        }
+        pos.needsUpdate=true;geo.computeVertexNormals();
+      });
+    }
+  }
   const facilities = [
     {route:"hero", group:tavern, height:4.8},
     {route:"shop", group:jewels, height:5.1},
     {route:"tech", group:arsenal, height:6.05},
   ].map(({route,group,height})=>{
+    extractWindProps(group);
     const model=batch(group);
     model.children[0].name=route;
     scene.add(model);
@@ -701,12 +762,11 @@ export function makeTown() {
     box(env,"#ac855a",x,.50,z,.65,.65,.73);
     for(const d of [-.21,.21])box(env,"#795e43",x+d,.5,z,.055,.67,.75);
   }
-  for(const [x,z] of [[-7.2,-7.3],[3.35,-8.2],[10.8,6.8],[-1.8,12.6]]){
-    box(env,wood,x,1.79,z,.105,3.4,.105);
+  for(const [x,z] of [[-8.55,-6.25],[2.06,-8.65],[10.8,6.8],[-1.8,12.6]]){
+    box(env,wood,x-.44,1.79,z,.105,3.4,.105);
     box(env,wood,x,3.42,z,1,.09,.1);
-    box(env,"#a64f3d",x,2.76,z,.68,1.24,.045);
-    for(const y of [2.23,3.29])box(env,"#d2a05f",x,y,z+.032,.61,.07,.03);
-    cyl(env,"#d9ad64",x,2.78,z+.045,.17,.17,.038,6).rotation.x=Math.PI/2;
+    const flag=flagCloth(.68,1.24,false,true);
+    flag.position.set(x,3.39,z+.08);env.add(flag);
   }
   // Benches, a tea table and folded cloth fill the shopfronts facing the square.
   for(const [x,z] of [[6.2,8.7],[8.1,8.15],[-5.8,-5.8]]){
@@ -821,6 +881,7 @@ export function makeTown() {
   const portalPoint = new T.Vector3();
   const portalButton = document.getElementById("town-portal")!;
   const wind=forestWind(trees);
+  extractWindProps(env);
   scene.add(batch(env),wind.model);
   const shirts=["#587f76","#a7614e","#6e7793","#ad894f","#7f9161","#a37484"];
   const models=shirts.map((c,i)=>civilian(c,i%2===0,i));
@@ -851,6 +912,7 @@ export function makeTown() {
     millWheel.rotation.z+=dt*.42;
     waterClock.value+=dt;
     wind.update(waterClock.value);
+    for(const update of windUpdates)update(waterClock.value);
     voyage+=dt*.071;
     const bz=15.9*Math.sin(voyage), speed=15.9*Math.cos(voyage);
     const bx=canalX(bz)-.20+.42*Math.cos(voyage);
