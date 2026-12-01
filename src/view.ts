@@ -2,7 +2,7 @@ import { towerScale, towerShotHeight } from "./data";
 import { cliffDepth } from "./biomes";
 import { CombatFeedback, unitScale } from "./combat-feedback";
 import * as T from "three";
-import { batch, creature, cyl, knight, towerModel } from "./art";
+import { batch, creature, cyl, flag, knight, towerModel } from "./art";
 import { Game, range } from "./game";
 import {
   dist,
@@ -151,6 +151,9 @@ export class View {
     this.ring.rotation.x = -Math.PI / 2;
     this.scene.add(this.ring);
     this.resources.set("hero", batch(knight()));
+    const rallyFlag = new T.Group();
+    flag(rallyFlag, 0, 0, 0, "#49869a");
+    this.resources.set("rallyFlag", batch(rallyFlag));
     this.resources.set("soldier", batch(knight(false)));
     const white = new T.MeshBasicMaterial({ color: 0xfffdf0 });
     for (const id of Object.keys(enemyTypes)) {
@@ -496,7 +499,15 @@ export class View {
       halo.position.set(p.x, 0.09, p.z);
       halo.scale.setScalar(0.61 * unitScale);
     }
+    const markedBarracks = new Set<number>();
     g.armies.forEach((s) => {
+      if (s.march && !markedBarracks.has(s.home)) {
+        markedBarracks.add(s.home);
+        const target = position(s.march.goal);
+        const marker = this.take("rallyFlag");
+        marker.position.set(target.x, 0.07, target.z);
+        marker.rotation.y = this.camera.rotation.y;
+      }
       if (s.hp <= 0) return;
       const m = this.take("soldier");
       m.position.set(s.stance.x, 0.06, s.stance.z);
