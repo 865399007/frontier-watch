@@ -141,6 +141,83 @@ function southGate(g:T.Group) {
   box(g,wood,0,3.95,0,4.03,.18,1.65);
   roof(g,4.83,2.35,4.05,1.03,roofColors);
 }
+const riverZ = (x:number) => 6.65 + .53*Math.sin(x*.28) - .23*Math.sin(x*.52);
+const riverWidth = 1.70;
+const bridgeSpan = 2.80;
+function bridgeRise(z:number) {
+  const t=(z-riverZ(0))/bridgeSpan;
+  return Math.max(0,1-t*t)*1.63;
+}
+
+function addRiver(env:T.Group) {
+  const verts:number[]=[];
+  for(let i=0;i<58;i++) {
+    const x=-14.5+i*.5, next=x+.5;
+    const z=riverZ(x), nz=riverZ(next);
+    for(const side of [-1,1]) {
+      beam(env,stone,[x,.19,z+side*riverWidth],[next,.19,nz+side*riverWidth],.15);
+    }
+    verts.push(x,.181,z-riverWidth,x,.181,z+riverWidth,next,.181,nz+riverWidth,
+      x,.181,z-riverWidth,next,.181,nz+riverWidth,next,.181,nz-riverWidth);
+    if(i%2===0)box(env,"#8eb9aa",x,.19,z+.91*Math.sin(i*5),.21+(i%4)*.09,.012,.032);
+  }
+  const water=new T.BufferGeometry();
+  water.setAttribute("position",new T.Float32BufferAttribute(verts,3));water.computeVertexNormals();
+  env.add(new T.Mesh(water,new T.MeshStandardMaterial({color:"#689f9a"})));
+  // Paired timber arches keep the centre of the channel clear.
+  for(let i=0;i<20;i++) {
+    const z=riverZ(0)-bridgeSpan+i*bridgeSpan/10, next=z+bridgeSpan/10;
+    const h=.16+bridgeRise(z), nh=.16+bridgeRise(next);
+    const plank=box(env,i%3===0?"#b68959":"#bf9567",0,(h+nh)/2,(z+next)/2,2.05,.12,Math.hypot(next-z,nh-h)+.018);
+    plank.rotation.x=-Math.atan2(nh-h,next-z);
+    for(const x of [-.99,.99]){
+      beam(env,wood,[x,h-.12,z],[x,nh-.12,next],.20);
+      beam(env,"#925b40",[x,h+.51,z],[x,nh+.51,next],.083);
+      if(i%2===0 || i===19) box(env,wood,x,h+.23,z,.10,.65,.10);
+      if(i%4===0 && i<17) {
+        const end=z+4*(next-z);
+        beam(env,dark,[x,h-.32,z],[x,.16+bridgeRise(end)-.12,end],.13);
+      }
+    }
+  }
+  // A landing with mooring posts, freight and a gangplank by the fish market.
+  for(let i=0;i<13;i++) box(env,"#ac845d",4.1+i*.23,.30,9.04,.22,.15,.93);
+  for(const x of [4.1,5.5,6.86])cyl(env,dark,x,.32,8.62,.075,.085,.61);
+  for(const x of [4.4,4.85])box(env,"#ae895a",x,.61,9.18,.38,.43,.41);
+}
+
+function riverBoat(covered:boolean) {
+  const g=new T.Group();
+  // Joined hull sections taper and sweep upwards at bow and stern.
+  const profile=[[-1.40,.035,.29],[-1.12,.31,.15],[-.64,.43,.09],[.58,.43,.09],[1.07,.31,.16],[1.43,.026,.34]];
+  const deck:number[]=[], hull:number[]=[];
+  for(let j=1;j<profile.length;j++){
+    const [x,w,h]=profile[j-1],[xx,ww,hh]=profile[j];
+    deck.push(x,h,-w,x,h,w,xx,hh,ww,x,h,-w,xx,hh,ww,xx,hh,-ww);
+    for(const sign of [-1,1]){
+      const a=[x,h,sign*w], b=[xx,hh,sign*ww], c=[xx,hh-.25,sign*ww*.59], d=[x,h-.25,sign*w*.59];
+      hull.push(...a,...b,...c,...a,...c,...d);
+      beam(g,"#80583e",a,b,.075);
+    }
+  }
+  for(const [v,color] of [[deck,"#ba946a"],[hull,"#704e39"]] as const) {
+    const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(v,3));geo.computeVertexNormals();
+    g.add(new T.Mesh(geo,new T.MeshStandardMaterial({color,side:T.DoubleSide})));
+  }
+  if(covered) {
+    const canopy=new T.Mesh(new T.CylinderGeometry(.39,.39,1.15,14,1,true,0,Math.PI),new T.MeshStandardMaterial({color:"#c6a875",side:T.DoubleSide}));
+    canopy.position.y=.42;
+    // Rotate the cylinder axis along the hull with its curved side above the deck.
+    canopy.rotation.set(0,0,Math.PI/2);
+    g.add(canopy);
+    for(const x of [-.55,.55])for(const z of [-.35,.35])box(g,wood,x,.28,z,.058,.42,.058);
+  } else {
+    for(const x of [-.46,.04,.52])rock(g,"#b99b6a",x,.24,.03,.28,.18,.25);
+  }
+  const pilot=civilian("#547978",true,0);pilot.scale.setScalar(.68);pilot.position.set(-.89,.16,0);pilot.rotation.y=Math.PI/2;g.add(pilot);
+  beam(g,wood,[-.88,.53,.15],[-1.33,.08,.56],.043);
+  return batch(g);
+}
 function addCityWalls(env:T.Group) {
   const span=12.95, clay="#ac9676", coping="#857e6e";
   function wall(parent:T.Group,start:number,end:number) {
@@ -158,7 +235,13 @@ function addCityWalls(env:T.Group) {
     line.position.set(span*Math.sin(line.rotation.y),0,span*Math.cos(line.rotation.y));env.add(line);
     const center=side===1?-1.4:side===3?1.4:0;
     const opening=side===0?2.65:1.08;
-    wall(line,-span,center-opening);wall(line,center+opening,span);
+    if(side===1 || side===3){
+      const channel=(side===1?-1:1)*riverZ(side===1?span:-span);
+      const gaps=[[center-opening,center+opening],[channel-1.90,channel+1.90]].sort((a,b)=>a[0]-b[0]);
+      wall(line,-span,gaps[0][0]);wall(line,gaps[0][1],gaps[1][0]);wall(line,gaps[1][1],span);
+      box(line,clay,channel,1.55,0,3.84,.55,.75);
+      box(line,coping,channel,1.88,0,4.0,.15,.86);
+    } else {wall(line,-span,center-opening);wall(line,center+opening,span);}
     const gate=new T.Group();gate.position.x=center;line.add(gate);
     if(side===0){southGate(gate);continue;}
     for(const sign of [-1,1]){
@@ -316,7 +399,7 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
   for(let i=0;i<3;i++)box(env,["#ba7767","#668e91","#cba561"][i],3.42+i*.76,1.46,-8.7,.61,1.04,.07);
 
   // Orchard terraces beside the paved southern approach.
-  for(const x of [-8.4,-5.7,-3.0])for(const z of [6.15,8.55]){
+  for(const x of [-8.4,-5.7,-3.0])for(const z of [9.0,11.45]){
     cyl(env,wood,x,.69,z,.13,.18,1.18);
     rock(env,"#738d60",x,1.56,z,.77,.81,.72);
     rock(env,"#93aa6b",x-.23,1.86,z+.07,.55,.51,.52);
@@ -328,29 +411,17 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
     box(env,["#b5a995","#bfb39d","#c9bda6"][(row+col)%3],(col-1)*.69,.144,3.36+row*.61,.675,.035,.596);
   }
 
-  // Stone-lined basin, footbridge, moored skiffs and a fish seller.
-  box(env,stone,7.8,.13,7.02,10.9,.14,2.6);
-  box(env,"#6ba5a4",7.8,.214,7.02,10.5,.035,2.22);
-  for(let i=0;i<12;i++)box(env,"#8dbeb3",3.1+i*.82,.236,6.58+.78*(i%3)/2,.36,.012,.041);
-  for(let j=0;j<9;j++){
-    const z=5.59+j*.35;
-    box(env,"#ab8058",10.5,.26+.18*Math.sin(j*Math.PI/8),z,1.72,.12,.32);
-  }
-  for(const x of [9.64,11.36]){
-    for(const z of [5.66,7,8.33])box(env,wood,x,.69,z,.095,.80,.095);
-    box(env,wood,x,1.03,7,.09,.10,2.85);
-  }
-  for(const x of [4.3,6.8]){
-    const hull=rock(env,"#80583e",x,.35,7.13,.87,.22,.37);
-    hull.rotation.y=.15;rock(env,"#b58b63",x,.49,7.13,.65,.11,.26);
-    beam(env,wood,[x-.35,.50,6.79],[x+.43,.58,7.51],.075);
-  }
-  env.add(stall(5.12,9.11,"#60878d",3));
+  addRiver(env);
+  const cargoBoat=riverBoat(true);scene.add(cargoBoat);
+  let voyage=-.83;
+  const moored=riverBoat(false);moored.position.set(5.7,.33,riverZ(5.7)+1.14);
+  moored.rotation.y=.09;scene.add(moored);
+  env.add(stall(6.95,9.64,"#60878d",3));
   addCityWalls(env);
   lane(0,13.13,2.05,2.84);
   lane(0,-12.95,1.5,1.75);lane(-1.13,-12.22,3.55,.9);
   lane(-2.52,-9.68,1.04,5.60);
-  for(const [x,z] of [[-12,-10],[-11.88,-6],[-11.8,6],[-10,12.1],[-6.6,11.72],[3.2,11.66],[12,10.5],[12,-9.6],[4,-11.99],[-2,-11.94]]){
+  for(const [x,z] of [[-12,-10],[-11.88,-6],[-11.7,3.7],[-10,12.1],[-6.6,11.72],[3.2,11.66],[12,10.5],[12,-9.6],[4,-11.99],[-2,-11.94]]){
     pine(env,x,z,.72,2);rock(env,"#8e9772",x+.62,.31,z+.36,.40,.33,.39);
   }
   // Goods arrive through the side entrances by cart.
@@ -364,7 +435,7 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
     }
     for(const dz of [-.43,.05,.42])rock(env,"#c2a77b",x,.83,z+dz,.39,.21,.24);
   }
-  for(const x of [-11.95,11.95])for(const z of [-7.6,-4.9,4.9,7.6]){
+  for(const x of [-11.95,11.95])for(const z of [-7.6,-4.9,3.5,9.65]){
     for(const dz of [-.97,.97])box(env,wood,x,.55,z+dz,.15,.96,.15);
     for(const y of [.40,.76])box(env,"#ac8960",x,y,z,.10,.10,2.08);
     rock(env,"#88996a",x-.28,.32,z-.62,.41,.26,.35);
@@ -372,7 +443,7 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
   scene.add(batch(env));
   const shirts=["#587f76","#a7614e","#6e7793","#ad894f","#7f9161","#a37484"];
   const models=shirts.map((c,i)=>civilian(c,i%2===0,i));
-  for(const [i,x,z] of [[0,-7.4,-1.87],[1,1.46,-1.5],[2,6.16,-1.52],[3,4.4,4.15],[4,-4.9,.28],[5,-3.05,.13]]){
+  for(const [i,x,z] of [[0,-7.4,-1.87],[1,1.46,-1.5],[2,6.16,-1.52],[3,4.4,4.15],[4,-4.9,.28],[5,-3.05,.13],[2,6.7,10.22],[3,5.73,9.0]]){
     const vendor=models[i].clone();vendor.position.set(x,.12,z);vendor.rotation.y=i===3?Math.PI:-.24;scene.add(vendor);
   }
   const walkers=Array.from({length:27},(_,i)=>{
@@ -383,7 +454,7 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
     let route=[[-8.8,lane],[stop-.45,lane],[stop,.17],[stop+.49,lane],[8.65,lane+.1],[8.85,2.91],[-8.75,2.95],[-8.8,lane]];
     if(i>=17) {
       route=i%2 ? [[-10.5,1.4],[-10.5,-7],[-8,-7],[2,-7],[10.5,-7],[10.5,1.4],[-10.5,1.4]]
-        : [[-10.5,2.6],[-10.5,10.4],[0,10.4],[10.5,10.4],[10.5,7],[10.5,2.6],[-10.5,2.6]];
+        : [[0,2.45],[0,10.4],[4.6,10.4],[5.45,9.25],[4.4,10.17],[.32,10.4],[.32,2.45],[0,2.45]];
     }
     if(side<0)route.reverse();
     return {model,route,index:i%(route.length-1),progress:(i*.37)%1,wait:0,speed:.77+(i%4)*.11,phase:i*1.7};
@@ -391,6 +462,11 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
   const radius = Math.hypot(4,23.1), initialYaw = Math.atan2(4,23.1);
   return (renderer:T.WebGLRenderer,dt:number,pageHeight:number,
     {angle,zoomCenter,camera}: {angle:number; zoomCenter:T.Vector2; camera:T.OrthographicCamera})=>{
+    voyage+=dt*.071;
+    const bx=10.35*Math.sin(voyage),vx=10.35*Math.cos(voyage);
+    const bz=riverZ(bx)-.32+.48*Math.cos(voyage);
+    cargoBoat.position.set(bx,.33+.016*Math.sin(voyage*28),bz);
+    cargoBoat.rotation.y=-Math.atan2((.1484*Math.cos(bx*.28)-.1196*Math.cos(bx*.52))*vx-.48*Math.sin(voyage),vx);
     for(const w of walkers){
       const a=w.route[w.index],b=w.route[w.index+1];
       if(w.wait<=0){
@@ -399,7 +475,7 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
       } else w.wait-=dt;
       const t=Math.min(1,w.progress),stride=w.wait>0?0:Math.sin(w.phase);
       const x=a[0]+(b[0]-a[0])*t, z=a[1]+(b[1]-a[1])*t;
-      const bridgeLift=Math.abs(x-10.5)<.85 && z>5.43 && z<8.55 ? .16+.18*Math.sin(Math.PI*(z-5.43)/3.12) : 0;
+      const bridgeLift=Math.abs(x)<.97 ? bridgeRise(z)+.055*(Math.abs(z-riverZ(0))<bridgeSpan?1:0) : 0;
       w.model.position.set(x,.16+bridgeLift+.025*Math.abs(stride),z);
       w.model.rotation.y=w.wait>0&&a[1]===.17?Math.PI:Math.atan2(b[0]-a[0],b[1]-a[1]);
       w.model.children[1].rotation.x=stride*.46;w.model.children[2].rotation.x=-stride*.46;
