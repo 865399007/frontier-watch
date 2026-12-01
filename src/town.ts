@@ -1,6 +1,6 @@
 import { outline } from "./biomes";
 import * as T from "three";
-import { batch, beam, box, cyl, boulder, pine, rock } from "./art";
+import { batch, beam, box, cyl, pine, rock } from "./art";
 
 const wood = "#846044", dark = "#57473b", stone = "#ad9f80";
 const roofColors = ["#415b61", "#536d72", "#5c787b"];
@@ -598,13 +598,40 @@ export function makeTown() {
     plantPine(x,z,.80+.24*Math.abs(Math.sin(x*z)));
   }
 
+  // Each shoot has a narrow base, a broad blade and a softly folded, rising tip.
+  const leafVertices:number[]=[], leafIndices:number[]=[];
+  const sections=10, sides=8;
+  for(let row=0;row<=sections;row++){
+    const t=row/sections;
+    const breadth=.006+.15*Math.sin(Math.PI*t)**.82*(.65+.55*t);
+    for(let col=0;col<sides;col++){
+      const angle=col*2*Math.PI/sides;
+      const x=breadth*Math.cos(angle);
+      leafVertices.push(x, .32*Math.sin(t*1.85)+.12*t+.27*breadth*Math.sin(angle)-.25*Math.abs(x), .52*t*t);
+      if(row<sections){
+        const a=row*sides+col,b=row*sides+(col+1)%sides;
+        leafIndices.push(a,b,a+sides,b,b+sides,a+sides);
+      }
+    }
+  }
+  const leafGeometry=new T.BufferGeometry();
+  leafGeometry.setAttribute("position",new T.Float32BufferAttribute(leafVertices,3));
+  leafGeometry.setIndex(leafIndices);leafGeometry.computeVertexNormals();
+  const leafTones=["#81945e","#98a76b","#a4af74"].map(color=>new T.MeshStandardMaterial({color}));
   // Lower tufts break the outline of the planted yards, leaving the stone streets clear.
   for(const [x,z] of [[-20,-13.6],[-19,5.6],[-7.8,-9.8],[17.6,-12.9],[13.5,-7.8],
     [17.1,-1.1],[18,6.8],[12.8,10],[8,16.6],[-6.7,17.8],[-15.4,17.4]]){
     for(let i=0;i<6;i++){
       const dx=Math.cos(i*2.39)*(.44+i*.17),dz=Math.sin(i*2.39)*(.34+i*.12);
-      boulder(env,i%2?"#a3ad71":"#8b9c63",x+dx,.28,z+dz,.34,.33+i%3*.09,.38);
-      if(i===2 || i===4) rock(env,"#deb375",x+dx,.57,z+dz,.078,.062,.075);
+      for(let j=0;j<7;j++){
+        const leaf=new T.Mesh(leafGeometry,leafTones[(i+j)%3]);
+        leaf.position.set(x+dx,.12,z+dz);
+        leaf.rotation.y=x+dz+j*2.40;
+        const upright=j>=5;
+        leaf.scale.set(1, upright?1.16:.66+.12*(j%3), upright?.51:.79+.12*(j%3));
+        env.add(leaf);
+      }
+      if(i===2 || i===4) rock(env,"#deb375",x+dx,.48,z+dz,.078,.062,.075);
     }
   }
   // Narrow quays follow the bends. Mooring stairs descend to the water at the docks.
