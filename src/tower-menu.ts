@@ -1,7 +1,7 @@
 import { Game, power, range } from "./game";
-import { TowerId, towers, rules } from "./data";
+import { TowerId, towers, rules, branches, branchCost } from "./data";
 import { svg } from "./icons";
-type Action = TowerId | "upgrade" | "sell" | "priority";
+type Action = TowerId | "upgrade" | "sell" | "priority" | "first" | "second";
 const positions = ["nw", "ne", "sw", "se"];
 const priorities = ["最前", "最近", "最高生命", "最低生命"];
 export class TowerMenu {
@@ -42,6 +42,8 @@ export class TowerMenu {
         rules.upgrades[t.level - 1] > g.gold)
     )
       return;
+    if ((id === "first" || id === "second") &&
+      (!t || t.level !== 3 || t.branch !== undefined || g.gold < branchCost)) return;
     if (id === "sell" && !t) return;
     if (this.pending !== id) {
       this.pending = id;
@@ -50,6 +52,7 @@ export class TowerMenu {
     const slot = this.index;
     this.close();
     if (id === "upgrade") g.upgrade(slot);
+    else if (id === "first" || id === "second") g.specialize(slot, id === "first" ? 0 : 1);
     else if (id === "sell") g.sell(slot);
     else g.build(slot, id as TowerId);
   }
@@ -107,13 +110,17 @@ export class TowerMenu {
       this.pending,
       t?.level,
       t?.type,
+      t?.branch,
       t?.priority,
       g.gold,
     ].join("/");
     if (key !== this.signature) {
       this.signature = key;
       this.catalog.innerHTML = t
-        ? button(
+        ? (t.level === 3 && t.branch === undefined
+          ? branches[t.type].map((v, i) => button(i === 0 ? "first" : "second", i === 0 ? "nw" : "ne", v.name, v.icon,
+              String(branchCost), g.gold < branchCost, v.desc)).join("")
+          : button(
             "upgrade",
             "n",
             cost ? "升级" : "满级",
@@ -123,10 +130,10 @@ export class TowerMenu {
             cost && g.gold < cost
               ? "还差 " + (cost - g.gold) + " 金币"
               : "升级防御塔",
-          ) +
+          )) +
           button(
             "sell",
-            "s",
+            t.level === 3 && t.branch === undefined && t.type !== "barracks" ? "sw" : "s",
             "出售",
             "coin",
             "+" + ret,
@@ -136,7 +143,7 @@ export class TowerMenu {
           (t.type !== "barracks"
             ? button(
                 "priority",
-                "e",
+                t.level === 3 && t.branch === undefined ? "se" : "e",
                 "索敌",
                 "target",
                 "",
@@ -161,10 +168,16 @@ export class TowerMenu {
             })
             .join("");
     }
+    if (t && (this.pending === "first" || this.pending === "second")) {
+      const path = branches[t.type][this.pending === "first" ? 0 : 1];
+      return path.name + " · " + path.desc + " · 再点确认";
+    }
     if (this.pending === "sell")
       return (
         "出售" + towers[t!.type].name + " · 返还 " + ret + " 金币 · 再点确认"
       );
+    if (this.pending === "upgrade" && t?.type === "barracks")
+      return "升至 " + (t.level + 1) + " 级 · 驻兵增至 " + (t.level + 2) + " 名 · 再点确认";
     if (this.pending === "upgrade")
       return (
         "升至 " +
@@ -179,6 +192,11 @@ export class TowerMenu {
       const v = towers[this.pending as TowerId];
       return v.name + " · " + v.desc + " · " + v.cost + " 金币 · 再点确认";
     }
+    if (t?.branch !== undefined) {
+      const path = branches[t.type][t.branch];
+      return path.name + " · " + path.desc + (t.type === "barracks" ? " · 点击圈内道路集结" : "");
+    }
+    if (t?.level === 3) return towers[t.type].name + " 三级 · 选择进阶方向（各 " + branchCost + " 金币）" + (t.type === "barracks" ? " · 点击圈内道路集结" : "");
     if (t?.type === "barracks") return "兵营 " + t.level + " 级 · 点击范围圈内的道路设置集结点";
     return t
       ? towers[t.type].name +

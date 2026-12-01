@@ -1,10 +1,11 @@
 import { towerScale, towerShotHeight } from "./data";
 import { cliffDepth } from "./biomes";
-import { CombatFeedback, unitScale } from "./combat-feedback";
+import { CombatFeedback, unitScale, attackColor } from "./combat-feedback";
 import * as T from "three";
 import { batch, creature, cyl, flag, knight, towerModel } from "./art";
 import { effectLifetime, Game, range } from "./game";
 import {
+  branches,
   approaches,
   dist,
   enemyTypes,
@@ -598,7 +599,7 @@ export class View {
     this.counts.clear();
     nodes.forEach((p, i) => {
       const t = g.slots[i],
-        key = t ? t.type + t.level : "";
+        key = t ? t.type + t.level + (t.branch ?? "") : "";
       if (this.keys[i] !== key) {
         const old = this.structures[i];
         if (old) {
@@ -609,7 +610,7 @@ export class View {
         }
         this.structures[i] = null;
         if (t) {
-          const m = batch(towerModel(t.type, t.level));
+          const m = batch(towerModel(t.type, t.level, t.branch));
           m.scale.setScalar(towerScale);
           m.position.set(p.x, 0.28, p.z);
           this.structures[i] = m;
@@ -625,7 +626,7 @@ export class View {
       b.classList.toggle("built", !!t);
       b.classList.toggle("chosen", i === this.selected);
       b.classList.toggle("off", this.aim);
-      b.title = (t ? towers[t.type].name : "建造点") + " " + (i + 1);
+      b.title = (t ? (t.branch === undefined ? towers[t.type].name : branches[t.type][t.branch].name) : "建造点") + " " + (i + 1);
     });
     const active = this.selected >= 0 && !this.aim,
       loc = this.aim ? this.hover : nodes[this.selected];
@@ -695,37 +696,43 @@ export class View {
         marker.rotation.y = this.camera.rotation.y;
       }
       if (s.hp <= 0) return;
-      const m = this.take(s.role);
+      const branch = g.slots[s.home]?.branch;
+      const skin = s.level === 1 ? s.role : s.role + s.level + (branch ?? "");
+      if (!this.resources.has(skin)) this.resources.set(skin, batch(knight(false, s.role, s.level, branch)));
+      const m = this.take(skin);
       m.position.set(s.stance.x, 0.06, s.stance.z);
       m.scale.setScalar(0.65 * unitScale);
       m.rotation.y = s.facing;
       this.drawAllyBar(s.stance, s.hp, rules.soldierHP * s.level, false);
     });
     for (const s of g.shots) {
-      const t = s.t / s.duration,
-        m = this.take(s.type);
-      m.position.set(
-        s.a.x + (s.b.x - s.a.x) * t,
-        towerShotHeight * (1 - t) +
-          0.68 * unitScale * t +
-          (s.type === "cannon" ? 2.6 : 0.36) * Math.sin(t * Math.PI),
-        s.a.z + (s.b.z - s.a.z) * t,
-      );
-      if (s.type === "arrow") {
-        m.scale.set(0.55, 0.55, 3.6);
-        m.lookAt(s.b.x, 0.68 * unitScale, s.b.z);
-      } else if (s.type === "mage") {
-        for (let i = 1; i <= 3; i++) {
-          const u = Math.max(0, t - 0.055 * i);
-          const mote = this.take("mage");
-          mote.position.set(
-            s.a.x + (s.b.x - s.a.x) * u,
-            towerShotHeight * (1-u) + 0.68 * unitScale * u + 0.36 * Math.sin(Math.PI*u),
-            s.a.z + (s.b.z - s.a.z) * u,
-          );
-          mote.scale.setScalar(1 - i * 0.22);
+      if(s.type === "barracks") continue;
+      const t = s.t / s.duration;
+      const key = s.type + s.level + (s.branch ?? "");
+      if (!this.resources.has(key)) {
+        const base=this.resources.get(s.type) as T.Mesh;
+        this.resources.set(key,new T.Mesh(base.geometry,new T.MeshBasicMaterial({color:attackColor(s.type,s.level,s.branch)})));
+      }
+      const trail = (s.type === "mage" ? 3 : 0) + (s.level-1)*2;
+      for(let i=0;i<=trail;i++) {
+        const u=Math.max(0,t-i*.045);
+        const m=this.take(key);
+        m.position.set(
+          s.a.x+(s.b.x-s.a.x)*u,
+          towerShotHeight*(1-u)+.68*unitScale*u+(s.type==="cannon"?2.6:.36)*Math.sin(Math.PI*u),
+          s.a.z+(s.b.z-s.a.z)*u,
+        );
+        const size=(1-i/(trail+1))*(1+.16*(s.level-1));
+        if(s.type==="arrow"){
+          m.lookAt(s.b.x,.68*unitScale,s.b.z);
+          m.scale.set(.55*size,.55*size,(s.branch===1?5:3.6)*size);
+        } else {
+          m.scale.setScalar(size);
+          if(s.type==="mage" && s.level>=3 && i>0) {
+            m.position.x+=.16*Math.cos(12*u+i);
+            m.position.y+=.16*Math.sin(12*u+i);
+          }
         }
-        m.scale.setScalar(1);
       }
     }
     for (const f of g.fx) {

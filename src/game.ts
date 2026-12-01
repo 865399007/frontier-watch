@@ -9,7 +9,7 @@ import {
   position,
   rules as R,
   total,
-  TowerId,
+  TowerId, Branch, branchCost,
   towers,
   waves,
   EnemyId,
@@ -51,6 +51,8 @@ type Soldier = {
   expires: number;
 };
 export type Tower = {
+  rightBarrel?: boolean;
+  branch?: Branch;
   type: TowerId;
   level: number;
   spent: number;
@@ -58,6 +60,8 @@ export type Tower = {
   priority: number;
 };
 export type Shot = {
+  level: number;
+  branch?: Branch;
   a: Point;
   b: Point;
   target: number;
@@ -75,12 +79,16 @@ export type Strike =
   | "shield"
   | "blast";
 export type AttackCue = {
+  level?: number;
+  branch?: Branch;
   kind: Strike;
   source: Point;
   target: Point;
   height: number;
 };
 export type ImpactCue = {
+  level?: number;
+  branch?: Branch;
   kind: Strike;
   source: Point;
   p: Point;
@@ -92,9 +100,11 @@ export type ImpactCue = {
 };
 export const effectLifetime = 0.65;
 export type Effect = { p: Point; type: string; age: number };
-export const range = (t: Tower) => towers[t.type].range + (t.level - 1) * 0.35;
+export const range = (t: Tower) => towers[t.type].range + (t.level - 1) * 0.35 +
+  (t.type === "arrow" && t.branch === 1 ? 1.75 : t.type === "barracks" && t.branch === 0 ? 1.2 : 0);
 export const power = (t: Tower) =>
-  Math.round(towers[t.type].damage * (1 + 0.78 * (t.level - 1)));
+  Math.round(towers[t.type].damage * (1 + 0.78 * (t.level - 1)) *
+    (t.type === "arrow" && t.branch === 1 ? 1.65 : t.type === "cannon" && t.branch === 0 ? 1.35 : 1));
 export function damage(raw: number, armor: number, magic = false) {
   return Math.max(1, raw * (magic ? 1 : 1 - armor));
 }
@@ -174,8 +184,26 @@ export class Game {
         s.level = t.level;
         if (s.hp > 0) s.hp += R.soldierHP;
       });
+    if (t.type === "barracks") this.recruit(i, t.level, t.level === 2 ? "soldier" : "pike");
     this.effect(nodes[i], "build");
     this.onChange();
+  }
+  specialize(i: number, branch: Branch) {
+    const t = this.slots[i];
+    if (!t || t.level !== 3 || t.branch !== undefined || this.ended || this.paused || this.gold < branchCost) return false;
+    this.gold -= branchCost;
+    t.spent += branchCost;
+    t.branch = branch;
+    if (t.type === "barracks") {
+      const squad = this.armies.filter(s => s.home === i);
+      for (const s of squad) s.role = branch === 0 ? "pike" : "hammer";
+      if (branch === 0) {
+        this.recruit(i, t.level, "pike");
+      }
+    }
+    this.effect(nodes[i], "build");
+    this.onChange();
+    return true;
   }
   sell(i: number) {
     const t = this.slots[i];
@@ -237,6 +265,15 @@ export class Game {
     this.effect(target, "move");
     return true;
   }
+  private recruit(home: number, level: number, role: SoldierRole) {
+    const squad = this.armies.filter(s => s.home === home);
+    const leader = squad[0];
+    this.soldier(home, position(leader.post.d, leader.post.lane), level, Infinity, role);
+    const recruit = this.armies[this.armies.length - 1];
+    recruit.stance.z += squad.length === 3 ? -0.44 : 0.44;
+    if (squad.length === 4) recruit.stance.x += 0.42;
+    if (leader.march) recruit.march = {...leader.march};
+  }
   private soldier(home: number, p: Point, level: number, expires: number, role: SoldierRole) {
     const post = roadSpot(p);
     this.armies.push({
@@ -272,8 +309,8 @@ export class Game {
     if (!["shield", "blast", "burst", "kill"].includes(type))
       this.onSound(type);
   }
-  private attack(kind: Strike, source: Point, target: Point, height: number) {
-    this.onAttack({ kind, source, target, height });
+  private attack(kind: Strike, source: Point, target: Point, height: number, level = 1, branch?: Branch) {
+    this.onAttack({ kind, source, target, height, level, branch });
     this.onSound("attack-" + kind);
   }
   private enemySwing(e: Enemy, target: Point) {
@@ -287,12 +324,13 @@ export class Game {
     magic = false,
     kind: Strike = magic ? "mage" : "melee",
     source: Point = e.p,
+    level = 1, branch?: Branch,
   ) {
     if (e.hp <= 0) return;
     const amount = damage(raw, types[e.type].armor, magic);
     e.hp -= amount;
     this.onImpact({
-      kind,
+      kind, level, branch,
       source: { ...source },
       p: { ...e.p },
       id: e.id,
@@ -494,8 +532,8 @@ export class Game {
       foe.facing = heading(foe.p, s.stance, foe.facing);
       blocked.add(foe.id);
       if (s.cd <= 0) {
-        this.attack("melee", s.stance, foe.p, 0.56);
-        this.hit(foe, (s.role === "hammer" ? 12 : 7) * s.level, false, "melee", s.stance);
+        this.attack("melee", s.stance, foe.p, 0.56, s.level, this.slots[s.home]?.branch);
+        this.hit(foe, (s.role === "hammer" ? 12 : 7) * s.level, false, "melee", s.stance, s.level, this.slots[s.home]?.branch);
         if (s.role === "hammer") foe.stun = Math.max(foe.stun, 0.45);
         s.cd = s.role === "hammer" ? 1.6 : 1;
       }
@@ -508,24 +546,34 @@ export class Game {
     this.armies = this.armies.filter((s) => s.expires > 0);
     this.slots.forEach((t, i) => {
       if (!t || t.type === "barracks" || (t.cd -= dt) > 0) return;
-      const e = this.targets(t, nodes[i])[0];
-      if (!e) {
+      const targets = this.targets(t, nodes[i]);
+      if (!targets.length) {
         t.cd = 0.15;
         return;
       }
-      this.attack(t.type, nodes[i], e.p, towerShotHeight);
-      this.shots.push(
-        this.shotPool.acquire({
-          a: nodes[i],
-          b: { ...e.p },
-          target: e.id,
-          type: t.type,
-          damage: power(t),
-          t: 0,
-          duration: t.type === "cannon" ? 0.43 : 0.22,
-        }),
-      );
-      t.cd = towers[t.type].interval;
+      const dual = (t.type === "arrow" && t.branch === 0) || (t.type === "mage" && t.branch === 1);
+      for (const [barrel,e] of targets.slice(0, dual ? 2 : 1).entries()) {
+        const source = {...nodes[i]};
+        if (dual) source.x += barrel === 0 ? -0.32 : 0.32;
+        if (t.type === "cannon" && t.branch === 1) {
+          source.x += t.rightBarrel ? 0.36 : -0.36;
+          t.rightBarrel = !t.rightBarrel;
+        }
+        this.attack(t.type, source, e.p, towerShotHeight, t.level, t.branch);
+        this.shots.push(
+          this.shotPool.acquire({
+            a: source,
+            b: { ...e.p },
+            target: e.id,
+            type: t.type,
+            level: t.level, branch: t.branch,
+            damage: power(t),
+            t: 0,
+            duration: t.type === "cannon" ? 0.43 : 0.22,
+          }),
+        );
+      }
+      t.cd = towers[t.type].interval * (t.type === "cannon" && t.branch === 1 ? 0.6 : 1);
     });
     for (const s of this.shots) {
       const e = this.enemies.find((e) => e.id === s.target && e.hp > 0);
@@ -534,25 +582,27 @@ export class Game {
       if (s.t < s.duration) continue;
       if (s.type === "cannon") {
         this.enemies
-          .filter((f) => f.type !== "bat" && dist(f.p, s.b) < 1.65)
+          .filter((f) => f.type !== "bat" && dist(f.p, s.b) < (s.branch === 0 ? 2.4 : 1.65))
           .forEach((f) =>
             this.hit(
               f,
               s.damage,
               false,
               "cannon",
-              dist(f.p, s.b) > 0.12 ? s.b : s.a,
+              dist(f.p, s.b) > 0.12 ? s.b : s.a, s.level, s.branch,
             ),
           );
         this.effect(s.b, "burst");
-      } else if (e)
+      } else if (e) {
+        if (s.type === "mage" && s.branch === 0) e.stun = Math.max(e.stun, 0.65);
         this.hit(
           e,
           s.damage,
           s.type === "mage",
           s.type === "mage" ? "mage" : "arrow",
-          s.a,
+          s.a, s.level, s.branch,
         );
+      }
     }
     this.shots = this.shots.filter((s) => {
       if (s.t < s.duration) return true;

@@ -1,7 +1,7 @@
 import * as T from "three";
 import { effectLifetime } from "./game";
 import type { AttackCue, ImpactCue, Strike } from "./game";
-import type { Point } from "./data";
+import type { Branch, Point } from "./data";
 
 const style: Record<Strike, { color: string; force: number }> = {
   arrow: { color: "#ffe8a1", force: 0.5 },
@@ -12,6 +12,16 @@ const style: Record<Strike, { color: string; force: number }> = {
   shield: { color: "#a4efff", force: 0.94 },
   blast: { color: "#ffae69", force: 1.35 },
 };
+const attackPalette = {
+  arrow: ["#d5ac65","#a8d98c","#ffdc72","#9ae7a0","#ffe5a0"],
+  mage: ["#bc89dc","#a9a4ff","#eca8fa","#9debff","#ffe5a1"],
+  cannon: ["#6e6356","#df9d58","#ff9952","#ffb14e","#f8d586"],
+  melee: ["#fff0bb","#c0dcde","#e9c881","#a4ebe5","#f3aa75"],
+};
+export function attackColor(kind: Strike, level: number, branch?: Branch) {
+  if(kind !== "arrow" && kind !== "mage" && kind !== "cannon" && kind !== "melee") return style[kind].color;
+  return attackPalette[kind][branch === undefined ? level-1 : 3+branch];
+}
 type Contact = ImpactCue & {
   age: number;
   force: number;
@@ -234,12 +244,21 @@ export class CombatFeedback {
       ctx.translate(p.x, p.y);
       ctx.rotate(angle);
       ctx.globalAlpha = 1 - t;
-      ctx.strokeStyle = style[s.kind].color;
-      ctx.fillStyle = style[s.kind].color;
+      const tier = s.level ?? 1;
+      const color = tier > 1 ? attackColor(s.kind,tier,s.branch) : style[s.kind].color;
+      ctx.strokeStyle = ctx.fillStyle = color;
       if (unitAttack) {
         ctx.lineWidth = 3 * (1 - t) + 1;
         ctx.beginPath();
-        ctx.arc(0, 0, 6 + t * 11, -1.25 + t, 1.0 + t);
+        if (s.kind === "melee" && s.branch === 0) {
+          ctx.moveTo(-3, 0);ctx.lineTo(15 + 7*t, 0);
+        } else {
+          ctx.arc(0, 0, 6 + t * 11, -1.25 + t, 1.0 + t);
+          if(tier >= 2) {
+            ctx.moveTo(0,-5);
+            ctx.arc(0,0,5+t*6,-Math.PI/2,0.9+t);
+          }
+        }
         ctx.stroke();
       } else if (s.kind === "mage") {
         ctx.lineWidth = 2;
@@ -259,13 +278,35 @@ export class CombatFeedback {
     for (const h of this.hits) {
       const p = this.pixel(h.p, height(h.type)),
         t = h.age,
-        color = style[h.kind].color;
+        color = (h.level ?? 1) > 1 ? attackColor(h.kind, h.level ?? 1, h.branch) : style[h.kind].color;
       if (t < sparkDuration) {
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.globalAlpha = 1 - t / sparkDuration;
         ctx.fillStyle = color;
-        const arms = h.force >= 1 ? 9 : 6;
+        const tier = h.level ?? 1;
+        if (tier >= 2) {
+          const radius = (4 + 13 * t/sparkDuration) * this.labelScale;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = tier >= 3 ? 2 : 1;
+          ctx.beginPath();
+          if (h.kind === "mage") {
+            const sides = h.branch === 0 ? 6 : 4;
+            for(let i=0;i<=sides;i++) {
+              const a=i*2*Math.PI/sides+t*4;
+              if (i===0) ctx.moveTo(radius*Math.cos(a),radius*Math.sin(a));
+              else ctx.lineTo(radius*Math.cos(a),radius*Math.sin(a));
+            }
+          } else if(h.kind === "arrow" || h.kind === "melee") {
+            ctx.moveTo(-radius,-radius*.7);ctx.lineTo(radius,radius*.7);
+            if(tier>=3){ctx.moveTo(radius,-radius*.7);ctx.lineTo(-radius,radius*.7);}
+          } else {
+            ctx.ellipse(0,0,radius*1.25,radius*.55,0,0,Math.PI*2);
+            if(tier>=3){ctx.moveTo(radius*.7,0);ctx.ellipse(0,0,radius*.7,radius*.3,0,0,Math.PI*2);}
+          }
+          ctx.stroke();
+        }
+        const arms = (h.force >= 1 ? 9 : 6) + tier - 1;
         for (let i = 0; i < arms; i++) {
           const a = (i * Math.PI * 2) / arms + h.seed * 0.87;
           const inner = 2 + (t / sparkDuration) * 12 * h.force,

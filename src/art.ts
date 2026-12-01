@@ -1,7 +1,7 @@
 import * as T from "three";
 import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { TowerId } from "./data";
+import { Branch, TowerId } from "./data";
 const mats = new Map<string, T.MeshStandardMaterial>(),
   geos = new Map<string, T.BufferGeometry>();
 function mat(c: string) {
@@ -166,13 +166,19 @@ export function pine(
     a.rotation.y = i * 0.42;
   }
 }
-export function towerModel(type: TowerId, level = 1) {
+export function towerModel(type: TowerId, level = 1, branch?: Branch) {
   const g = new T.Group(),
     stone = "#d6c5a1",
     rim = "#a38c69",
     wood = "#885c3d",
     timber = "#b27b48";
   cyl(g, rim, 0, 0.12, 0, 0.95, 1, 0.24, 8);
+  if (level >= 2) {
+    for (let i=0; i<8; i++) {
+      const a=i*Math.PI/4;
+      box(g, i%2 ? rim : stone, .8*Math.sin(a), .32, .8*Math.cos(a), .62,.32,.27).rotation.y=a;
+    }
+  }
   if (type === "arrow") {
     // The exposed upper deck keeps the ranger visible from above.
     for (const x of [-0.46, 0.46]) {
@@ -198,6 +204,26 @@ export function towerModel(type: TowerId, level = 1) {
       beam(g, "#d4a863", bow[1], bow[2], 0.075);
       beam(g, "#f0dbab", bow[0], bow[2], 0.027);
     }
+    if (level >= 3) {
+      for (const x of [-.72,.72]) cyl(g,wood,x,2.15,-.55,.075,.1,1.38,7);
+      if (branch !== 1) {
+        for (const side of [-1,1]) {
+          const roof=box(g,branch===0?"#386954":"#808454",0,2.86,-.32+side*.32,1.88,.15,.83);
+          roof.rotation.x=side*.46;
+        }
+        if (branch===0) {
+          for(const x of [-.82,.82]) rock(g,"#70945d",x,2.75,-.22,.5,.43,.6);
+          rock(g,"#89a569",0,3.13,-.53,.88,.34,.61);
+        }
+      } else {
+        box(g,wood,0,2.6,-.28,.44,.45,.68);
+        box(g,"#94704e",0,2.92,.12,.25,.23,1.55);
+        for(const side of [-1,1]){
+          beam(g,"#cdac73",[0,2.96,.42],[side*.95,2.96,-.07],.15);
+          beam(g,"#554a3f",[side*.95,2.96,-.07],[0,2.96,-.52],.035);
+        }
+      }
+    }
   }
   if (type === "barracks") {
     box(g, stone, -0.08, 0.78, 0, 1.48, 1.12, 1.3);
@@ -217,6 +243,27 @@ export function towerModel(type: TowerId, level = 1) {
       const a = i * Math.PI / 3;
       box(g, stone, 0.62 + 0.31*Math.cos(a), 1.92, -0.35 + 0.31*Math.sin(a), 0.21, 0.32, 0.21);
     }
+    if (level >= 2) {
+      box(g,rim,-.21,1.18,.72,.99,.22,.31);
+      for(const x of [-.66,.24]) box(g,stone,x,.76,.74,.19,1.1,.27);
+      cyl(g,"#557e90",.62,2.26,-.35,0,.63,.64,6);
+    }
+    if(level >= 3) {
+      cyl(g,stone,-.65,1.32,-.36,.39,.46,2.15,8);
+      cyl(g,branch===1?"#854c42":"#476c80",-.65,2.68,-.36,0,.61,.77,8);
+      if(branch===0) {
+        for(const x of [-.57,-.12,.33]) {
+          beam(g,wood,[x,.33,.87],[x+.09,2.44,.83],.065);
+          cyl(g,"#d9e1d6",x+.09,2.6,.83,0,.13,.36,4);
+        }
+      } else if(branch===1) {
+        box(g,"#665852",0,1.55,.78,1.42,.31,.42);
+        for(const x of [-.57,.56]) {
+          beam(g,wood,[x,.52,.8],[-x,1.65,.8],.13);
+          box(g,"#877c70",-x,1.65,.82,.45,.28,.31);
+        }
+      }
+    }
   }
   if (type === "mage") {
     cyl(g, "#80768b", 0, 0.9, 0, 0.47, 0.82, 1.34, 7);
@@ -233,27 +280,97 @@ export function towerModel(type: TowerId, level = 1) {
     cyl(g, "#a878be", 0, 2.14, 0, 0.39, 0.035, 0.59, 5);
     cyl(g, "#ddbbef", 0, 2.72, 0, 0.015, 0.39, 0.57, 5);
     rock(g, "#efca84", 0, 1.09, 0.6, 0.11, 0.19, 0.085);
+    if(level >= 2) {
+      for(const x of [-.63,.63]) {
+        cyl(g,"#686473",x,.83,.27,.21,.34,1.2,6);
+        cyl(g,"#b99ccb",x,1.65,.27,0,.24,.54,5);
+      }
+    }
+    if(level >= 3) {
+      const second=halo.clone();
+      second.rotation.set(-.62,-.48,.42);
+      g.add(second);
+      if(branch!==undefined) {
+        const ice=branch===0;
+        for(const x of [-.75,.75]) {
+          cyl(g,ice?"#6facc2":"#8570a7",x,1.92,-.18,.29,.13,1.22,5);
+          if(ice) cyl(g,"#c2edf0",x,2.93,-.18,0,.29,.85,5);
+          else {
+            rock(g,"#eec786",x,2.78,-.18,.38,.39,.38);
+            const orbit=halo.clone();orbit.position.set(x,2.78,-.18);orbit.scale.setScalar(.66);g.add(orbit);
+          }
+        }
+      }
+    }
   }
   if (type === "cannon") {
-    box(g, "#8b7560", 0, 0.62, 0, 1.6, 0.79, 1.35);
-    box(g, "#5e5250", 0, 0.97, 0, 1.77, 0.19, 1.45);
-    box(g, "#493e35", -0.21, 0.58, 0.69, 0.53, 0.43, 0.07);
-    box(g, "#e39b51", -0.21, 0.55, 0.74, 0.37, 0.19, 0.04);
-    for (const x of [-0.32,-0.10]) box(g, "#4d4340", x, 0.59, 0.77, 0.055, 0.35, 0.04);
-    cyl(g, "#89694e", -0.63, 1.57, -0.48, 0.19, 0.26, 1.25, 8);
-    cyl(g, "#464c48", -0.63, 2.20, -0.48, 0.25, 0.24, 0.17, 8);
-    const mortar = new T.Group();
-    mortar.position.set(0.16,1.38,0.08);
-    mortar.rotation.set(0.56,0,-0.22);
-    g.add(mortar);
-    cyl(mortar, "#44565a", 0, 0.27, 0, 0.49, 0.34, 1.14, 10);
-    cyl(mortar, "#b48b52", 0, 0.22, 0, 0.45, 0.43, 0.13, 10);
-    cyl(mortar, "#cba56b", 0, 0.84, 0, 0.56, 0.54, 0.21, 10);
-    cyl(mortar, "#273738", 0, 0.95, 0, 0.39, 0.39, 0.024, 10);
+    const heavy = branch === 0, twin = branch === 1;
+    const deck = [.31, .50, .69][level - 1];
+    cyl(g, "#82745e", 0, deck / 2, 0, 1.02, 1.12, deck, 8);
+    for (let i = -2; i <= 2; i++) {
+      box(g, i % 2 ? wood : timber, i * .34, deck, 0, .33, .14, 1.76 - Math.abs(i) * .19);
+    }
+
+    const carriage = new T.Group();
+    carriage.position.y = deck + .07;
+    carriage.rotation.y = -.72;
+    g.add(carriage);
+    const axle = heavy ? .53 : .40;
+    const width = twin || heavy ? .68 : .49;
+    for (const side of [-1, 1]) {
+      const x = side * width;
+      beam(carriage, wood, [x, axle + .23, .18], [x * .53, .12, -.92], .25);
+      const cheek = box(carriage, level === 3 ? "#83513c" : timber, x, axle + .11, 0, .22, .48, .92);
+      cheek.rotation.x = -.12;
+      // Open spokes leave a readable gap between the iron tyre and the axle.
+      const wheel = new T.Group();
+      wheel.position.set(x + side * .13, axle, .04);
+      wheel.rotation.y = Math.PI / 2;
+      carriage.add(wheel);
+      shape("gun-wheel", () => new T.TorusGeometry(1, .18, 6, 16),
+        "#464945", 0, 0, 0, axle * .86, axle * .86, axle * .86, wheel);
+      for (let i = 0; i < 3; i++) {
+        box(wheel, timber, 0, 0, 0, .09, axle * 1.6, .11).rotation.z = i * Math.PI / 3;
+      }
+      cyl(wheel, "#76614a", 0, 0, 0, .13, .13, .28, 8).rotation.x = Math.PI / 2;
+    }
+    const barrels = twin ? [-.33, .33] : [0];
+    for (const x of barrels) {
+      const barrel = new T.Group();
+      barrel.position.set(x, axle + (heavy ? .59 : .42), -.06);
+      barrel.rotation.x = heavy ? .88 : 1.35;
+      const radius = heavy ? .61 : twin ? .29 : .34 + .035 * (level - 1);
+      barrel.scale.set(radius, heavy ? .72 : .83 + level * .07, radius);
+      carriage.add(barrel);
+      // The casting has a rounded breech, a reinforced muzzle and a recessed bore.
+      shape("gun-casting", () => new T.LatheGeometry([
+        [0,-.82],[.54,-.79],[.91,-.67],[1,-.46],[.99,-.22],[.90,.10],
+        [.77,.67],[.92,.71],[.95,.89],[.89,.94],[.65,.94],[.63,.50],
+      ].map(([r,y]) => new T.Vector2(r,y)), 20),
+        heavy ? "#524b46" : "#414d50", 0, 0, 0, 1, 1, 1, barrel);
+      cyl(barrel, "#171d20", 0, .50, 0, .64, .64, .02, 20);
+      cyl(barrel, level === 1 ? "#586265" : "#ad804b", 0, -.29, 0, 1.04, 1.05, .10, 20);
+    }
+    if (level >= 2) {
+      // Ready rounds sit in a timber rack at the rear of the emplacement.
+      box(g, wood, .36, deck + .15, -.66, .82, .15, .55);
+      for (const [x,y,z] of [[.13,0,-.68],[.54,0,-.68],[.35,0,-.40],[.34,.29,-.58]]) {
+        rock(g, "#353d40", x, deck + .35 + y, z, .21, .21, .21);
+      }
+    }
+    if (level === 3) {
+      for (const side of [-1, 1]) {
+        const x = side * .84;
+        box(g, "#9e8970", x, deck + .17, -.30, .29, .38, .98);
+        for (const z of [-.67, .06]) {
+          box(g, "#c9b795", x, deck + .45, z, .35, .26, .28);
+        }
+      }
+    }
   }
   return g;
 }
-export function knight(hero = true, role: import("./game").SoldierRole = "soldier") {
+export function knight(hero = true, role: import("./game").SoldierRole = "soldier", level = 1, branch?: Branch) {
   const g = new T.Group();
   for (const x of [-0.16, 0.16]) box(g, "#464d4d", x, 0.22, 0, 0.22, 0.4, 0.24);
   box(g, hero ? "#375676" : "#39706c", 0, 0.63, 0, 0.6, 0.55, 0.4);
@@ -279,6 +396,18 @@ export function knight(hero = true, role: import("./game").SoldierRole = "soldie
   } else {
     beam(g, "#dce0cc", [0.43, 0.57, 0.18], [0.58, 1.35, 0.2], 0.1);
   box(g, "#d4a344", 0.45, 0.71, 0.18, 0.3, 0.09, 0.11);
+  }
+  if(!hero && level>=2) {
+    box(g,"#879a9c",0,.76,.18,.57,.42,.18);
+    for(const x of [-.33,.33]) rock(g,"#a9b8ae",x,.9,0,.25,.18,.26);
+    box(g,"#517586",0,.58,-.24,.59,.68,.09);
+  }
+  if(!hero && level>=3) {
+    const metal=branch===1?"#a78060":"#c4bc93";
+    box(g,metal,0,1.17,.28,.58,.18,.11);
+    rock(g,branch===0?"#469394":branch===1?"#a65643":"#b38c53",0,1.6,-.08,.16,.28,.36);
+    for(const x of [-.26,.26]) box(g,metal,x,1.02,.09,.13,.35,.31);
+    if(branch===1) box(g,"#71544c",0,.66,.25,.64,.52,.16);
   }
   return g;
 }

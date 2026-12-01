@@ -197,3 +197,50 @@ test("兵营士兵在集结点附近沿路接敌，近战后归队", () => {
   assert.deepEqual(soldier.road, post);
   assert.equal(soldier.targetId, undefined);
 });
+
+test("三级塔的两种进阶互斥，费用计入出售返还", () => {
+  for (const type of ["arrow","mage","barracks","cannon"] as const) {
+    for (const branch of [0,1] as const) {
+      const g=new Game();
+      g.gold=1000;
+      g.build(0,type);
+      assert.equal(g.specialize(0,branch),false);
+      g.upgrade(0);
+      if(type==="barracks") assert.equal(g.armies.length,3);
+      g.upgrade(0);
+      if(type==="barracks") assert.equal(g.armies.length,4);
+      const before=g.gold;
+      g.gold=239;
+      assert.equal(g.specialize(0,branch),false);
+      g.gold=before;
+      assert.ok(g.specialize(0,branch));
+      assert.equal(g.gold,before-240);
+      assert.equal(g.specialize(0,branch===0?1:0),false);
+      if(type==="barracks") {
+        assert.equal(g.armies.length,branch===0?5:4);
+        assert.ok(g.armies.every(s=>s.role===(branch===0?"pike":"hammer") && s.level===3));
+      }
+      const refund=Math.floor(g.slots[0]!.spent*rules.refund);
+      g.sell(0);
+      assert.equal(g.gold,before-240+refund);
+      assert.equal(g.armies.length,0);
+    }
+  }
+});
+
+test("投射物保留发射时的等级与专精，双目标和冰冻按实际分支生效", () => {
+  for(const type of ["arrow","mage","cannon"] as const) for(const branch of [0,1] as const){
+    const g=new Game();
+    g.gold=2000;
+    g.build(0,type);g.upgrade(0);g.upgrade(0);g.specialize(0,branch);
+    const d=nearest(nodes[0]);
+    for(let j=0;j<2;j++)g.enemies.push({type:"orc",facing:0,id:j+1,d:d+j*.2,p:position(d+j*.2),hp:1000,max:1000,stun:0,flash:0});
+    g.step(rules.step);
+    assert.equal(g.shots.length,(type==="arrow" && branch===0)||(type==="mage" && branch===1)?2:1);
+    assert.ok(g.shots.every(s=>s.level===3 && s.branch===branch));
+    g.sell(0);
+    advance(g,15);
+    assert.ok(g.enemies.some(e=>e.hp<1000));
+    assert.equal(g.enemies.some(e=>e.stun>0),type==="mage" && branch===0);
+  }
+});

@@ -95,6 +95,26 @@ export const towers = {
   },
 };
 export type TowerId = keyof typeof towers;
+export type Branch = 0 | 1;
+export const branchCost = 240;
+export const branches = {
+  arrow: [
+    {name: "林卫双弓", desc: "两名游侠同时射击两个目标", icon: "army"},
+    {name: "鹰眼弩台", desc: "射程增加，单发重弩伤害更高", icon: "target"},
+  ],
+  barracks: [
+    {name: "银槊营", desc: "五名长枪兵分头拦截，集结范围扩大", icon: "army"},
+    {name: "铁锤堡", desc: "四名重锤卫士，击中敌人时造成眩晕", icon: "shield"},
+  ],
+  mage: [
+    {name: "霜晶塔", desc: "冰晶短暂冻结命中的敌人", icon: "shield"},
+    {name: "双星塔", desc: "双星同时向两个目标发射魔弹", icon: "target"},
+  ],
+  cannon: [
+    {name: "地鸣炮", desc: "重弹威力更强，爆炸范围扩大", icon: "bomb"},
+    {name: "双联炮", desc: "双炮交替开火，装填时间缩短", icon: "army"},
+  ],
+} as const;
 export const enemyTypes = {
   goblin: { name: "哥布林", hp: 55, speed: 1.35, armor: 0, reward: 8, leak: 1 },
   wolf: {
