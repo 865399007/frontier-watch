@@ -359,7 +359,7 @@ export class View {
   private inputs() {
     const c = this.renderer.domElement;
     const townRoute = (target: EventTarget | null) =>
-      target instanceof Element ? target.closest<HTMLElement>("[data-town-route]")?.dataset.townRoute : undefined;
+      target instanceof HTMLElement ? target.dataset.townRoute : undefined;
     for (const button of Array.from(document.querySelectorAll<HTMLButtonElement>("[data-town-route]"))) {
       button.onclick = e => { if (e.detail === 0) location.hash = button.dataset.townRoute!; };
     }
