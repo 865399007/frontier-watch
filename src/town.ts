@@ -394,10 +394,10 @@ function meadowTexture(){
   const ctx=canvas.getContext("2d")!;
   let seed=73;
   const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-  ctx.fillStyle="#c4c887";ctx.fillRect(0,0,512,512);
+  ctx.fillStyle="#bdc58e";ctx.fillRect(0,0,512,512);
   for(let i=0;i<2800;i++){
     const x=rand()*512,y=rand()*512,r=i<300?6+rand()*28:.6+rand()*2.0;
-    ctx.fillStyle=i%3?"rgba(144,155,91,.12)":"rgba(243,217,146,.26)";
+    ctx.fillStyle=i%3?"rgba(144,155,91,.12)":"rgba(231,220,165,.23)";
     ctx.beginPath();ctx.ellipse(x,y,r,r*(.32+.44*rand()),rand()*2,0,Math.PI*2);ctx.fill();
   }
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
@@ -408,7 +408,7 @@ export function makeTown() {
   const scene=new T.Scene(),env=new T.Group();
   // Cool skylight keeps shaded tiles legible while the sun warms exposed stone.
   const sky = new T.HemisphereLight(0xe1ecf6, 0xd9c4a5, 1.58);
-  const sun = new T.DirectionalLight(0xffdfb8, 3.65);
+  const sun = new T.DirectionalLight(0xffe9cf, 3.48);
   sun.position.set(-20, 32, 11);
   sun.castShadow = true;
   scene.add(sky, sun);
