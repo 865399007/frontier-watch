@@ -1,6 +1,6 @@
 import * as T from "three";
 import { Point, pt, dist } from "./data";
-import { batch, rock, cyl } from "./art";
+import { batch, boulder, rock, cyl } from "./art";
 
 type Section = { left: Point; right: Point; d: number };
 const mix = (a: Point, b: Point, t: number) =>
@@ -238,7 +238,7 @@ export function forestCreek(rim: Point[], props: T.Group, broad = false) {
   ]) {
     const s = sections[i],
       p = mix(s.left, s.right, (side + 1) * 0.5);
-    rock(props, "#909987", p.x, -0.07, p.z, size, 0.52 * size, size * 0.76);
+    boulder(props, "#909987", p.x, -0.07, p.z, size, 0.52 * size, size * 0.76);
     if (i % 2 === 0) {
       const edge = side < 0 ? s.left : s.right;
       for (let j = 0; j < 3; j++) {

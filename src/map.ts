@@ -12,7 +12,7 @@ import * as T from "three";
 import { forestCreek } from "./creek";
 import { woodlandLife, inWildlifeClearing } from "./wildlife";
 import { forestWind } from "./environment";
-import { batch, beam, box, cyl, flag, pine, rock } from "./art";
+import { batch, boulder, beam, box, cyl, flag, pine, rock } from "./art";
 import { dist, nodes, path, Point, pt } from "./data";
 let seed = 17;
 function rand() {
@@ -215,7 +215,7 @@ export function makeMap() {
       } else if (rand() > 0.65) {
         const before = g.children.length;
         for (let k = 0; k < 3; k++)
-          rock(
+          boulder(
             g,
             k % 2 ? "#9da697" : "#aeb5a3",
             x + rand() * 0.42,
@@ -285,7 +285,7 @@ export function makeMap() {
     box(gate, "#edc979", 0, 1.61, 0.48, 0.12, 0.24, 0.04);
     for (let i = 0; i < 9; i++) {
       const a = (i * Math.PI) / 8;
-      rock(
+      boulder(
         g,
         i % 2 ? "#7a8873" : "#909780",
         -12.1,
@@ -296,7 +296,7 @@ export function makeMap() {
         0.58,
       );
     }
-    rock(g, "#344b42", -12.45, 0.68, -1, 0.48, 1.06, 1.18);
+    boulder(g, "#344b42", -12.45, 0.68, -1, 0.48, 1.06, 1.18);
     for (const [x, z, len] of [
       [-5.8, -5.05, 2.3],
       [0.2, 6.35, 2.7],

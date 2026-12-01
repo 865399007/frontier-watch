@@ -1,4 +1,5 @@
 import * as T from "three";
+import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { TowerId } from "./data";
 const mats = new Map<string, T.MeshStandardMaterial>(),
@@ -55,6 +56,21 @@ export const rock = (
   d: number,
 ) =>
   shape("rock", () => new T.IcosahedronGeometry(1, 2), c, x, y, z, w, h, d, g);
+// Broad fracture planes and clipped corners for exposed stone.
+export function boulder(g: T.Object3D, color: string, x: number, y: number,
+  z: number, width: number, height: number, depth: number) {
+  const stone = shape("fractured-stone", () => {
+    const corners = [
+      [-0.85,-0.68,-0.52], [0.45,-0.82,-0.76], [0.9,-0.51,0.32],
+      [0.32,-0.75,0.9], [-0.72,-0.71,0.7], [-1,0.13,0.35],
+      [-0.74,0.72,-0.6], [0.46,0.93,-0.53], [0.96,0.18,-0.39],
+      [0.76,0.57,0.61], [-0.18,0.65,0.89],
+    ];
+    return new ConvexGeometry(corners.map(([a,b,c]) => new T.Vector3(a,b,c)));
+  }, color, x, y, z, width, height, depth, g);
+  stone.rotation.y = Math.sin(x * 13 + z * 7) * Math.PI;
+  return stone;
+}
 export const cyl = (
   g: T.Object3D,
   c: string,
