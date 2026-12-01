@@ -316,36 +316,69 @@ function addCityWalls(env:T.Group) {
   const span=wallSpan, clay="#bbab99", coping="#9a9286";
   function wall(parent:T.Group,start:number,end:number) {
     const length=end-start,mid=(start+end)/2;
-    box(parent,"#a39787",mid,.28,0,length,.50,.86);
-    box(parent,clay,mid,1.12,0,length,1.85,.96);
-    box(parent,"#ad9e89",mid,.33,.12,length,.51,1.14);
-    box(parent,coping,mid,2.09,0,length,.15,1.06);
-    const bays=Math.ceil(length/.88);
-    for(let i=0;i<bays;i++)
-      box(parent,"#c4b5a0",start+(i+.5)*length/bays,2.32,.31,.53,.39,.36);
+    // The battered masonry narrows upwards. Each side of a course follows that slope.
+    const top=2.77, courses=7, halfWidth=(y:number)=>1.15-.25*y/top;
+    box(parent,"#948978",mid,top/2,0,length,top,1.74);
+    const shades=["#afa28e","#b4a894","#aa9e8b","#b9ac99","#b0a490"];
+    for(let row=0;row<courses;row++){
+      const base=row*top/courses, crown=(row+1)*top/courses;
+      const profile=new T.Shape();
+      profile.moveTo(-halfWidth(base),base);profile.lineTo(halfWidth(base),base);
+      profile.lineTo(halfWidth(crown),crown-.014);profile.lineTo(-halfWidth(crown),crown-.014);profile.closePath();
+      const course=new T.Mesh(new T.ExtrudeGeometry(profile,{depth:length,bevelEnabled:false}),
+        new T.MeshStandardMaterial({color:shades[row%shades.length]}));
+      course.rotation.y=Math.PI/2;course.position.x=start;parent.add(course);
+      const pitch=1.45;
+      for(let x=start+pitch*(row%2?.45:.92);x<end-.05;x+=pitch){
+        for(const face of [-1,1]){
+          const seam=box(parent,"#9b907e",x,(base+crown)/2,face*halfWidth((base+crown)/2),.025,crown-base-.045,.018);
+          seam.rotation.x=-face*Math.atan(.25/top);
+        }
+      }
+    }
+    // A paved wall walk runs between the high outer battlement and the low inner curb.
+    box(parent,coping,mid,top,0,length,.12,1.88);
+    const bays=Math.ceil(length/1.12),pitch=length/bays;
+    box(parent,"#b1a48e",mid,top+.27,.79,length,.52,.30);
+    box(parent,"#b6aa96",mid,top+.16,-.82,length,.30,.22);
+    for(let i=0;i<bays;i++){
+      const x=start+(i+.5)*pitch;
+      box(parent,i%3?"#c3b7a1":"#b9ad99",x,top+.074,-.05,pitch-.028,.055,1.34);
+      box(parent,clay,x,top+.73,.79,pitch*.59,.45,.32);
+      box(parent,"#c8bba5",x,top+.98,.79,pitch*.64,.085,.37);
+    }
   }
+  const towerEdge=1.34;
   for(let side=0;side<4;side++){
     const line=new T.Group();
     line.rotation.y=side*Math.PI/2;
     line.position.set(span*Math.sin(line.rotation.y),0,span*Math.cos(line.rotation.y));env.add(line);
-    if(side!==0){wall(line,-span,span);continue;}
+    if(side===2){wall(line,-span+towerEdge,span-towerEdge);continue;}
+    const opening=side===0?3.13:towerEdge;
+    wall(line,-span+towerEdge,-opening);wall(line,opening,span-towerEdge);
+    if(side!==0)continue;
     const center=0;
-    wall(line,-span,-2.65);wall(line,2.65,span);
     const gate=new T.Group();gate.position.x=center;line.add(gate);
     addSouthGate(gate);
     gate.scale.set(1.19,1.1,1.08);
   }
   for(const x of [-span,span])for(const z of [-span,0,span]){
     const tower=new T.Group();tower.position.set(x,0,z);env.add(tower);
-    const bastion=cyl(tower,clay,0,1.16,0,1.36,1.66,2.32,4);
+    const bastion=cyl(tower,clay,0,1.16,0,1.76,2.04,2.32,4);
     bastion.rotation.y=Math.PI/4;
     tower.scale.set(1.14,1.24,1.14);
-    box(tower,coping,0,2.06,0,1.91,.20,1.91);
+    box(tower,coping,0,2.28,0,2.53,.15,2.53);
+    for(const side of [-1,1]){
+      box(tower,dark,side*.80,2.55,0,.05,.68,.49);
+      box(tower,wood,side*.84,2.87,0,.10,.085,.64);
+    }
     for(const dx of [-.60,.60])for(const dz of [-.60,.60])cyl(tower,vermilion,dx,2.55,dz,.09,.105,.9);
     box(tower,"#93543d",0,2.38,0,1.58,.63,1.58);
     for(const side of [-1,1]){
       box(tower,dark,0,2.47,side*.804,1.31,.28,.05);
-      for(const dx of [-.59,0,.59])box(tower,vermilion,dx,2.47,side*.85,.09,.43,.10);
+      for(const dx of [-.59,.59])box(tower,vermilion,dx,2.47,side*.85,.09,.43,.10);
+      box(tower,dark,0,2.60,side*.87,.48,.56,.05);
+      box(tower,wood,0,2.90,side*.88,.65,.085,.10);
     }
     roof(tower,2.48,2.48,3,.83,roofColors);
     if(Math.abs(z)===span){
