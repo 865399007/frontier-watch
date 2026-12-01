@@ -245,24 +245,27 @@ test("投射物保留发射时的等级与专精，双目标和冰冻按实际�
   }
 });
 
-test("主角波次中巡逻并接敌，手动调动优先", () => {
+test("主角守位待敌、近距离迎击，脱战后归位", () => {
   const g = new Game();
   g.findHeroPath = (_from, to) => [to];
   const post = {...g.hero.p};
   g.start();
-  advance(g, 10);
-  const gap = Math.hypot(g.hero.p.x-post.x, g.hero.p.z-post.z);
-  assert.ok(gap > .1 && gap <= 1);
+  advance(g, 60);
+  assert.deepEqual(g.hero.p, post);
   const d = nearest(post) + 2.5;
   const enemy = {id: 700, type: "orc" as const, facing: 0, d, hp: 100, max: 100,
     p: position(d), stun: 20, flash: 0};
   g.enemies.push(enemy);
   advance(g, 90);
   assert.ok(enemy.hp < 100);
+  assert.notDeepEqual(g.hero.p, post);
+  enemy.hp = 0;
+  advance(g, 60);
+  assert.deepEqual(g.hero.p, post);
   const destination = {x: post.x - 4, z: post.z};
   g.move([destination]);
   advance(g, 60);
-  assert.ok(Math.hypot(g.hero.p.x-destination.x, g.hero.p.z-destination.z) < 1);
+  assert.deepEqual(g.hero.p, destination);
 });
 
 test("同营小兵跨出常规索敌范围支援，敌人只对一人造成近战伤害", () => {

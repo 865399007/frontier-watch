@@ -130,7 +130,6 @@ export class Game {
   private guardPost = this.hero.p;
   private heroOrdered = false;
   private heroThink = 0;
-  private patrolAngle = 0;
   findHeroPath: (from: Point, to: Point) => Point[] = () => [];
   cd = [0, 0, 0, 0];
   armies: Soldier[] = [];
@@ -275,17 +274,8 @@ export class Game {
         return;
       }
     }
-    if (dist(h.p, this.guardPost) > 1 || this.phase !== "fight") {
-      if (dist(h.p, this.guardPost) > .05) h.route = this.findHeroPath(h.p, this.guardPost);
-      return;
-    }
-    if (h.route.length) return;
-    this.patrolAngle += 2.4;
-    const patrol = {x: this.guardPost.x + .75 * Math.cos(this.patrolAngle),
-      z: this.guardPost.z + .75 * Math.sin(this.patrolAngle)};
-    const route = this.findHeroPath(h.p, patrol);
-    if (route.every(p => dist(p, this.guardPost) <= 1)) h.route = route;
-    this.heroThink = nearby.length ? .32 : 1.25;
+    if (dist(h.p, this.guardPost) > 0) h.route = this.findHeroPath(h.p, this.guardPost);
+    else h.route.length = 0;
   }
   rally(home: number, spot: Point) {
     const tower = this.slots[home];
@@ -513,7 +503,7 @@ export class Game {
       const current = h.p;
       h.cd -= dt;
       const foe = this.enemies.find(
-        (e) => e.hp > 0 && e.type !== "bat" && dist(e.p, current) < 1.35,
+        (e) => e.hp > 0 && e.type !== "bat" && dist(e.p, this.guardPost) <= 2.8 && dist(e.p, current) < 1.35,
       );
       if (foe && !this.heroOrdered) {
         h.route = [];
