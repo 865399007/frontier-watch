@@ -616,10 +616,12 @@ export class View {
       m.scale.setScalar(unitScale);
       m.rotation.y = h.facing;
       this.heroScreen = new T.Vector3(p.x, 0.76, p.z).project(this.camera);
-      const halo = this.take("fxmove") as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>;
-      halo.material.opacity = 1;
-      halo.position.set(p.x, 0.09, p.z);
-      halo.scale.setScalar((this.heroSelected ? 0.88 : 0.61) * unitScale);
+      if (this.heroSelected) {
+        const halo = this.take("fxmove") as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>;
+        halo.material.opacity = 1;
+        halo.position.set(p.x, 0.09, p.z);
+        halo.scale.setScalar(0.88 * unitScale);
+      }
     }
     const markedBarracks = new Set<number>();
     g.armies.forEach((s) => {
