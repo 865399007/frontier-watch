@@ -397,7 +397,7 @@ if (openingPicker) {
   $("mission-home").hidden = false;
   view.camera.zoom = 0.78;
   view.camera.updateProjectionMatrix();
-  setupLobby(game, platform);
+  setupLobby(platform);
   $("deploy").setAttribute("aria-label", "进入" + mission.name + "驻防");
   for (const [id, offset] of [["previous-map", -1], ["next-map", 1]] as const) {
     const target = missions[(index + offset + missions.length) % missions.length];
