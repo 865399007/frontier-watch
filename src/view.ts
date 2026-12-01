@@ -1,3 +1,4 @@
+import { towerScale, towerShotHeight } from "./data";
 import { cliffDepth } from "./biomes";
 import { CombatFeedback, unitScale } from "./combat-feedback";
 import * as T from "three";
@@ -406,6 +407,7 @@ export class View {
         this.structures[i] = null;
         if (t) {
           const m = batch(towerModel(t.type, t.level));
+          m.scale.setScalar(towerScale);
           m.position.set(p.x, 0.28, p.z);
           this.structures[i] = m;
           this.scene.add(m);
@@ -487,7 +489,7 @@ export class View {
         m = this.take(s.type);
       m.position.set(
         s.a.x + (s.b.x - s.a.x) * t,
-        2.05 * (1 - t) +
+        towerShotHeight * (1 - t) +
           0.68 * unitScale * t +
           (s.type === "cannon" ? 2.6 : 0.36) * Math.sin(t * Math.PI),
         s.a.z + (s.b.z - s.a.z) * t,

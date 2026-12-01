@@ -39,6 +39,8 @@ export function nearest(p: Point) {
   return best;
 }
 export const nodes = mission.sites.map(([x, z]) => pt(x, z));
+export const towerScale = 0.85;
+export const towerShotHeight = 0.28 + (2.05 - 0.28) * towerScale;
 export const towers = {
   arrow: {
     name: "箭塔",

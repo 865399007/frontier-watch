@@ -1,3 +1,4 @@
+import { towerShotHeight } from "./data";
 import { Pool } from "./pool";
 import {
   dist,
@@ -436,7 +437,7 @@ export class Game {
         t.cd = 0.15;
         return;
       }
-      this.attack(t.type, nodes[i], e.p, 2.05);
+      this.attack(t.type, nodes[i], e.p, towerShotHeight);
       this.shots.push(
         this.shotPool.acquire({
           a: nodes[i],
