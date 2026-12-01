@@ -291,5 +291,6 @@ export const missions: Mission[] = [
     ],
   },
 ];
-const requested = new URLSearchParams(globalThis.location?.search).get("level");
+const params = new URLSearchParams(globalThis.location?.search);
+const requested = params.get("level") ?? params.get("preview");
 export const mission = missions.find((m) => m.id === requested) ?? missions[0];

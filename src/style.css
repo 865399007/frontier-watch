@@ -725,3 +725,17 @@ dialog::backdrop {
 .mission-card span{flex:1}.mission-card strong,.mission-card small{display:block}.mission-card small{font-size:11px;line-height:1.5;margin-top:3px;color:#5c7059}.mission-card b{font-size:10px;color:#8b7441}.mission-card:disabled{background:#e2e7d4}
 
 .combat-layer {position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:2}
+
+.mission-home > :is(.hud,.wave-action,.marker,#map-tip) { display:none }
+#mission-home { position:absolute;inset:0;z-index:10;pointer-events:none;color:#294334 }
+#mission-home header,#mission-home footer { position:absolute;left:7%;right:7% }
+#mission-home header { top:var(--top);padding-top:2vh }
+#mission-home small { font-weight:800;letter-spacing:.16em;color:#546e52 }
+#mission-home h1,#mission-home h2 { margin:.15em 0;font-size:clamp(24px,4vh,40px) }
+#mission-home footer { bottom:var(--bottom);border:2px solid #5c7056;border-radius:16px;padding:clamp(10px,2vh,20px);background:#faf5dfef;box-shadow:0 4px #304c3f55 }
+#mission-home footer div { display:flex;align-items:center;justify-content:space-between }
+#mission-home p { margin:4px 0 10px;line-height:1.45 }
+#mission-home a,#mission-home button { pointer-events:auto }
+#mission-home a { position:absolute;top:46%;width:40px;line-height:44px;text-align:center;border-radius:12px;background:#354e3deb;color:#fff5dc;font-size:32px;text-decoration:none }
+#previous-map { left:2% } #next-map { right:2% }
+#deploy { padding:8px 22px;color:white;background:#38694a;border-radius:10px }

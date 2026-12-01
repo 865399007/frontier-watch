@@ -38,6 +38,7 @@ let pickerReturn = "";
 function enterMission(id: string) {
   if (!missions.some((m) => m.id === id)) return;
   const url = new URL(location.href);
+  url.searchParams.delete("preview");
   url.searchParams.set("level", id);
   location.assign(url.href);
 }
@@ -368,7 +369,7 @@ $("sound").onclick = () => {
   refresh();
 };
 document.onkeydown = (e) => {
-  if (e.repeat || modal) return;
+  if (openingPicker || e.repeat || modal) return;
   const k = e.key.toLowerCase();
   if (k === "escape") {
     if (aim >= 0 || menu.index >= 0) {
@@ -386,7 +387,30 @@ document.onkeydown = (e) => {
 $("hero-img").setAttribute("src", view.icons.hero);
 bind();
 refresh();
-if (openingPicker) show("campaign");
+if (openingPicker) {
+  const index = missions.indexOf(mission);
+  $("map").classList.add("mission-home");
+  document.title = "选择关卡 · 边境守望";
+  $("map").setAttribute("aria-label", mission.name + "立体地图预览");
+  $("mission-home").hidden = false;
+  $("mission-number").textContent = "关卡 " + (index + 1) + " / " + missions.length;
+  $("mission-title").textContent = mission.name;
+  $("mission-brief").textContent = mission.brief;
+  const best = platform.bestFor?.(mission.id) ?? platform.best;
+  $("mission-stars").textContent = best ? "★".repeat(best) : "待驻防";
+  for (const [id, offset] of [["previous-map", -1], ["next-map", 1]] as const) {
+    const target = missions[(index + offset + missions.length) % missions.length];
+    const url = new URL(location.href);
+    url.searchParams.delete("level");
+    url.searchParams.set("preview", target.id);
+    const link = $(id) as HTMLAnchorElement;
+    link.href = url.href;
+    link.setAttribute("aria-label", "预览" + target.name);
+  }
+  $("deploy").onclick = () => enterMission(mission.id);
+  view.ground = () => {};
+  view.select = () => {};
+}
 let last = performance.now(),
   acc = 0,
   uiTime = 0;
