@@ -1015,31 +1015,45 @@ export function makeTown() {
     loader.loadAsync(new URL("./trees/Blossom.glb",import.meta.url).href)
   ]).then(([broadleaf,spire,blossom])=>{
     const models={broadleaf,spire,blossom};
+    const canopyTints=[new T.Color(1,1,1),new T.Color(.33,.57,.81),new T.Color(1.19,1.35,1.38)];
     for(const kind of ["broadleaf","spire","blossom"] as const){
-      const sites=treeSites.filter(site=>site.kind===kind);
+      const sitesOfKind=treeSites.filter(site=>site.kind===kind);
       const source=batch(models[kind].scene).children[0] as T.Mesh;
-      const trees=new T.InstancedMesh(source.geometry,source.material,sites.length);
-      trees.castShadow=trees.receiveShadow=true;
-      trees.instanceMatrix.setUsage(T.DynamicDrawUsage);
-      const pose=new T.Object3D();
-      const windAxis=new T.Vector3(.4,0,1).normalize();
-      const tilt=new T.Quaternion();
-      const update=(time:number)=>{
-        sites.forEach(({x,z,size},index)=>{
-          const phase=.27*x+.19*z;
-          const angle=.024*Math.sin(1.35*time+phase)+.006*Math.sin(.78*time+phase*.6);
-          pose.position.set(x,0,z);
-          pose.rotation.set(0,x*14+z*9,0);
-          pose.quaternion.premultiply(tilt.setFromAxisAngle(windAxis,angle));
-          pose.scale.setScalar(size * (kind === "spire" ? .95 * (2 / 3) : .83));
-          pose.updateMatrix();
-          trees.setMatrixAt(index,pose.matrix);
-        });
-        trees.instanceMatrix.needsUpdate=true;
-      };
-      update(0);
-      scene.add(trees);
-      windUpdates.push(update);
+      const palettes=kind==="blossom" ? canopyTints.slice(0,1) : canopyTints;
+      palettes.forEach((tint,tone)=>{
+        const sites=sitesOfKind.filter((_,i)=>i%palettes.length===tone);
+        const geometry=tone===0 ? source.geometry : source.geometry.clone();
+        if(tone!==0){
+          const colors=geometry.getAttribute("color");
+          for(let i=0;i<colors.count;i++){
+            const r=colors.getX(i),g=colors.getY(i);
+            // Leaf pigments have a stronger green channel than the chestnut bark.
+            if(g>r)colors.setXYZ(i,r*tint.r,g*tint.g,colors.getZ(i)*tint.b);
+          }
+        }
+        const trees=new T.InstancedMesh(geometry,source.material,sites.length);
+        trees.castShadow=trees.receiveShadow=true;
+        trees.instanceMatrix.setUsage(T.DynamicDrawUsage);
+        const pose=new T.Object3D();
+        const windAxis=new T.Vector3(.4,0,1).normalize();
+        const tilt=new T.Quaternion();
+        const update=(time:number)=>{
+          sites.forEach(({x,z,size},index)=>{
+            const phase=.27*x+.19*z;
+            const angle=.024*Math.sin(1.35*time+phase)+.006*Math.sin(.78*time+phase*.6);
+            pose.position.set(x,0,z);
+            pose.rotation.set(0,x*14+z*9,0);
+            pose.quaternion.premultiply(tilt.setFromAxisAngle(windAxis,angle));
+            pose.scale.setScalar(size * (kind === "spire" ? .95 * (2 / 3) : .83));
+            pose.updateMatrix();
+            trees.setMatrixAt(index,pose.matrix);
+          });
+          trees.instanceMatrix.needsUpdate=true;
+        };
+        update(0);
+        scene.add(trees);
+        windUpdates.push(update);
+      });
     }
   }).catch(error=>console.error("Town tree models could not be loaded",error));
   extractWindProps(env);
