@@ -1,6 +1,6 @@
 import * as T from "three";
 import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Branch, TowerId } from "./data";
 const mats = new Map<string, T.MeshStandardMaterial>(),
   geos = new Map<string, T.BufferGeometry>();
@@ -370,44 +370,110 @@ export function towerModel(type: TowerId, level = 1, branch?: Branch) {
   }
   return g;
 }
+// Elliptical sections let the armour taper independently in width and depth.
+function heroArmour(body: T.Group, swordArm: T.Group, offHand: T.Group) {
+  type Section = [height: number, width: number, depth: number, centerZ?: number];
+  const steel = "#859ba2", edge = "#bdc9c4", blue = "#31556b", gold = "#c99d5c";
+  function shell(parent: T.Group, name: string, color: string, x: number, sections: Section[]) {
+    return shape("hero-" + name, () => {
+      const points = sections.flatMap(([y, w, d, z = 0]) =>
+        Array.from({length: 12}, (_, i) => {
+          const angle = i * Math.PI / 6;
+          return new T.Vector3(w * Math.sin(angle), y, z + d * Math.cos(angle));
+        }));
+      const hull = new ConvexGeometry(points);
+      hull.deleteAttribute("normal");
+      const shell = mergeVertices(hull);
+      shell.computeVertexNormals();
+      hull.dispose();
+      return shell;
+    }, color, x, 0, 0, 1, 1, 1, parent);
+  }
+  // A short swept mantle flares behind the waist, leaving both legs visible.
+  shell(body,"mantle",blue,0,[[.32,.32,.048,-.28],[.40,.38,.07,-.25],[.91,.26,.09,-.12],[.96,.16,.05,-.11]]);
+  shell(body,"skirt","#425a65",0,[[.36,.26,.17],[.40,.29,.19],[.64,.19,.14]]);
+  shell(body,"cuirass",steel,0,[[.53,.19,.14],[.67,.23,.17],[.82,.30,.21,.015],[.90,.28,.17],[.97,.15,.13]]);
+  shell(body,"belt","#655042",0,[[.51,.22,.165],[.57,.22,.17]]);
+  rock(body,gold,0,.55,.17,.064,.043,.017);
+  shell(body,"gorget",edge,0,[[.89,.22,.17],[.97,.16,.13]]);
+  shell(body,"helm","#94a7aa",0,[[.98,.15,.14],[1.06,.215,.19],[1.23,.235,.205],[1.36,.17,.15],[1.42,.055,.065]]);
+  shell(body,"visor-shadow","#303e43",0,[[1.11,.205,.08,.12],[1.23,.22,.095,.13]]);
+  shell(body,"brow",edge,0,[[1.205,.222,.078,.14],[1.235,.223,.085,.14],[1.27,.194,.065,.13]]);
+  shell(body,"bevor",steel,0,[[.98,.075,.05,.13],[1.065,.177,.085,.14],[1.15,.214,.075,.14]]);
+  beam(body,edge,[0,1.235,.224],[0,1.115,.236],.035);
+  shell(body,"plume-socket",gold,0,[[1.37,.083,.08],[1.45,.064,.067]]);
+  shell(body,"plume","#a23e38",0,[[1.29,.022,.035,-.34],[1.42,.06,.13,-.24],[1.50,.09,.21,-.13],[1.565,.07,.14,-.10],[1.59,.026,.06,-.14]]);
+  for (const [arm, side] of [[offHand,-1],[swordArm,1]] as const) {
+    const x = side * .30;
+    rock(arm,"#455664",x,.76,.01,.12,.165,.12);
+    shell(arm,"pauldron",steel,x,[[.79,.147,.144],[.84,.153,.15],[.91,.12,.12],[.945,.05,.06]]);
+    shell(arm,"bracer",edge,side*.345,[[.585,.075,.072,.105],[.71,.098,.09,.055]]);
+    rock(arm,"#635348",side*.36,.595,.157,.083,.089,.083);
+  }
+  // A pointed heater shield with a raised rim and a central heraldic charge.
+  const shield = new T.Group();
+  shield.position.set(-.38,.63,.23);
+  shield.rotation.y = -.22;
+  offHand.add(shield);
+  const shieldSections: Section[] = [[-.31,.013,.013],[ -.22,.105,.035],[.02,.224,.06],[.205,.208,.039],[.25,.085,.033]];
+  shell(shield,"shield-rim",gold,0,shieldSections);
+  const field = shell(shield,"shield-field",blue,0,shieldSections);
+  field.scale.set(.87,.88,.92); field.position.z = .017;
+  shell(shield,"shield-star",edge,0,[[-.115,.003,.006,.084],[.025,.045,.014,.086],[.135,.004,.006,.078]]);
+  const sword = new T.Group();
+  sword.position.set(.37,.59,.17);
+  sword.rotation.z = -.24;
+  swordArm.add(sword);
+  cyl(sword,"#71523f",0,.02,0,.033,.037,.19,8);
+  rock(sword,gold,0,-.095,0,.052,.053,.048);
+  beam(sword,gold,[-.13,.082,0],[0,.128,0],.047);
+  beam(sword,gold,[0,.128,0],[.13,.082,0],.047);
+  shape("hero-sword",()=>new ConvexGeometry([
+    [-.051,.12,0],[.051,.12,0],[-.052,.27,0],[.052,.27,0],
+    [0,.15,.028],[0,.15,-.028],[0,.835,0],
+  ].map(([x,y,z])=>new T.Vector3(x,y,z))),edge,0,0,0,1,1,1,sword);
+}
 export function knight(hero = true, role: import("./game").SoldierRole = "soldier", level = 1, branch?: Branch) {
   const g = new T.Group(), weapon = new T.Group(), shieldArm = new T.Group();
 
-  box(g, hero ? "#375676" : "#39706c", 0, 0.63, 0, 0.6, 0.55, 0.4);
-  box(g, "#d5a850", 0, 0.48, 0.02, 0.63, 0.12, 0.43);
-  rock(g, "#e8bb8b", 0, 1.06, 0.03, 0.36, 0.36, 0.3);
-  cyl(g, "#aabec1", 0, 1.25, 0, 0.24, 0.37, 0.29, 8);
-  box(g, "#485c64", 0, 1.12, 0.29, 0.44, 0.083, 0.03);
-  box(g, "#d7d8c8", 0, 1.11, 0.31, 0.09, 0.18, 0.04);
-  rock(g, hero ? "#c4553c" : "#438183", 0, 1.49, -0.04, 0.13, 0.3, 0.28);
-  for (const x of [-0.34, 0.34])
-    rock(x < 0 ? shieldArm : weapon, "#c0c9bd", x, 0.82, 0, 0.22, 0.18, 0.24);
-  const shield = cyl(shieldArm, "#dab46b", -0.38, 0.64, 0.27, 0.3, 0.24, 0.17, 5);
-  shield.rotation.x = Math.PI / 2;
-  box(shieldArm, "#416f8b", -0.38, 0.66, 0.38, 0.29, 0.28, 0.04);
-  box(shieldArm, "#eee3a8", -0.38, 0.66, 0.41, 0.07, 0.22, 0.02);
-  if (role === "pike") {
-    beam(weapon, "#886338", [0.38,.15,.17],[.55,1.97,.36],.085);
-    cyl(weapon,"#c6d5c8",.55,2.14,.36,0,.13,.38,4);
-  } else if (role === "hammer") {
-    beam(weapon,"#91623e",[.38,.45,.15],[.58,1.45,.20],.14);
-    box(weapon,"#766d67",.58,1.48,.20,.64,.34,.36);
-    box(weapon,"#bb945d",.58,1.48,.20,.16,.36,.38);
-  } else {
-    beam(weapon, "#dce0cc", [0.43, 0.57, 0.18], [0.58, 1.35, 0.2], 0.1);
-  box(weapon, "#d4a344", 0.45, 0.71, 0.18, 0.3, 0.09, 0.11);
-  }
-  if(!hero && level>=2) {
-    box(g,"#879a9c",0,.76,.18,.57,.42,.18);
-    for(const x of [-.33,.33]) rock(x < 0 ? shieldArm : weapon,"#a9b8ae",x,.9,0,.25,.18,.26);
-    box(g,"#517586",0,.58,-.24,.59,.68,.09);
-  }
-  if(!hero && level>=3) {
-    const metal=branch===1?"#a78060":"#c4bc93";
-    box(g,metal,0,1.17,.28,.58,.18,.11);
-    rock(g,branch===0?"#469394":branch===1?"#a65643":"#b38c53",0,1.6,-.08,.16,.28,.36);
-    for(const x of [-.26,.26]) box(g,metal,x,1.02,.09,.13,.35,.31);
-    if(branch===1) box(g,"#71544c",0,.66,.25,.64,.52,.16);
+  if (hero) heroArmour(g, weapon, shieldArm);
+  else {
+    box(g, "#39706c", 0, 0.63, 0, 0.6, 0.55, 0.4);
+    box(g, "#d5a850", 0, 0.48, 0.02, 0.63, 0.12, 0.43);
+    rock(g, "#e8bb8b", 0, 1.06, 0.03, 0.36, 0.36, 0.3);
+    cyl(g, "#aabec1", 0, 1.25, 0, 0.24, 0.37, 0.29, 8);
+    box(g, "#485c64", 0, 1.12, 0.29, 0.44, 0.083, 0.03);
+    box(g, "#d7d8c8", 0, 1.11, 0.31, 0.09, 0.18, 0.04);
+    rock(g, "#438183", 0, 1.49, -0.04, 0.13, 0.3, 0.28);
+    for (const x of [-0.34, 0.34])
+      rock(x < 0 ? shieldArm : weapon, "#c0c9bd", x, 0.82, 0, 0.22, 0.18, 0.24);
+    const shield = cyl(shieldArm, "#dab46b", -0.38, 0.64, 0.27, 0.3, 0.24, 0.17, 5);
+    shield.rotation.x = Math.PI / 2;
+    box(shieldArm, "#416f8b", -0.38, 0.66, 0.38, 0.29, 0.28, 0.04);
+    box(shieldArm, "#eee3a8", -0.38, 0.66, 0.41, 0.07, 0.22, 0.02);
+    if (role === "pike") {
+      beam(weapon, "#886338", [0.38,.15,.17],[.55,1.97,.36],.085);
+      cyl(weapon,"#c6d5c8",.55,2.14,.36,0,.13,.38,4);
+    } else if (role === "hammer") {
+      beam(weapon,"#91623e",[.38,.45,.15],[.58,1.45,.20],.14);
+      box(weapon,"#766d67",.58,1.48,.20,.64,.34,.36);
+      box(weapon,"#bb945d",.58,1.48,.20,.16,.36,.38);
+    } else {
+      beam(weapon, "#dce0cc", [0.43, 0.57, 0.18], [0.58, 1.35, 0.2], 0.1);
+    box(weapon, "#d4a344", 0.45, 0.71, 0.18, 0.3, 0.09, 0.11);
+    }
+    if(level>=2) {
+      box(g,"#879a9c",0,.76,.18,.57,.42,.18);
+      for(const x of [-.33,.33]) rock(x < 0 ? shieldArm : weapon,"#a9b8ae",x,.9,0,.25,.18,.26);
+      box(g,"#517586",0,.58,-.24,.59,.68,.09);
+    }
+    if(level>=3) {
+      const metal=branch===1?"#a78060":"#c4bc93";
+      box(g,metal,0,1.17,.28,.58,.18,.11);
+      rock(g,branch===0?"#469394":branch===1?"#a65643":"#b38c53",0,1.6,-.08,.16,.28,.36);
+      for(const x of [-.26,.26]) box(g,metal,x,1.02,.09,.13,.35,.31);
+      if(branch===1) box(g,"#71544c",0,.66,.25,.64,.52,.16);
+    }
   }
   const root = new T.Group();
   function joint(parts: T.Object3D, x: number, y: number) {
@@ -418,14 +484,21 @@ export function knight(hero = true, role: import("./game").SoldierRole = "soldie
   }
   for (const x of [-.16, .16]) {
     const leg = new T.Group();
-    box(leg, "#464d4d", x, .22, 0, .22, .4, .24);
-    box(leg, "#474442", x, .10, .055, .24, .16, .32);
+    if (hero) {
+      rock(leg,"#45505a",x*.8,.36,0,.106,.18,.117);
+      rock(leg,"#83999c",x*.8,.23,.024,.091,.16,.103);
+      rock(leg,"#abb9b6",x*.8,.33,.077,.093,.08,.083);
+      rock(leg,"#51473d",x*.8,.095,.058,.10,.085,.16);
+    } else {
+      box(leg, "#464d4d", x, .22, 0, .22, .4, .24);
+      box(leg, "#474442", x, .10, .055, .24, .16, .32);
+    }
     root.add(joint(leg, x, .43));
   }
   const torso = joint(g, 0, .43);
   root.add(torso);
   for (const [pieces, x] of [[shieldArm, -.34], [weapon, .34]] as const) {
-    rock(pieces, "#a18d72", x, .62, .15, .12, .14, .13);
+    if (!hero) rock(pieces, "#a18d72", x, .62, .15, .12, .14, .13);
     const arm = joint(pieces, x, .82);
     arm.position.y -= .43;
     torso.add(arm);
