@@ -291,17 +291,17 @@ export class View {
     new ResizeObserver(() => this.resize()).observe(host);
     this.resize();
   }
-  private angle = 0;
   // Camera-space offsets in fractions of the unzoomed view's half extents.
-  private zoomCenter = new T.Vector2();
+  private battleControls = { angle: 0, zoomCenter: new T.Vector2(), camera: this.camera };
   private introElapsed: number | null = null;
+  private townControls = { angle: 0, zoomCenter: new T.Vector2(), camera: new T.OrthographicCamera(-12,12,7,-7,.1,100) };
   private town?: ReturnType<typeof makeTown>;
   drawTown(delta: number, height: number) {
-    (this.town ??= makeTown(light))(this.renderer, delta, height);
+    (this.town ??= makeTown(light))(this.renderer, delta, height, this.townControls);
   }
   frameMissionPreview() {
     this.camera.zoom = 0.765;
-    this.zoomCenter.x = 0.36 / this.camera.zoom;
+    this.battleControls.zoomCenter.x = 0.36 / this.camera.zoom;
     this.resize();
   }
   startBattleIntro() {
@@ -316,7 +316,7 @@ export class View {
     this.updateCamera(w / h);
   }
   private updateCamera(aspect: number) {
-    const yaw = initialYaw + this.angle;
+    const yaw = initialYaw + this.battleControls.angle;
     const cos = Math.cos(yaw),
       sin = Math.sin(yaw);
     const halfWidth = Math.max(
@@ -325,10 +325,10 @@ export class View {
     // Reserve 4% on either side at neutral zoom, including room for the waterfall.
     const span = Math.max(25.42, (2 * halfWidth) / (0.92 * aspect));
     Object.assign(this.camera, {
-      left: ((this.zoomCenter.x - 1) * span * aspect) / 2,
-      right: ((this.zoomCenter.x + 1) * span * aspect) / 2,
-      top: ((this.zoomCenter.y + 1) * span) / 2,
-      bottom: ((this.zoomCenter.y - 1) * span) / 2,
+      left: ((this.battleControls.zoomCenter.x - 1) * span * aspect) / 2,
+      right: ((this.battleControls.zoomCenter.x + 1) * span * aspect) / 2,
+      top: ((this.battleControls.zoomCenter.y + 1) * span) / 2,
+      bottom: ((this.battleControls.zoomCenter.y - 1) * span) / 2,
       near: 0.1,
       far: 100,
     });
@@ -357,7 +357,12 @@ export class View {
   }
   private inputs() {
     const c = this.renderer.domElement;
-    const isPreview = () => this.host.classList.contains("mission-home");
+    const isTown = () => this.host.classList.contains("town-open");
+    const isPreview = () => this.host.classList.contains("mission-home") && !isTown();
+    const controls = () => isTown() ? this.townControls : this.battleControls;
+    const update = () => {
+      if (!isTown()) this.updateCamera(this.host.clientWidth / this.host.clientHeight);
+    };
     c.oncontextmenu = (e) => e.preventDefault();
     this.host.addEventListener(
       "wheel",
@@ -377,7 +382,8 @@ export class View {
             : e.deltaMode === WheelEvent.DOM_DELTA_PAGE
               ? bounds.height
               : 1;
-        const previous = this.camera.zoom;
+        const state = controls();
+        const previous = state.camera.zoom;
         const next = T.MathUtils.clamp(
           previous * Math.exp(-e.deltaY * unit * 0.0018),
           0.6,
@@ -385,13 +391,13 @@ export class View {
         );
         if (previous === next) return;
         const shift = 1 / previous - 1 / next;
-        this.zoomCenter.x +=
+        state.zoomCenter.x +=
           (((e.clientX - bounds.left) / bounds.width) * 2 - 1) * shift;
-        this.zoomCenter.y +=
-          (1 - ((e.clientY - bounds.top) / bounds.height) * 2) * shift;
-        this.zoomCenter.clampScalar(-0.9, 0.9);
-        this.camera.zoom = next;
-        this.updateCamera(bounds.width / bounds.height);
+        const centerY = isTown() ? document.getElementById("town-page")!.clientHeight / 2 : bounds.height / 2;
+        state.zoomCenter.y += 2 * (centerY - (e.clientY - bounds.top)) / bounds.height * shift;
+        state.zoomCenter.clampScalar(-0.9, 0.9);
+        state.camera.zoom = next;
+        update();
         if (this.aim) this.hover = this.point(e.clientX, e.clientY);
       },
       { passive: false },
@@ -418,10 +424,11 @@ export class View {
       pinch = null;
       if (touches.size !== 2) return;
       const [a, b] = [...touches.values()];
+      const state = controls();
       pinch = {
         span: Math.max(1, dist(a, b)), bearing: Math.atan2(b.z - a.z, b.x - a.x),
-        zoom: this.camera.zoom, yaw: this.angle,
-        center: this.zoomCenter.clone(),
+        zoom: state.camera.zoom, yaw: state.angle,
+        center: state.zoomCenter.clone(),
       };
     };
     const background = (e: PointerEvent) =>
@@ -440,7 +447,7 @@ export class View {
         resetPinch();
       }
       const p = this.point(e.clientX, e.clientY);
-      const blank =
+      const blank = isTown() ||
         e.target !== c ||
         (!onRoad(p) && nodes.every((n) => dist(n, p) >= 1.15));
       dragMode = null;
@@ -458,19 +465,19 @@ export class View {
     });
     document.body.addEventListener("pointermove", (e) => {
       if (e.target === c) this.hover = this.point(e.clientX, e.clientY);
+      const state = controls();
       const start = this.pointer.get(e.pointerId);
       if (!start) return;
       if (touches.has(e.pointerId)) touches.set(e.pointerId, pt(e.clientX, e.clientY));
       if (pinch) {
         const [a, b] = [...touches.values()];
-        const bounds = this.host.getBoundingClientRect();
-        this.angle = pinch.yaw + Math.atan2(b.z - a.z, b.x - a.x) - pinch.bearing;
+        state.angle = pinch.yaw + Math.atan2(b.z - a.z, b.x - a.x) - pinch.bearing;
         if (!isPreview()) {
-          this.camera.zoom = T.MathUtils.clamp(pinch.zoom * dist(a, b) / pinch.span, 0.6, 3);
+          state.camera.zoom = T.MathUtils.clamp(pinch.zoom * dist(a, b) / pinch.span, 0.6, 3);
           // Preserve the island origin's screen position while twisting and zooming.
-          this.zoomCenter.copy(pinch.center).multiplyScalar(pinch.zoom / this.camera.zoom);
+          state.zoomCenter.copy(pinch.center).multiplyScalar(pinch.zoom / state.camera.zoom);
         }
-        this.updateCamera(bounds.width / bounds.height);
+        update();
         return;
       }
       if (dist(start, pt(e.clientX, e.clientY)) >= 6) this.moved = true;
@@ -478,15 +485,15 @@ export class View {
         const width = this.host.clientWidth, height = this.host.clientHeight;
         const dx = e.clientX - lastX, dy = e.clientY - lastY;
         if (dragMode === "rotate") {
-          this.angle -= dx * Math.PI / width;
+          state.angle -= dx * Math.PI / width;
         } else {
-          this.zoomCenter.x -= 2 * dx / (width * this.camera.zoom);
-          this.zoomCenter.y += 2 * dy / (height * this.camera.zoom);
-          this.zoomCenter.clampScalar(-0.9, 0.9);
+          state.zoomCenter.x -= 2 * dx / (width * state.camera.zoom);
+          state.zoomCenter.y += 2 * dy / (height * state.camera.zoom);
+          state.zoomCenter.clampScalar(-0.9, 0.9);
         }
         lastX = e.clientX;
         lastY = e.clientY;
-        this.updateCamera(width / height);
+        update();
       }
     });
     const cancel = (e: PointerEvent) => {
@@ -501,7 +508,7 @@ export class View {
       if (!this.pointer.delete(e.pointerId)) return;
       if (touches.delete(e.pointerId)) resetPinch();
       dragMode = null;
-      if (this.moved) return;
+      if (this.moved || isTown()) return;
       const p = this.point(e.clientX, e.clientY);
       const inside = e.target === c && (p.x / 15) ** 2 + (p.z / 9.5) ** 2 <= 1;
       const i = inside ? nodes.findIndex((n) => dist(n, p) < 1.15) : -1;
@@ -590,9 +597,9 @@ export class View {
     if (this.introElapsed !== null) {
       this.introElapsed += delta;
       const t = T.MathUtils.smoothstep(this.introElapsed, 0, battleIntroSeconds);
-      this.angle = -initialYaw * t;
+      this.battleControls.angle = -initialYaw * t;
       this.camera.zoom = T.MathUtils.lerp(1.15, 1.38, t);
-      this.zoomCenter.x = 0.05 * t / this.camera.zoom;
+      this.battleControls.zoomCenter.x = 0.05 * t / this.camera.zoom;
       this.updateCamera(this.host.clientWidth / this.host.clientHeight);
       if (t === 1) this.introElapsed = null;
     }

@@ -160,9 +160,9 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
     if(side<0)route.reverse();
     return {model,route,index:i%(route.length-1),progress:(i*.37)%1,wait:0,speed:.77+(i%4)*.11,phase:i*1.7};
   });
-  const camera=new T.OrthographicCamera(-12,12,7,-7,.1,100);
-  camera.position.set(4.0,15,23);camera.lookAt(0,.68,-.1);
-  return (renderer:T.WebGLRenderer,dt:number,pageHeight:number)=>{
+  const radius = Math.hypot(4,23.1), initialYaw = Math.atan2(4,23.1);
+  return (renderer:T.WebGLRenderer,dt:number,pageHeight:number,
+    {angle,zoomCenter,camera}: {angle:number; zoomCenter:T.Vector2; camera:T.OrthographicCamera})=>{
     for(const w of walkers){
       const a=w.route[w.index],b=w.route[w.index+1];
       if(w.wait<=0){
@@ -177,8 +177,16 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
     }
     const {clientWidth:w,clientHeight:h}=renderer.domElement;
     const half=Math.max(11.25,w/pageHeight*4.15);
-    camera.left=-half;camera.right=half;camera.top=half*h/w;camera.bottom=-camera.top;
-    camera.setViewOffset(w,h,0,(h-pageHeight)/2,w,h);camera.updateProjectionMatrix();
+    const vertical = half*h/w;
+    const yaw = initialYaw + angle;
+    camera.position.set(radius*Math.sin(yaw),15,-.1+radius*Math.cos(yaw));
+    camera.lookAt(0,.68,-.1);
+    camera.left=(zoomCenter.x-1)*half;
+    camera.right=(zoomCenter.x+1)*half;
+    const centerY = zoomCenter.y - (h-pageHeight)/h/camera.zoom;
+    camera.top=(centerY+1)*vertical;
+    camera.bottom=(centerY-1)*vertical;
+    camera.updateProjectionMatrix();
     renderer.render(scene,camera);
   };
 }
