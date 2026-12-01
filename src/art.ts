@@ -198,7 +198,6 @@ export function towerModel(type: TowerId, level = 1) {
       beam(g, "#d4a863", bow[1], bow[2], 0.075);
       beam(g, "#f0dbab", bow[0], bow[2], 0.027);
     }
-    flag(g, -0.58, 1.58, -0.54, "#56805c");
   }
   if (type === "barracks") {
     box(g, stone, -0.08, 0.78, 0, 1.48, 1.12, 1.3);
@@ -218,7 +217,6 @@ export function towerModel(type: TowerId, level = 1) {
       const a = i * Math.PI / 3;
       box(g, stone, 0.62 + 0.31*Math.cos(a), 1.92, -0.35 + 0.31*Math.sin(a), 0.21, 0.32, 0.21);
     }
-    flag(g, 0.62, 1.75, -0.35, "#49869a");
   }
   if (type === "mage") {
     cyl(g, "#80768b", 0, 0.9, 0, 0.47, 0.82, 1.34, 7);
@@ -253,8 +251,6 @@ export function towerModel(type: TowerId, level = 1) {
     cyl(mortar, "#cba56b", 0, 0.84, 0, 0.56, 0.54, 0.21, 10);
     cyl(mortar, "#273738", 0, 0.95, 0, 0.39, 0.39, 0.024, 10);
   }
-  if (level > 1) flag(g, -0.73, 1, 0, "#dca743");
-  if (level > 2) flag(g, 0.72, 1, 0, "#c04d38");
   return g;
 }
 export function knight(hero = true, role: import("./game").SoldierRole = "soldier") {

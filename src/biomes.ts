@@ -1,5 +1,5 @@
 import * as T from "three";
-import { box, beam, cyl, flag, rock } from "./art";
+import { box, beam, cyl, rock } from "./art";
 import { total, position, pt } from "./data";
 import { mission } from "./missions";
 
@@ -238,7 +238,6 @@ export function newScenery(g: T.Group) {
         cyl(g,"#626f76",x+dx,2.8,z,0,.83,1.03,8);
       }
       for(let j=-1;j<=1;j++) box(g,"#bbb296",x+j,2.18,z,.46,.4,.7);
-      flag(g,x,1.95,z,"#ab5948");
     }
   } else if (id === "amber") {
     for (const [x,z] of [[-8,-5.6],[-3,-7],[1,-6.5],[5,-5.6],[-8,5.6]]) {
@@ -420,7 +419,6 @@ export function newScenery(g: T.Group) {
         );
       }
     }
-    flag(g, 11.8, 1.1, -4.8, "#b65e36");
   }
 }
 export function stonePaving(g: T.Group) {

@@ -1,5 +1,5 @@
 import * as T from "three";
-import { beam, box, cyl, rock, boulder, flag, pine } from "./art";
+import { beam, box, cyl, rock, boulder, pine } from "./art";
 import { nodes, dist, roadSpot, position, pt, approaches, path } from "./data";
 
 const palettes: Record<string, string[]> = {
@@ -205,7 +205,6 @@ export function dressFrontier(g:T.Group,id:string,seed:number) {
     }
   } else if(id === "aerie"){
     deck(g,-2.4,-6.2,12);deck(g,-2.4,-7.23,12);
-    for(const x of [-2,1.2]) flag(g,x,.37,-6,"#b16b4d");
     hut(g,3.9,-6.17,"#c5b394","#568183");
     for(const [x,z] of [[-5.5,6.4],[-3.7,6.7],[4,6.8]]){
       box(g,"#ac865a",x,.46,z,1.05,.91,.85);
@@ -268,7 +267,7 @@ export function dressFrontier(g:T.Group,id:string,seed:number) {
 
 // A small moving detail gives each landmark scale at the battle camera distance.
 export function frontierMotion(id: string) {
-  if (!palettes[id]) return;
+  if (!palettes[id] || id === "crown") return;
   const group = new T.Group();
   if(id==="indigo"){
     group.position.set(-1.3,2.54,6.4);
@@ -350,16 +349,6 @@ export function frontierMotion(id: string) {
     beam(group,"#74634f",[-.23,.22,0],[0,.66,0],.045);
     beam(group,"#74634f",[.23,.22,0],[0,.66,0],.045);
     return {model:group,update(t:number){group.position.set(-3.77,1.12+.63*Math.sin(t*.6),6.72);}};
-  }
-  if (id === "crown") {
-    for(let i=0;i<3;i++) {
-      const pennant=box(group,"#b6634c",.21+i*.33,0,0,.35,.47-i*.08,.05);
-      pennant.position.y=-i*.053;
-    }
-    const village=path[path.length-1];
-    cyl(group,"#815737",0,-.43,0,.04,.06,1.25,7);
-    group.position.set(village.x,3.08,village.z);
-    return {model:group,update(t:number){group.rotation.y=.32*Math.sin(2*t);}};
   }
   const count=id==="salt"?3:10;
   for(let i=0;i<count;i++) {

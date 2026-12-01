@@ -14,7 +14,7 @@ import * as T from "three";
 import { forestCreek } from "./creek";
 import { woodlandLife, inWildlifeClearing } from "./wildlife";
 import { forestWind } from "./environment";
-import { batch, boulder, beam, box, cyl, flag, pine, rock } from "./art";
+import { batch, boulder, beam, box, cyl, pine, rock } from "./art";
 import { dist, nodes, path, roads, Point, pt } from "./data";
 let seed = 17;
 function rand() {
@@ -53,7 +53,6 @@ function ribbon(g: T.Group, points: Point[], w: number, c: string, y: number) {
   );
 }
 function addVillageGate(g: T.Group) {
-  // Sentinel gate, paired turrets, portcullis and pennants.
   const gate = new T.Group();
   const end = path[path.length - 1], approach = path[path.length - 2];
   gate.position.set(end.x, 0, end.z);
@@ -64,7 +63,6 @@ function addVillageGate(g: T.Group) {
     cyl(gate, "#e0ccab", x, 1.22, 0, 0.63, 0.74, 1.85);
     cyl(gate, "#bdab8f", x, 2.15, 0, 0.79, 0.67, 0.22);
     cyl(gate, "#597f89", x, 2.8, 0, 0, 0.98, 1.22, 8);
-    flag(gate, x, 3.32, 0, "#bd6341");
     box(gate, "#52605a", x, 1.55, 0.61, 0.13, 0.38, 0.04);
   }
   box(gate, "#dbc4a1", 0, 1.73, 0, 2.1, 0.49, 0.85);
@@ -316,8 +314,6 @@ export function makeMap() {
       for (const y of [0.26, 0.56])
         box(g, "#b99462", x + len / 2, y, z, len, 0.096, 0.1);
     }
-    flag(g, -10.4, 0.05, 0.15, "#b96536");
-    flag(g, 8.9, 0.05, -1.85, "#b54f39");
   } else newScenery(g);
   dressOuterLandscape(g, current.land);
   addVillageGate(g);
