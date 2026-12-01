@@ -2,7 +2,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { forestWind } from "./environment";
 import { outline } from "./biomes";
 import * as T from "three";
-import { batch, beam, box, cyl, boulder, rock } from "./art";
+import { batch, beam, box, cyl, rock } from "./art";
 
 const wood = "#846044", dark = "#57473b", stone = "#ad9f80";
 const roofColors = ["#415b61", "#536d72", "#5c787b"];
@@ -849,15 +849,8 @@ export function makeTown() {
     plantTree(x,z,.80+.24*Math.abs(Math.sin(x*z)));
   }
 
-  // Lower tufts break the outline of the planted yards, leaving the stone streets clear.
-  for(const [x,z] of [[-20,-13.6],[-19,5.6],[-7.8,-9.8],[17.6,-12.9],[13.5,-7.8],
-    [17.1,-1.1],[18,6.8],[12.8,10],[8,16.6],[-6.7,17.8],[-15.4,17.4]]){
-    for(let i=0;i<6;i++){
-      const dx=Math.cos(i*2.39)*(.44+i*.17),dz=Math.sin(i*2.39)*(.34+i*.12);
-      boulder(env,i%2?"#a3ad71":"#8b9c63",x+dx,.28,z+dz,.34,.33+i%3*.09,.38,true);
-      if(i===2 || i===4) rock(env,"#deb375",x+dx,.57,z+dz,.078,.062,.075);
-    }
-  }
+  const shrubBeds=[[-20,-13.6],[-19,5.6],[-7.8,-9.8],[17.6,-12.9],[13.5,-7.8],
+    [17.1,-1.1],[18,6.8],[12.8,10],[8,16.6],[-6.7,17.8],[-15.4,17.4]];
   // Narrow quays follow the bends. Mooring stairs descend to the water at the docks.
   for(let z=-19.5;z<20.5;z+=.75){
     for(const side of [-1,1]){
@@ -993,6 +986,31 @@ export function makeTown() {
   const portalPoint = new T.Vector3();
   const portalButton = document.getElementById("town-portal")!;
   const loader=new GLTFLoader();
+  const shrubUrls=[
+    new URL("./shrubs/Rounded.glb",import.meta.url),
+    new URL("./shrubs/Pointed.glb",import.meta.url)
+  ];
+  shrubUrls.forEach((url,kind)=>{
+    loader.loadAsync(url.href).then(({scene:model})=>{
+      const source=model.children[0] as T.Mesh;
+      const shrubs=new T.InstancedMesh(source.geometry,source.material,shrubBeds.length*3);
+      shrubs.name=source.name;
+      shrubs.castShadow=shrubs.receiveShadow=true;
+      const placement=new T.Object3D();
+      let index=0;
+      for(const [x,z] of shrubBeds){
+        for(let i=kind;i<6;i+=2){
+          const angle=i*2.39;
+          placement.position.set(x+Math.cos(angle)*(.44+i*.17),0,z+Math.sin(angle)*(.34+i*.12));
+          placement.rotation.y=x+angle;
+          placement.scale.setScalar(.73+.14*Math.sin(z+angle));
+          placement.updateMatrix();
+          shrubs.setMatrixAt(index++,placement.matrix);
+        }
+      }
+      scene.add(shrubs);
+    }).catch(error=>console.error("Town shrub model could not be loaded",error));
+  });
   Promise.all([
     loader.loadAsync(new URL("./trees/Broadleaf.glb",import.meta.url).href),
     loader.loadAsync(new URL("./trees/Spire.glb",import.meta.url).href),
