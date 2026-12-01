@@ -545,8 +545,10 @@ export function makeTown() {
   ]){
     const home=house(x,z,w,h);home.rotation.y=yaw;env.add(home);
     if(w>=3 && x!==-20){
-      const wing=house(w*.53,.28,1.46,h*.77);
-      home.add(wing);
+      if(z!==-8.1){
+        const wing=house(w*.53,.28,1.46,h*.77);
+        home.add(wing);
+      }
       box(home,"#bd9e74",-.24,.24,1.56,1.95,.22,.85);
     }
     if(z===-8.1 || z===8.1 || z===14.4){
@@ -712,7 +714,13 @@ export function makeTown() {
   }
   wheel.scale.setScalar(1.24);
   const millWheel=batch(wheel);
-  millWheel.position.set(millX-1.70,1.38,millZ+.76);scene.add(millWheel);
+  // Angle the wheel over the channel and carry its axle back to the mill wall.
+  const wheelYaw=Math.PI/3, wheelX=millX-3.15, wheelZ=millZ-.65;
+  millWheel.position.set(wheelX,1.38,wheelZ);
+  millWheel.rotation.y=wheelYaw;
+  scene.add(millWheel);
+  const axleLength=(millX-1.26-wheelX)/Math.sin(wheelYaw);
+  beam(env,dark,[wheelX,1.38,wheelZ],[millX-1.26,1.38,wheelZ+axleLength*Math.cos(wheelYaw)],.18);
   const waterClock=addRiver(env,scene);
   const cargoBoat=riverBoat(true);scene.add(cargoBoat);
   let voyage=-.83;
