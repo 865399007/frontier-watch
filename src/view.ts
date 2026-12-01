@@ -542,14 +542,12 @@ export class View {
   private drawAllyBar(p: Point, hp: number, maxHP: number, hero: boolean) {
     if (this.host.classList.contains("mission-home")) return;
     const pixel = (this.camera.top - this.camera.bottom) / (this.camera.zoom * this.host.clientHeight);
-    const width = T.MathUtils.clamp((hero ? 1 : 0.73) / pixel, hero ? 18 : 13, hero ? 36 : 26);
-    const height = hero ? 4 : 3;
+    const width = T.MathUtils.clamp((hero ? 1.4 : 1.0) / pixel, hero ? 28 : 20, hero ? 48 : 34);
+    const height = hero ? 6 : 5;
     const bar = this.take("allyBar");
     bar.quaternion.copy(this.camera.quaternion);
     bar.position.set(p.x, 0.07, p.z);
-    // Leave space below the projected feet and the hero's ground selection ring.
-    const ringDepth = hero ? 0.88 * unitScale * Math.hypot(this.camera.matrixWorld.elements[4], this.camera.matrixWorld.elements[6]) : 0;
-    bar.translateY(-Math.max(hero ? 6 * pixel : 4 * pixel, Math.abs(ringDepth) + 3 * pixel));
+    bar.translateY(-(height / 2 + 1) * pixel);
     const [track, fill] = bar.children;
     const innerWidth = (width - 2) * T.MathUtils.clamp(hp / maxHP, 0, 1);
     track.scale.set(width * pixel, height * pixel, 1);
