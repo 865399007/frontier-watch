@@ -298,7 +298,7 @@ export class View {
   private townControls = { angle: 0, zoomCenter: new T.Vector2(), camera: new T.OrthographicCamera(-12,12,7,-7,.1,100) };
   private town?: ReturnType<typeof makeTown>;
   drawTown(delta: number, height: number) {
-    (this.town ??= makeTown(light)).render(this.renderer, delta, height, this.townControls);
+    (this.town ??= makeTown()).render(this.renderer, delta, height, this.townControls);
   }
   frameMissionPreview() {
     this.camera.zoom = 0.765;
@@ -369,7 +369,11 @@ export class View {
     const update = () => {
       if (!isTown()) this.updateCamera(this.host.clientWidth / this.host.clientHeight);
     };
-    c.oncontextmenu = (e) => e.preventDefault();
+    const mapSurface = (target: EventTarget | null) => target === c || !!townRoute(target) ||
+      (target instanceof Element && !!target.closest(".marker, .wave-entry"));
+    this.host.addEventListener("contextmenu", e => {
+      if (mapSurface(e.target)) e.preventDefault();
+    });
     this.host.addEventListener(
       "wheel",
       (e) => {
@@ -440,6 +444,18 @@ export class View {
     const background = (e: PointerEvent) =>
       e.target === c || !!townRoute(e.target) || e.target === document.body;
     document.body.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button === 2) {
+        if (isPreview() || !mapSurface(e.target)) return;
+        e.preventDefault();
+        this.introElapsed = null;
+        c.setPointerCapture(e.pointerId);
+        this.pointer.set(e.pointerId, pt(e.clientX, e.clientY));
+        this.moved = true;
+        dragMode = "pan";
+        lastX = e.clientX;
+        lastY = e.clientY;
+        return;
+      }
       if (e.button !== 0) return;
       if (background(e) || (e.target instanceof Element && e.target.closest(".marker"))) {
         this.introElapsed = null;

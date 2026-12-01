@@ -42,7 +42,7 @@ function house(x:number,z:number,w:number,h:number,tavern=false) {
   const g=new T.Group(); g.position.set(x,0,z);
   const d=tavern?2.85:2.1;
   box(g,stone,0,.20,0,w+.15,.4,d+.12);
-  box(g,tavern?"#dbc8a5":"#d4bb96",0,h/2+.20,0,w,h,d);
+  box(g,tavern?"#e0ccb0":"#dac3a6",0,h/2+.20,0,w,h,d);
   for(const side of [-1,1]) {
     for(const end of [-1,1]) box(g,vermilion,side*(w/2-.06),h/2+.2,end*d/2,.16,h,.15);
     const windowX=side*w*.31;
@@ -157,7 +157,7 @@ function addRiver(env:T.Group) {
   }
   const water=new T.BufferGeometry();
   water.setAttribute("position",new T.Float32BufferAttribute(vertices,3));water.computeVertexNormals();
-  env.add(new T.Mesh(water,new T.MeshStandardMaterial({color:"#5faba9"})));
+  env.add(new T.Mesh(water,new T.MeshStandardMaterial({color:"#64b2bc"})));
   for(const z of crossings){
     const mid=canalX(z), span=canalWidth(z)+.68, step=span/8;
     for(let i=0;i<16;i++){
@@ -212,15 +212,15 @@ function riverBoat(covered:boolean) {
   return batch(g);
 }
 function addCityWalls(env:T.Group) {
-  const span=wallSpan, clay="#ac9676", coping="#857e6e";
+  const span=wallSpan, clay="#bbab99", coping="#9a9286";
   function wall(parent:T.Group,start:number,end:number) {
     const length=end-start,mid=(start+end)/2;
-    box(parent,"#928773",mid,.28,0,length,.50,.86);
+    box(parent,"#a39787",mid,.28,0,length,.50,.86);
     box(parent,clay,mid,.92,0,length,1.03,.72);
     box(parent,coping,mid,1.48,0,length,.14,.82);
     const bays=Math.ceil(length/.88);
     for(let i=0;i<bays;i++)
-      box(parent,"#b5a384",start+(i+.5)*length/bays,1.67,.23,.49,.32,.33);
+      box(parent,"#c4b5a0",start+(i+.5)*length/bays,1.67,.23,.49,.32,.33);
   }
   for(let side=0;side<4;side++){
     const line=new T.Group();
@@ -296,18 +296,22 @@ function stall(x:number,z:number,tint:string,goods:number) {
   }
   return g;
 }
-export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
+export function makeTown() {
   const scene=new T.Scene(),env=new T.Group();
-  const sun=light(scene);sun.castShadow=true;
+  const sky = new T.HemisphereLight(0xf4f9ff, 0xe7d2b4, 2.40);
+  const sun = new T.DirectionalLight(0xffedcf, 2.15);
+  sun.position.set(-13, 29, 16);
+  sun.castShadow = true;
+  scene.add(sky, sun);
   Object.assign(sun.shadow.camera,{left:-33,right:33,top:36,bottom:-36});
   sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.035;
   const edge=outline(25.8,.7);
   const outlineShape=new T.Shape(edge.map(p=>new T.Vector2(p.x,-p.z)));
-  for(const [color,depth,y] of [["#8c7957",1.28,-1.41],["#b6bc81",.16,-.14]] as const){
+  for(const [color,depth,y] of [["#8c7957",1.28,-1.41],["#c1c58f",.16,-.14]] as const){
     const geo=new T.ExtrudeGeometry(outlineShape,{depth,bevelEnabled:true,bevelSize:.12,bevelThickness:.09,bevelSegments:1});
     const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({color}));mesh.rotation.x=-Math.PI/2;mesh.position.y=y;env.add(mesh);
   }
-  const lane=(x:number,z:number,w:number,d:number) => box(env,"#d4be94",x,.105,z,w,.065,d);
+  const lane=(x:number,z:number,w:number,d:number) => box(env,"#d9c8a9",x,.105,z,w,.065,d);
   // The ceremonial spine links the two gates through an octagonal paved market.
   lane(0,2.6,3.35,43.2);
   for(const x of [10.8,19.4])lane(x,.3,1.52,39);
@@ -317,7 +321,7 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
     for(let col=-7;col<=8;col++){
       if(Math.abs(row)*.69+Math.abs(col) >11.9)continue;
       const x=col*1.06+(row%2)*.23,z=2+row*.90;
-      box(env,["#d8c4a2","#d2bd99","#ddc9a8"][Math.abs(col*17+row*11)%3],
+      box(env,["#e2d2b9","#dac8ad","#e4d5be"][Math.abs(col*17+row*11)%3],
         x,.14,z,1.055,.065,.894);
     }
   }
@@ -425,7 +429,7 @@ export function makeTown(light:(s:T.Scene)=>T.DirectionalLight) {
   function tree(x:number,z:number,size:number,kind:"willow"|"blossom"|"green"){
     const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(size);env.add(g);
     cyl(g,wood,0,.79,0,.13,.21,1.55);
-    const colors=kind==="blossom"?["#c28d84","#e2b1a2"]:kind==="willow"?["#879b58","#adba6a"]:["#758b55","#a3ad67"];
+    const colors=kind==="blossom"?["#c28d84","#e2b1a2"]:kind==="willow"?["#879b58","#adba6a"]:["#7c975f","#adba71"];
     for(const [dx,dz,h] of [[-.48,.15,1.80],[.45,.18,2.05],[.08,-.29,2.53]]){
       beam(g,wood,[0,1.08,0],[dx,h,dz],.15);
       rock(g,colors[0],dx,h,dz,.76,.71,.72);
