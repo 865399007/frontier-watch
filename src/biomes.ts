@@ -23,104 +23,16 @@ export const cliffColors = palette ? [palette[0],palette[4],palette[0],palette[3
       : ["#a08b67", "#877961", "#b19b72", "#998964"];
 export const cliffDepth = id === "beacon" ? 2.9 : id === "mill" ? 0.96 : 1.48;
 export function outline() {
-  if (id === "outpost") {
-    // A rounded square with shallow, repeatable cuts and shelves along its rim.
-    return Array.from({ length: 72 }, (_, i) => {
-      const a = i * Math.PI / 36;
-      const x = Math.cos(a), z = Math.sin(a);
-      const squareRadius = 13.4 / (x ** 8 + z ** 8) ** (1 / 8);
-      const drift = 0.32 * Math.sin(9 * a + 0.4) + 0.18 * Math.cos(17 * a);
-      return pt(x * (squareRadius + drift), z * (squareRadius + drift));
-    });
-  }
-  if (palette) {
-    const phase = mission.seed % 19;
-    return Array.from({length: 56}, (_, i) => {
-      const a = i * Math.PI / 28;
-      const radius = 1 + .035*Math.sin(3*a+phase) + .025*Math.cos(7*a-phase);
-      return pt(15.15*Math.cos(a)*radius, 9.6*Math.sin(a)*radius);
-    });
-  }
-  if (id === "stones")
-    return [
-      [-14, -4.3],
-      [-11, -4.3],
-      [-11, -7.3],
-      [-7, -7.3],
-      [-7, -8.3],
-      [5, -8.3],
-      [5, -7.4],
-      [10, -7.4],
-      [10, -5.5],
-      [13, -5.5],
-      [13, 2.2],
-      [11.8, 2.2],
-      [11.8, 5.3],
-      [7.8, 5.3],
-      [7.8, 7.5],
-      [2, 7.5],
-      [2, 8.2],
-      [-5, 8.2],
-      [-5, 7.2],
-      [-10, 7.2],
-      [-10, 4.6],
-      [-14, 4.6],
-    ].map(([x, z]) => pt(x, z));
-  if (id === "beacon")
-    return [
-      [-14, -2],
-      [-13, -5.8],
-      [-10.2, -6.6],
-      [-8.6, -8],
-      [-6, -7.4],
-      [-3.4, -9],
-      [-0.8, -7.8],
-      [2, -8.6],
-      [4.3, -7.7],
-      [6, -7.8],
-      [9.1, -6.4],
-      [12, -5],
-      [13.2, -3.2],
-      [13.4, -1],
-      [11.3, 0.5],
-      [12, 2.5],
-      [8.4, 5.4],
-      [5.4, 5.5],
-      [3.1, 7.55],
-      [0.8, 7.25],
-      [-2.1, 8.45],
-      [-5.5, 7.25],
-      [-7, 5.3],
-      [-10, 5.7],
-      [-11.5, 3.4],
-      [-13.5, 2],
-    ].map(([x, z]) => pt(x, z));
-  if (id === "mill")
-    return [
-      [-14, -2],
-      [-13, -5.4],
-      [-10.7, -7],
-      [-7.2, -6.8],
-      [-4.8, -7.7],
-      [0.8, -7.9],
-      [4.7, -7.2],
-      [8.2, -6.1],
-      [12, -5.2],
-      [13.4, -2.7],
-      [12.7, 0.5],
-      [12.9, 3.5],
-      [10, 5.4],
-      [6.9, 5.7],
-      [4.5, 7.95],
-      [0.5, 8.4],
-      [-2.5, 7.8],
-      [-5.2, 8.1],
-      [-7.2, 7.1],
-      [-10.1, 7],
-      [-12.4, 4.8],
-      [-12.2, 2.3],
-      [-13.7, 1],
-    ].map(([x, z]) => pt(x, z));
+  // Leave room around the outer entrances on multi-road maps.
+  const halfWidth = id === "outpost" ? 13.4 : 15;
+  const phase = id === "outpost" ? 0 : (mission.seed % 360) * Math.PI / 180;
+  return Array.from({ length: 72 }, (_, i) => {
+    const a = i * Math.PI / 36;
+    const x = Math.cos(a), z = Math.sin(a);
+    const squareRadius = halfWidth / (x ** 8 + z ** 8) ** (1 / 8);
+    const drift = 0.32 * Math.sin(9 * a + 0.4 + phase) + 0.18 * Math.cos(17 * a - phase);
+    return pt(x * (squareRadius + drift), z * (squareRadius + drift));
+  });
 }
 function arch(g: T.Group, x: number, z: number, scale: number, rotation = 0) {
   const a = new T.Group();

@@ -54,15 +54,8 @@ function ribbon(g: T.Group, points: Point[], w: number, c: string, y: number) {
 export function makeMap() {
   seed = 17;
   const g = new T.Group(),
-    trees = new T.Group(),
-    num = 48;
-  const corners =
-    outline() ??
-    Array.from({ length: num }, (_, i) => {
-      const a = (i * Math.PI * 2) / num,
-        k = 0.96 + rand() * 0.055;
-      return pt(15 * Math.cos(a) * k, 9.6 * Math.sin(a) * k);
-    });
+    trees = new T.Group();
+  const corners = outline();
   // Round each bend locally so authored cliff landmarks stay in place.
   const ring = corners.flatMap((p, i) => {
     const before = corners[(i + corners.length - 1) % corners.length];
