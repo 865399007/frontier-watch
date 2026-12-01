@@ -226,41 +226,74 @@ export function towerModel(type: TowerId, level = 1, branch?: Branch) {
     }
   }
   if (type === "barracks") {
-    box(g, stone, -0.08, 0.78, 0, 1.48, 1.12, 1.3);
-    for (const sign of [-1,1]) {
-      for (let row = 0; row < 3; row++) {
-        const roof = box(g, ["#385f73","#47768a","#5c8998"][row],
-          -0.08, 1.44 + row * 0.19, sign * (0.64 - row * 0.26), 1.75, 0.15, 0.42);
-        roof.rotation.x = sign * 0.62;
+    const iron = "#495962", masonry = branch === 1 ? "#877968" : "#ad9e82";
+    const cap = branch === 1 ? "#ac9781" : "#cbbda0";
+    const gateHeight = .99 + level * .16;
+    // Open parade yard with a clear approach through the gate.
+    box(g, "#ac916a", 0,.245,0,1.64,.12,1.59);
+    for (let i=0; i<4; i++)
+      box(g, i%2 ? timber : wood, 0,.32,.37+i*.18,.72,.09,.165);
+    for (const side of [-1,1]) {
+      const x = side*.77;
+      if (level === 1) {
+        for (let j=0; j<5; j++) {
+          const z = -.64+j*.27, top = 1.03 + (j%2)*.09;
+          cyl(g, j%2 ? wood : timber,x,top/2+.12,z,.14,.155,top-.19,7);
+          cyl(g, "#c09460",x,top+.10,z,0,.14,.18,7);
+        }
+        box(g, wood,x-side*.11,.72,-.11,.12,.12,1.47);
+      } else {
+        box(g,masonry,x,.71,-.12,.29,.95,1.56);
+        box(g,cap,x,1.18,-.12,.36,.13,1.60);
+        for (const z of [-.75,-.29,.16]) box(g,cap,x,1.35,z,.31,.29,.25);
+      }
+      const towerTop = gateHeight + (level === 3 ? .47 : .10);
+      box(g,level===1 ? wood : masonry,side*.59,(towerTop+.24)/2,.55,.41,towerTop-.24,.56);
+      box(g,level===1 ? timber : cap,side*.59,towerTop,.55,.52,.17,.66);
+      if (level >= 2) {
+        box(g,iron,side*.59,towerTop-.30,.841,.065,.25,.028);
+        for (const dz of [-.19,.19])
+          box(g,cap,side*.59,towerTop+.15,.55+dz,.46,.22,.20);
       }
     }
-    box(g, "#364d5a", -0.08, 1.98, 0, 1.84, 0.15, 0.19);
-    box(g, wood, -0.17, 0.66, 0.66, 0.54, 0.83, 0.08);
-    box(g, rim, -0.17, 0.26, 0.77, 0.74, 0.14, 0.31);
-    box(g, "#47798a", -0.56, 0.98, 0.69, 0.22, 0.54, 0.055);
-    cyl(g, "#bba786", 0.62, 1.0, -0.35, 0.39, 0.45, 1.57, 8);
-    for (let i = 0; i < 6; i++) {
-      const a = i * Math.PI / 3;
-      box(g, stone, 0.62 + 0.31*Math.cos(a), 1.92, -0.35 + 0.31*Math.sin(a), 0.21, 0.32, 0.21);
-    }
+    box(g,level===1 ? timber : iron,0,gateHeight,.55,1.26,.24,.36);
     if (level >= 2) {
-      box(g,rim,-.21,1.18,.72,.99,.22,.31);
-      for(const x of [-.66,.24]) box(g,stone,x,.76,.74,.19,1.1,.27);
-      cyl(g,"#557e90",.62,2.26,-.35,0,.63,.64,6);
+      for (const x of [-.30,-.15,0,.15,.30]) {
+        box(g,iron,x,gateHeight-.17,.56,.042,.32,.05);
+        cyl(g,iron,x,gateHeight-.36,.56,.037,0,.09,4);
+      }
     }
-    if(level >= 3) {
-      cyl(g,stone,-.65,1.32,-.36,.39,.46,2.15,8);
-      cyl(g,branch===1?"#854c42":"#476c80",-.65,2.68,-.36,0,.61,.77,8);
-      if(branch===0) {
-        for(const x of [-.57,-.12,.33]) {
-          beam(g,wood,[x,.33,.87],[x+.09,2.44,.83],.065);
-          cyl(g,"#d9e1d6",x+.09,2.6,.83,0,.13,.36,4);
-        }
-      } else if(branch===1) {
-        box(g,"#665852",0,1.55,.78,1.42,.31,.42);
-        for(const x of [-.57,.56]) {
-          beam(g,wood,[x,.52,.8],[-x,1.65,.8],.13);
-          box(g,"#877c70",-x,1.65,.82,.45,.28,.31);
+    const badge = cyl(g,"#c6a265",0,gateHeight+.04,.77,.22,.22,.065,5);
+    badge.rotation.x = Math.PI/2;
+    const field = cyl(g,branch===1?"#7e493a":"#426a77",0,gateHeight+.04,.81,.166,.166,.04,5);
+    field.rotation.x = Math.PI/2;
+    box(g,masonry,0,.64,-.71,1.47,.79,.30);
+    if (branch === 1) {
+      box(g,"#645c54",0,.96,-.43,.98,1.33,.69);
+      box(g,"#413d38",0,.87,-.075,.58,.52,.05);
+      box(g,"#e39449",0,.74,-.035,.40,.21,.04);
+      cyl(g,"#795f51",.22,1.94,-.54,.21,.33,.9,6);
+      cyl(g,iron,.22,2.43,-.54,.29,.26,.15,6);
+      cyl(g,"#383939",.22,2.51,-.54,.16,.16,.024,6);
+      for (const x of [-.61,.61]) {
+        beam(g,wood,[x*.69,1.39,.56],[x,2.14,.53],.10);
+        box(g,iron,x,2.19,.53,.41,.25,.26).rotation.z=-x*.31;
+      }
+    } else {
+      // Weapons on the rear rack break the skyline above the entry.
+      const count = branch===0 ? 5 : level===1 ? 2 : 3;
+      box(g,wood,0,1.08,-.61,1.39,.15,.17);
+      for (let i=0;i<count;i++) {
+        const spread = i-(count-1)/2, x = spread*.245;
+        const y = branch===0 ? 2.64-.13*Math.abs(spread) : 1.59+.13*level;
+        const tipX=x+spread*.085;
+        beam(g,timber,[x,.36,-.52],[tipX,y,-.55],.071);
+        cyl(g,branch===0?"#c6d5cb":"#abb7b2",tipX,y+.12,-.55,0,.091,.29,4);
+      }
+      if (branch===0) {
+        for(const x of [-.37,.37]) {
+          const shield=cyl(g,"#578b87",x,1.32,-.35,.25,.25,.11,5);
+          shield.rotation.x=Math.PI/2;
         }
       }
     }
