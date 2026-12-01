@@ -69,7 +69,18 @@ export class View {
   ground = (p: Point) => {};
   heroSelected = false;
   selectHero = () => {};
-  private heroScreen: T.Vector3 | null = null;
+  private heroPosition: Point | null = null;
+  private hitsHero(x: number, y: number, padding: number) {
+    if (!this.heroPosition || this.aim || this.heroSelected || this.host.classList.contains("mission-home")) return false;
+    const p = this.heroPosition, bounds = this.host.getBoundingClientRect();
+    const foot = new T.Vector3(p.x, 0.07, p.z).project(this.camera);
+    const head = new T.Vector3(p.x, 0.07 + 1.8 * unitScale, p.z).project(this.camera);
+    const centerX = bounds.left + (1 + foot.x) * bounds.width / 2;
+    const top = bounds.top + (1 - head.y) * bounds.height / 2;
+    const bottom = bounds.top + (1 - foot.y) * bounds.height / 2;
+    const radius = Math.max(padding, (bottom - top) * 0.45 + padding * 0.35);
+    return Math.hypot(x - centerX, y - T.MathUtils.clamp(y, top, bottom)) <= radius;
+  }
   findHeroPath(from: Point, to: Point) {
     return this.environment.findHeroPath(from, to);
   }
@@ -153,7 +164,13 @@ export class View {
       b.setAttribute("aria-label", "建造点 " + (i + 1));
       b.textContent = "+";
       host.append(b);
-      b.onclick = () => this.select(i);
+      b.onclick = e => {
+        // The transparent tower button can overlap the knight; keep its center available for building.
+        const bounds = b.getBoundingClientRect();
+        const towerDistance = Math.hypot(e.clientX - bounds.left - bounds.width/2, e.clientY - bounds.top - bounds.height/2);
+        if (e.detail && towerDistance > 8 && this.hitsHero(e.clientX, e.clientY, 8)) this.selectHero();
+        else this.select(i);
+      };
       this.markers.push(b);
     });
     for (let i = 0; i < this.entrances.length; i++) {
@@ -451,14 +468,9 @@ export class View {
         else this.dismiss();
         return;
       }
-      if (e.target === c && this.heroScreen && !this.host.classList.contains("mission-home")) {
-        const bounds = this.host.getBoundingClientRect();
-        const dx = e.clientX - bounds.left - (this.heroScreen.x + 1)*bounds.width/2;
-        const dy = e.clientY - bounds.top - (1 - this.heroScreen.y)*bounds.height/2;
-        if (Math.hypot(dx, dy) <= 15) {
-          this.selectHero();
-          return;
-        }
+      if (e.target === c && this.hitsHero(e.clientX, e.clientY, e.pointerType === "mouse" ? 20 : 26)) {
+        this.selectHero();
+        return;
       }
       if (i >= 0) {
         this.select(i);
@@ -608,14 +620,13 @@ export class View {
       this.feedback.pose(m, hit);
     }
     const h = g.hero;
-    this.heroScreen = null;
+    this.heroPosition = h.hp > 0 ? h.p : null;
     if (h.hp > 0) {
       const p = h.p,
         m = this.take("hero");
       m.position.set(p.x, 0.07, p.z);
       m.scale.setScalar(unitScale);
       m.rotation.y = h.facing;
-      this.heroScreen = new T.Vector3(p.x, 0.76, p.z).project(this.camera);
       if (this.heroSelected) {
         const halo = this.take("fxmove") as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>;
         halo.material.opacity = 1;
