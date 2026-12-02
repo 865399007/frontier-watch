@@ -1,0 +1,47 @@
+/// <reference types="vite/client" />
+import * as T from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import type { TowerId, Branch } from "./data";
+
+const family = {arrow:"crossbow", barracks:"garrison", mage:"fire", cannon:"catapult"};
+const urls = import.meta.glob<string>("./mozi/models/*/*.glb", {eager:true,query:"?url",import:"default"});
+const models = new Map<string,T.Group>();
+const guards = new Map<string,T.Group[]>();
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const key = (type:TowerId,level:number,branch?:Branch) =>
+  family[type]+"/"+(branch===undefined?"lv"+level:branch===0?"lv4a":"lv4b");
+
+function normalized(object:T.Object3D, width:number, height?:number) {
+  const group=new T.Group();
+  group.attach(object);
+  const bounds=new T.Box3().setFromObject(group,true);
+  const size=bounds.getSize(new T.Vector3());
+  const center=bounds.getCenter(new T.Vector3());
+  const scale=height===undefined ? width/Math.max(size.x,size.z) : height/size.y;
+  group.scale.setScalar(scale);
+  group.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+  const root=new T.Group();
+  root.add(group);
+  return root;
+}
+export async function preloadTowerModels(){
+  for(const type of Object.keys(family) as TowerId[]){
+    await Promise.all(["lv1","lv2","lv3","lv4a","lv4b"].map(async (tier,index)=>{
+      const id=family[type]+"/"+tier;
+      const {scene}=await loader.loadAsync(urls["./mozi/models/"+id+".glb"]);
+      scene.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.receiveShadow=true;});
+      scene.updateMatrixWorld(true);
+      if(type==="barracks"){
+        guards.set(id,[1,2,3].map(n=>normalized(scene.getObjectByName("guard-"+n)!,0,1.5)));
+      }
+      models.set(id,normalized(scene,2.15+.12*Math.min(index,3)));
+    }));
+  }
+}
+export function towerModel(type:TowerId,level=1,branch?:Branch){
+  return models.get(key(type,level,branch))!.clone();
+}
+export function guardModel(level:number,branch:Branch|undefined,index:number){
+  return guards.get(key("barracks",level,branch))![index%3];
+}
