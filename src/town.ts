@@ -990,17 +990,26 @@ export function makeTown() {
   portal.renderOrder = 20;
   portal.rotation.x = -Math.PI / 2;
   scene.add(portal);
-  const glow = new T.MeshBasicMaterial({color: "#55ead7", transparent: true, opacity: .56, depthTest: false, depthWrite: false});
-  portal.add(new T.Mesh(new T.CircleGeometry(.85, 48), glow));
+  const mist=document.createElement("canvas");mist.width=mist.height=96;
+  const ink=mist.getContext("2d")!;
+  const wash=ink.createRadialGradient(48,48,0,48,48,48);
+  wash.addColorStop(0,"rgba(83,211,191,.8)");
+  wash.addColorStop(.65,"rgba(69,187,173,.64)");
+  wash.addColorStop(.86,"rgba(111,220,202,.76)");
+  wash.addColorStop(1,"rgba(72,183,168,0)");
+  ink.fillStyle=wash;ink.fillRect(0,0,96,96);
+  const mistTexture=new T.CanvasTexture(mist);mistTexture.colorSpace=T.SRGBColorSpace;
+  const glow=new T.MeshBasicMaterial({map:mistTexture,transparent:true,depthTest:false,depthWrite:false});
+  portal.add(new T.Mesh(new T.PlaneGeometry(1.85,1.85),glow));
   const rim = new T.MeshBasicMaterial({color: "#ffdd8a", transparent:true, depthTest:false, depthWrite:false});
   const arcMaterial = new T.MeshBasicMaterial({color: "#b7fff0", transparent:true, depthTest:false, depthWrite:false});
-  portal.add(new T.Mesh(new T.RingGeometry(.89, .98, 48), rim));
+  portal.add(new T.Mesh(new T.RingGeometry(.9, .95, 64), rim));
   const arcs = new T.Group();
   arcs.renderOrder=21;
   arcs.position.z = .012;
   portal.add(arcs);
   for (let i = 0; i < 4; i++) {
-    const arc=new T.Mesh(new T.RingGeometry(.65, .76, 16, 1, i*Math.PI/2, 1.08), arcMaterial);
+    const arc=new T.Mesh(new T.RingGeometry(.68, .745, 24, 1, i*Math.PI/2, 1.08), arcMaterial);
     arc.renderOrder=22;arcs.add(arc);
   }
   const portalPoint = new T.Vector3();
@@ -1115,8 +1124,10 @@ export function makeTown() {
     const lamp=new T.Sprite(haloMaterial);lamp.position.set(x-.79,1.57,z+.67);
     lamp.scale.setScalar(.94);nightLights.add(lamp);lightPool(x,z+.96,4.7);
   }
+  // Window light from the southwest homes falls on the lane below the trees.
+  lightPool(-17.6,10.2,3.8);
   for(const [x,z,power] of [[-3,-3,26],[4,4,30],[-4,7,20],[0,-15.8,23],[0,22,28],[16,-2,32],
-    [-18,-8,27],[-18,10,29],[17,-12.5,26],[17,10.6,31]]){
+    [-18,-8,27],[17,-12.5,26],[17,10.6,31]]){
     const flame=new T.PointLight(0xffbb70,power,13,2);flame.position.set(x,3.8,z);nightLights.add(flame);
   }
   const shirts=["#587f76","#a7614e","#6e7793","#ad894f","#7f9161","#a37484"];
@@ -1176,6 +1187,8 @@ export function makeTown() {
   function paintTime(t:number){
     const lamps=T.MathUtils.smoothstep(t,.20,.92);
     nightAmount.value=t;nightLights.visible=lamps>0;
+    rim.opacity=1-.45*t;
+    arcMaterial.opacity=.95-.27*t;
     sky.color.lerpColors(daySky,blueSky,t);sky.groundColor.lerpColors(dayGround,blueGround,t);
     sky.intensity=T.MathUtils.lerp(1.58,.78,t);
     sun.color.lerpColors(daySun,moon,t).lerp(amber,.55*Math.sin(Math.PI*t));
@@ -1208,7 +1221,7 @@ export function makeTown() {
     {angle,zoomCenter,camera}: {angle:number; zoomCenter:T.Vector2; camera:T.PerspectiveCamera})=>{
     advanceTime(performance.now());
     arcs.rotation.z += dt * .85;
-    glow.opacity = .50 + .16 * Math.sin(arcs.rotation.z * 3);
+    glow.opacity = .82 - .20*nightAmount.value + .065*Math.sin(arcs.rotation.z*2);
     millWheel.rotation.z+=dt*.42;
     waterClock.value+=dt;
     birds.update(waterClock.value);

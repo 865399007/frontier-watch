@@ -196,6 +196,8 @@
   background: #f4e9cd; color: #493727; border: 1px solid #83684e;
   font: 700 clamp(12px, 1.7dvh, 16px)/1.3 SimSun, serif;
 }
+#map.town-night #town-portal span { background: #263c3d; color: #e8dec1; border-color: #948365 }
+#town-portal span { transition: background-color 2s, color 2s, border-color 2s }
 #town-portal:focus-visible { outline: 2px solid #fff1aa }
 
 #town-reset { right: calc(var(--right) + 90px) }
