@@ -196,49 +196,41 @@ export function towerModel(type: TowerId, level = 1, branch?: Branch) {
     }
   }
   if (type === "arrow") {
-    // The exposed upper deck keeps the ranger visible from above.
-    for (const x of [-0.46, 0.46]) {
-      for (const z of [-0.46, 0.46]) {
-        const post = cyl(g, wood, x, 0.89, z, 0.115, 0.16, 1.43, 7);
-        post.rotation.z = x * 0.15;
+    const bronze = "#c69c59", lacquer = "#365e59";
+    for (const side of [-1,1]) {
+      for (const end of [-1,1]) {
+        box(g,wood,side*.48,.88,end*.48,.21,1.3,.21);
+        box(g,bronze,side*.48,.40,end*.48,.24,.10,.24);
       }
-      beam(g, timber, [x, 0.47, -0.48], [x, 1.38, 0.48], 0.13);
+      beam(g,timber,[side*.48,.47,-.48],[side*.48,1.36,.48],.13);
+      beam(g,timber,[-.48,.47,side*.48],[.48,1.36,side*.48],.13);
     }
-    beam(g, timber, [-0.5, 0.49, 0.48], [0.5, 1.4, 0.48], 0.14);
-    for (let i = -2; i <= 2; i++)
-      box(g, i % 2 ? "#ba8853" : timber, i * 0.29, 1.53, 0, 0.28, 0.19, 1.43);
-    for (const x of [-0.64, 0.64]) {
-      box(g, wood, x, 1.8, 0, 0.13, 0.32, 1.44);
-      box(g, "#53755a", x, 2.0, 0, 0.19, 0.1, 1.48);
+    box(g,wood,0,1.50,0,1.57,.22,1.45);
+    box(g,lacquer,0,1.65,0,1.68,.10,1.55);
+    for (let i=-2;i<=2;i++) box(g,timber,i*.30,1.72,0,.29,.08,1.4);
+    if(level>=2){
+      for(const side of [-1,1])box(g,lacquer,side*.59,1.10,.51,.23,.56,.08);
     }
-    for (const x of (level > 1 ? [-0.31, 0.31] : [0])) {
-      cyl(g, "#476b49", x, 1.94, 0, 0.17, 0.26, 0.55, 7);
-      rock(g, "#375941", x, 2.31, -0.02, 0.24, 0.28, 0.24);
-      rock(g, "#e2b484", x, 2.28, 0.15, 0.16, 0.15, 0.13);
-      const bow = [[x+0.25,1.85,0.17],[x+0.26,2.14,0.38],[x+0.25,2.47,0.17]];
-      beam(g, "#d4a863", bow[0], bow[1], 0.075);
-      beam(g, "#d4a863", bow[1], bow[2], 0.075);
-      beam(g, "#f0dbab", bow[0], bow[2], 0.027);
-    }
-    if (level >= 3) {
-      for (const x of [-.72,.72]) cyl(g,wood,x,2.15,-.55,.075,.1,1.38,7);
-      if (branch !== 1) {
-        for (const side of [-1,1]) {
-          const roof=box(g,branch===0?"#386954":"#808454",0,2.86,-.32+side*.32,1.88,.15,.83);
-          roof.rotation.x=side*.46;
-        }
-        if (branch===0) {
-          for(const x of [-.82,.82]) rock(g,"#70945d",x,2.75,-.22,.5,.43,.6);
-          rock(g,"#89a569",0,3.13,-.53,.88,.34,.61);
-        }
-      } else {
-        box(g,wood,0,2.6,-.28,.44,.45,.68);
-        box(g,"#94704e",0,2.92,.12,.25,.23,1.55);
-        for(const side of [-1,1]){
-          beam(g,"#cdac73",[0,2.96,.42],[side*.95,2.96,-.07],.15);
-          beam(g,"#554a3f",[side*.95,2.96,-.07],[0,2.96,-.52],.035);
-        }
+    if(level>=3)flag(g,-.68,.91,-.65,branch===1?"#955047":lacquer);
+    const twin=branch===0, heavy=branch===1;
+    for(const side of twin?[-1,1]:[0]){
+      const head=new T.Group();
+      head.name="crossbow-head";
+      head.position.set(side*.40,1.94,.04);
+      g.add(head);
+      cyl(g,bronze,side*.40,1.84,.04,twin?.22:.34,twin?.25:.37,.16,10);
+      const span=twin?.42:heavy?1.07:.86;
+      box(head,wood,0,.06,.04,twin?.21:.29,.20,heavy?1.74:1.39);
+      for(const hand of [-1,1]){
+        const shoulder=[hand*span*.53,.14,.40], tip=[hand*span,.21,.05];
+        beam(head,bronze,[0,.12,.31],shoulder,heavy?.18:.13);
+        beam(head,timber,shoulder,tip,.11);
+        beam(head,"#efe4bc",tip,[0,.20,-.41],.035);
       }
+      box(head,heavy?"#555b5d":lacquer,0,.27,-.27,twin?.22:.34,.29,.48);
+      for(let i=0;i<level;i++)box(head,bronze,0,.25,-.44+i*.15,twin?.24:.36,.32,.045);
+      beam(head,"#dbc59c",[0,.21,.07],[0,.21,.81],.055);
+      cyl(head,"#71868a",0,.21,.83,0,.088,.24,4).rotation.x=Math.PI/2;
     }
   }
   if (type === "barracks") {

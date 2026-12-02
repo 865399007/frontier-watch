@@ -678,13 +678,33 @@ export class View {
         }
         this.structures[i] = null;
         if (t) {
-          const m = batch(towerModel(t.type, t.level, t.branch));
+          const model = towerModel(t.type, t.level, t.branch);
+          const heads = model.children.filter(part => part.name === "crossbow-head");
+          heads.forEach(head => head.removeFromParent());
+          const m = batch(model);
+          for (const head of heads) {
+            const pivot = head.position.clone();
+            head.position.set(0,0,0);
+            const moving = batch(head);
+            moving.position.copy(pivot);
+            m.add(moving);
+          }
           m.scale.setScalar(towerScale);
           m.position.set(p.x, 0.28, p.z);
           this.structures[i] = m;
           this.scene.add(m);
         }
         this.keys[i] = key;
+      }
+      if (t?.type === "arrow") {
+        const heads = this.structures[i]!.children;
+        for (let j=1;j<heads.length;j++) {
+          const originX=p.x+(t.branch===0?(j===1?-.32:.32):0);
+          const shot=g.shots.find(s=>s.type==="arrow" && s.a.z===p.z && Math.abs(s.a.x-originX)<.001);
+          const head=heads[j];
+          if(shot)head.rotation.y=Math.atan2(shot.b.x-originX,shot.b.z-p.z);
+          head.rotation.x=shot?-.11*Math.sin(Math.PI*shot.t/shot.duration):0;
+        }
       }
       const v = new T.Vector3(p.x, t ? 1.15 : 0.39, p.z).project(this.camera),
         b = this.markers[i];

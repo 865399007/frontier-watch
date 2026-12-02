@@ -54,9 +54,9 @@ export const towerScale = 0.85;
 export const towerShotHeight = 0.28 + (2.05 - 0.28) * towerScale;
 export const towers = {
   arrow: {
-    name: "箭塔",
-    en: "ARCHER",
-    desc: "快速单攻 · 可对空",
+    name: "连弩塔",
+    en: "REPEATING CROSSBOW",
+    desc: "连弩速射 · 可对空",
     cost: 100,
     damage: 12,
     range: 5.5,
@@ -99,7 +99,7 @@ export type Branch = 0 | 1;
 export const branchCost = 240;
 export const branches = {
   arrow: [
-    {name: "林卫双弓", desc: "两名游侠同时射击两个目标", icon: "army"},
+    {name: "双机连弩", desc: "两架机弩可同时射击两个目标", icon: "army"},
     {name: "鹰眼弩台", desc: "射程增加，单发重弩伤害更高", icon: "target"},
   ],
   barracks: [

@@ -7,7 +7,7 @@ export type Research = Partial<Record<TowerId, Training>>;
 export const maxRank = 5;
 export const researchKey = "frontier.tower-research";
 export const disciplines = {
-  arrow: ["精钢箭头", "速射训练", "射击间隔 −5%"],
+  arrow: ["精钢弩矢", "连弩机巧", "射击间隔 −5%"],
   barracks: ["武器训练", "前线部署", "集结半径 +0.3"],
   mage: ["奥术增幅", "远距施法", "攻击半径 +0.3"],
   cannon: ["重型炮弹", "扩散装药", "爆炸半径 +0.2"],

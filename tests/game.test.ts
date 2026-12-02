@@ -319,7 +319,7 @@ test("熔炉铁卫的震击只影响地面敌人，壁垒减轻近战伤害", ()
   assert.ok(Math.abs(174-g.hero.hp-5*.35*rules.step)<1e-8);
 });
 
-test("科技点强化箭塔射击、炮弹范围和法师塔与兵营的半径", async () => {
+test("科技点强化连弩塔射击、炮弹范围和法师塔与兵营的半径", async () => {
   const {range,power} = await import("../src/game");
   const bonus = {power:2, specialty:3};
   for (const type of ["arrow","cannon","barracks","mage"] as const) {
