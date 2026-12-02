@@ -30,7 +30,7 @@ const light = (s: T.Scene) => {
   return sun;
 };
 const initialYaw = Math.atan2(30, 15);
-const battleIntroSeconds = 0.8;
+const battleYaw = -.012;
 
 // Keep the cap radius circular as the fill width and camera scale change.
 function healthBarPart(geometry: T.PlaneGeometry, color: number, depthTest: boolean) {
@@ -294,7 +294,7 @@ export class View {
   }
   // Camera-space offsets in fractions of the unzoomed view's half extents.
   private battleControls = { angle: 0, zoomCenter: new T.Vector2(), camera: this.camera };
-  private introElapsed: number | null = null;
+  private battleTransition: {start:number; duration:number; yawOffset:number; zoom:number; center:T.Vector2} | null = null;
   private townControls = { angle: 0, zoomCenter: new T.Vector2(), camera: new T.PerspectiveCamera(20,1,1,650) };
   private townReset?: { start: number; angle: number; zoom: number; center: T.Vector2 };
   private town?: ReturnType<typeof makeTown>;
@@ -316,7 +316,15 @@ export class View {
     this.resize();
   }
   startBattleIntro() {
-    this.introElapsed = matchMedia("(prefers-reduced-motion: reduce)").matches ? battleIntroSeconds : 0;
+    this.frameBattle(800);
+  }
+  private frameBattle(duration:number) {
+    const offset=this.battleControls.angle + initialYaw - battleYaw;
+    this.battleTransition={
+      start:performance.now(),duration:matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : duration,
+      yawOffset:Math.atan2(Math.sin(offset),Math.cos(offset)),zoom:this.camera.zoom,
+      center:this.battleControls.zoomCenter.clone(),
+    };
   }
   private resize() {
     const w = this.host.clientWidth,
@@ -373,6 +381,7 @@ export class View {
     for (const button of Array.from(document.querySelectorAll<HTMLButtonElement>("[data-town-route]"))) {
       button.onclick = e => { if (e.detail === 0) location.hash = button.dataset.townRoute!; };
     }
+    document.getElementById("battle-reset")!.onclick = () => this.frameBattle(500);
     document.getElementById("town-reset")!.onclick = () => {
       const state = this.townControls;
       if (this.townReset) return;
@@ -404,7 +413,7 @@ export class View {
           return;
         e.preventDefault();
         if (isPreview()) return;
-        this.introElapsed = null;
+        this.battleTransition = null;
         const bounds = this.host.getBoundingClientRect();
         const unit =
           e.deltaMode === WheelEvent.DOM_DELTA_LINE
@@ -469,7 +478,7 @@ export class View {
       if (e.pointerType === "mouse" && e.button === 2) {
         if (isPreview() || !mapSurface(e.target)) return;
         e.preventDefault();
-        this.introElapsed = null;
+        this.battleTransition = null;
         c.setPointerCapture(e.pointerId);
         this.pointer.set(e.pointerId, pt(e.clientX, e.clientY));
         this.moved = true;
@@ -480,7 +489,7 @@ export class View {
       }
       if (e.button !== 0) return;
       if (background(e) || (e.target instanceof Element && e.target.closest(".marker"))) {
-        this.introElapsed = null;
+        this.battleTransition = null;
       }
       if (!background(e)) return;
       (e.target as HTMLElement).setPointerCapture(e.pointerId);
@@ -649,14 +658,22 @@ export class View {
   }
 
   draw(g: Game, delta: number) {
-    if (this.introElapsed !== null) {
-      this.introElapsed += delta;
-      const t = T.MathUtils.smoothstep(this.introElapsed, 0, battleIntroSeconds);
-      this.battleControls.angle = -initialYaw * t;
-      this.camera.zoom = T.MathUtils.lerp(1.15, 1.38, t);
-      this.battleControls.zoomCenter.x = 0.05 * t / this.camera.zoom;
-      this.updateCamera(this.host.clientWidth / this.host.clientHeight);
-      if (t === 1) this.introElapsed = null;
+    const transition=this.battleTransition;
+    if (transition) {
+      const t=transition.duration ? T.MathUtils.smoothstep(performance.now()-transition.start,0,transition.duration) : 1;
+      const aspect=this.host.clientWidth/this.host.clientHeight;
+      // Keep the same stretch of road visible on narrower screens.
+      const halfWidth=Math.max(...this.environment.rim.map(p=>Math.abs(p.x*Math.cos(battleYaw)-p.z*Math.sin(battleYaw))));
+      const span=Math.max(25.42,2*halfWidth/(.92*aspect));
+      const zoom=Math.min(2.11,span*aspect/26);
+      this.battleControls.angle=battleYaw-initialYaw+transition.yawOffset*(1-t);
+      this.camera.zoom=T.MathUtils.lerp(transition.zoom,zoom,t);
+      this.battleControls.zoomCenter.set(
+        T.MathUtils.lerp(transition.center.x,-.50/(span*aspect),t),
+        T.MathUtils.lerp(transition.center.y,0,t)
+      );
+      this.updateCamera(aspect);
+      if(t===1)this.battleTransition=null;
     }
     this.feedback.shakeCamera();
     if (!this.host.classList.contains("mission-home")) this.updateWaveMarkers(g);
