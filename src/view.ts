@@ -1,10 +1,11 @@
+import { towerModel,deployedUnit } from "./tower-models";
 import { makeTown } from "./town";
 import { heroIds, isHeroId } from "./heroes";
 import { towerScale, towerShotHeight } from "./data";
 import { cliffDepth } from "./biomes";
 import { CombatFeedback, unitScale, attackColor } from "./combat-feedback";
 import * as T from "three";
-import { batch, creature, cyl, flag, knight, poseKnight, towerModel } from "./art";
+import { batch, creature, cyl, flag, knight, poseKnight } from "./art";
 import { effectLifetime, Game, range } from "./game";
 import {
   branches,
@@ -689,23 +690,11 @@ export class View {
         const old = this.structures[i];
         if (old) {
           this.scene.remove(old);
-          old.traverse((m) => {
-            if (m instanceof T.Mesh) m.geometry.dispose();
-          });
+
         }
         this.structures[i] = null;
         if (t) {
-          const model = towerModel(t.type, t.level, t.branch);
-          const heads = model.children.filter(part => part.name === "crossbow-head");
-          heads.forEach(head => head.removeFromParent());
-          const m = batch(model);
-          for (const head of heads) {
-            const pivot = head.position.clone();
-            head.position.set(0,0,0);
-            const moving = batch(head);
-            moving.position.copy(pivot);
-            m.add(moving);
-          }
+          const m = towerModel(t.type,t.level,t.branch);
           m.scale.setScalar(towerScale);
           m.position.set(p.x, 0.28, p.z);
           this.structures[i] = m;
@@ -714,12 +703,12 @@ export class View {
         this.keys[i] = key;
       }
       if (t?.type === "arrow") {
-        const heads = this.structures[i]!.children;
-        for (let j=1;j<heads.length;j++) {
-          const originX=p.x+(t.branch===0?(j===1?-.32:.32):0);
+        const heads = this.structures[i]!.children.filter(part=>part.name==="crossbow-head");
+        for (let j=0;j<heads.length;j++) {
+          const originX=p.x+(t.branch===0?(j===0?-.32:.32):0);
           const shot=g.shots.find(s=>s.type==="arrow" && s.a.z===p.z && Math.abs(s.a.x-originX)<.001);
           const head=heads[j];
-          if(shot)head.rotation.y=Math.atan2(shot.b.x-originX,shot.b.z-p.z);
+          if(shot)head.rotation.y=Math.atan2(shot.b.x-originX,shot.b.z-p.z)-head.userData.restYaw;
           head.rotation.x=shot?-.11*Math.sin(Math.PI*shot.t/shot.duration):0;
         }
       }
@@ -811,17 +800,24 @@ export class View {
       }
       if (s.hp <= 0) return;
       const branch = g.slots[s.home]?.branch;
-      const skin = s.level === 1 ? s.role : s.role + s.level + (branch ?? "");
-      if (!this.resources.has(skin)) this.resources.set(skin, knight(false, s.role, s.level, branch));
-      const m = this.take(skin);
-      m.position.set(s.stance.x, 0.06, s.stance.z);
-      m.scale.setScalar(0.65 * unitScale);
-      m.rotation.y = s.facing;
-      poseKnight(m, s.role, s, g.time);
-      this.drawAllyBar(s.stance, s.hp, rules.soldierHP * s.level, false);
+      const owner=g.slots[s.home];
+      const skin=owner ? "guard-"+owner.type+owner.level+(branch??"") : s.role;
+      if(!this.resources.has(skin)){
+        this.resources.set(skin,owner ? deployedUnit(owner.type,owner.level,branch) : knight(false,s.role));
+      }
+      const m=this.take(skin);
+      m.position.set(s.stance.x,.06,s.stance.z);
+      m.scale.setScalar((s.golem?1.15:.65)*unitScale);
+      m.rotation.y=s.facing;
+      if(owner){
+        const walking=g.time-s.lastStep<.1;
+        m.position.y+=walking?.055*Math.abs(Math.sin(s.walkDistance*8)):0;
+        m.rotation.x=-.12*Math.max(0,1-(g.time-s.lastStrike)/.2);
+      } else poseKnight(m,s.role,s,g.time);
+      this.drawAllyBar(s.stance, s.hp, g.soldierMax(s), false);
     });
     for (const s of g.shots) {
-      if(s.type === "barracks") continue;
+      if(s.type==="barracks" || (s.type==="cannon" && s.branch===1)) continue;
       const t = s.t / s.duration;
       const key = s.type + s.level + (s.branch ?? "");
       if (!this.resources.has(key)) {

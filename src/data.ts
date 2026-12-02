@@ -1,3 +1,4 @@
+import { stages } from "./tower-stats";
 import { mission } from "./missions";
 export type Point = { x: number; z: number };
 export const pt = (x: number, z: number): Point => ({ x, z });
@@ -52,69 +53,27 @@ export const nearest = (p: Point) => roadSpot(p).d;
 export const nodes = mission.sites.map(([x, z]) => pt(x, z));
 export const towerScale = 0.85;
 export const towerShotHeight = 0.28 + (2.05 - 0.28) * towerScale;
+function family(id: keyof typeof stages,name:string,en:string,desc:string,color:string) {
+  const {cost,min,max,range,interval}=stages[id][0];
+  return {name,en,desc,cost,damage:(min+max)/2,range,interval,color};
+}
 export const towers = {
-  arrow: {
-    name: "连弩塔",
-    en: "REPEATING CROSSBOW",
-    desc: "连弩速射 · 可对空",
-    cost: 100,
-    damage: 12,
-    range: 5.5,
-    interval: 0.78,
-    color: "#488356",
-  },
-  barracks: {
-    name: "兵营",
-    en: "BARRACKS",
-    desc: "士兵拦截 · 仅地面",
-    cost: 120,
-    damage: 7,
-    range: 3.6,
-    interval: 1,
-    color: "#40849a",
-  },
-  mage: {
-    name: "法师塔",
-    en: "ARCANE",
-    desc: "魔法破甲 · 可对空",
-    cost: 150,
-    damage: 29,
-    range: 5.2,
-    interval: 1.3,
-    color: "#9065aa",
-  },
-  cannon: {
-    name: "炮塔",
-    en: "CANNON",
-    desc: "范围爆炸 · 仅地面",
-    cost: 160,
-    damage: 32,
-    range: 5.3,
-    interval: 1.75,
-    color: "#ad7242",
-  },
+  arrow:family("arrow","连弩楼","CROSSBOW","高速物理单体 · 可对空","#488356"),
+  barracks:family("barracks","机关卫所","GARRISON","三名机关兵 · 道路拦截","#40849a"),
+  mage:family("mage","墨火机关塔","MOFIRE","单体能量 · 无视护甲","#9065aa"),
+  cannon:family("cannon","霹雳投石台","CATAPULT","范围爆炸 · 半数穿甲","#ad7242")
 };
 export type TowerId = keyof typeof towers;
 export type Branch = 0 | 1;
-export const branchCost = 240;
+function paths(type:TowerId,a:string,b:string){
+  return [{name:stages[type][3].name,desc:a,icon:"army"},{name:stages[type][4].name,desc:b,icon:"target"}];
+}
 export const branches = {
-  arrow: [
-    {name: "双机连弩", desc: "两架机弩可同时射击两个目标", icon: "army"},
-    {name: "鹰眼弩台", desc: "射程增加，单发重弩伤害更高", icon: "target"},
-  ],
-  barracks: [
-    {name: "银槊营", desc: "五名长枪兵分头拦截，集结范围扩大", icon: "army"},
-    {name: "铁锤堡", desc: "四名重锤卫士，击中敌人时造成眩晕", icon: "shield"},
-  ],
-  mage: [
-    {name: "霜晶塔", desc: "冰晶短暂冻结命中的敌人", icon: "shield"},
-    {name: "双星塔", desc: "双星同时向两个目标发射魔弹", icon: "target"},
-  ],
-  cannon: [
-    {name: "地鸣炮", desc: "重弹威力更强，爆炸范围扩大", icon: "bomb"},
-    {name: "双联炮", desc: "双炮交替开火，装填时间缩短", icon: "army"},
-  ],
-} as const;
+  arrow:paths("arrow","双弩独立索敌，可集中射击","远程重弩，穿透四成护甲"),
+  barracks:paths("barracks","重甲持盾，稳守防线","轻装双刃，可研习对空投掷"),
+  mage:paths("mage","高能墨火单体爆发","降低目标护甲，可召唤傀儡"),
+  cannon:paths("cannon","重型雷石，大范围爆炸","连锁雷击，可跨地空传递")
+};
 export const enemyTypes = {
   goblin: { name: "哥布林", hp: 55, speed: 1.35, armor: 0, reward: 8, leak: 1 },
   wolf: {
@@ -204,7 +163,6 @@ export const waves: Group[][] = mission.assaults.length
 export const rules = {
   gold: 500,
   hp: 20,
-  upgrades: [100, 180],
   refund: 0.6,
   rest: 12,
   waveReward: 35,

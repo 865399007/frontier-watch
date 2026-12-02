@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { TownWalking } from "../src/town-walking";
 import { Game, damage } from "../src/game";
+import { stages,stats,skillsFor } from "../src/tower-stats";
 import { nodes, position, nearest, total, rules } from "../src/data";
 const advance = (g: Game, n: number) => {
   for (let i = 0; i < n; i++) g.step(rules.step);
@@ -9,12 +10,12 @@ const advance = (g: Game, n: number) => {
 test("交易、护甲和路线", () => {
   const g = new Game();
   assert.equal(g.build(0, "arrow"), true);
-  assert.equal(g.gold, 400);
+  assert.equal(g.gold, 430);
   assert.equal(g.build(0, "mage"), false);
   g.upgrade(0);
   assert.equal(g.slots[0]?.level, 2);
   g.sell(0);
-  assert.equal(g.gold, 420);
+  assert.equal(g.gold, 428);
   assert.equal(damage(20, 0.5), 10);
   assert.equal(damage(20, 0.5, true), 20);
   assert.deepEqual(position(total + 1), { x: 11, z: -3 });
@@ -22,7 +23,7 @@ test("交易、护甲和路线", () => {
 test("输入与暂停、休整、士兵复活", () => {
   const g = new Game();
   g.build(0, "barracks");
-  assert.equal(g.armies.length, 2);
+  assert.equal(g.armies.length, 3);
   g.armies[0].hp = 0;
   g.armies[0].timer = 1;
   g.start();
@@ -61,26 +62,25 @@ test("飞行过滤与目标策略", () => {
     );
   }
 });
-test("固定波次回归，可从准备阶段守完十波", () => {
-  const g = new Game();
-  for (const [i, id] of [
-    [1, "arrow"],
-    [5, "mage"],
-    [0, "cannon"],
-  ] as const)
-    g.build(i, id);
-  for (let w = 1; w <= 10; w++) {
-    for (const [i, id] of [
-      [3, "mage"],
-      [6, "arrow"],
-      [4, "barracks"],
-      [2, "arrow"],
-      [7, "mage"],
-    ] as const)
-      if (!g.slots[i]) g.build(i, id);
-    for (const i of [1, 5, 0, 3, 6, 7, 2, 4]) g.upgrade(i);
+test("固定波次回归，可从准备阶段守完十波", (context) => {
+  let seed=42;
+  context.mock.method(Math,"random",()=>{
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    return seed/4294967296;
+  });
+  const g = new Game("frost");
+  const plan=[[5,"cannon"],[3,"arrow"],[6,"cannon"],[7,"arrow"],[0,"mage"]] as const;
+  for(let w=1;w<=10;w++){
+    for(const [i,id] of plan) if(!g.slots[i])g.build(i,id);
+    for(const [i] of plan){g.upgrade(i);g.upgrade(i);g.specialize(i,1);g.learn(i,1);}
     g.start();
-    for (let j = 0; j < 5000 && g.phase === "fight"; j++) g.step(rules.step);
+    for(let j=0;j<7000 && g.phase==="fight";j++){
+      if(j%20===0 && g.enemies.length){
+        const front=g.enemies.reduce((a,b)=>a.d>b.d?a:b);
+        g.skill(3,front.p);g.skill(2,front.p);g.skill(0);g.skill(1);
+      }
+      g.step(rules.step);
+    }
     assert.notEqual(g.phase, "lose");
   }
   assert.equal(g.phase, "win");
@@ -139,7 +139,7 @@ test("兵营士兵沿道路前往集结点，仅调动所选兵营", () => {
   const g = new Game();
   g.build(0, "barracks");
   g.build(1, "barracks");
-  const otherPost = { ...g.armies[2].stance };
+  const otherPost = { ...g.armies[3].stance };
   const target = position(nearest(nodes[0]) + 1);
   const heroGoal = g.hero.route;
   assert.equal(g.rally(0, target), true);
@@ -153,7 +153,7 @@ test("兵营士兵沿道路前往集结点，仅调动所选兵营", () => {
     assert.deepEqual(soldier.p, position(nearest(target)));
     assert.equal(soldier.march, undefined);
   }
-  assert.deepEqual(g.armies[2].stance, otherPost);
+  assert.deepEqual(g.armies[3].stance, otherPost);
   assert.equal(g.hero.route, heroGoal);
 });
 
@@ -203,33 +203,34 @@ test("三级塔的两种进阶互斥，费用计入出售返还", () => {
   for (const type of ["arrow","mage","barracks","cannon"] as const) {
     for (const branch of [0,1] as const) {
       const g=new Game();
-      g.gold=1000;
+      g.gold=3000;
       g.build(0,type);
       assert.equal(g.specialize(0,branch),false);
       g.upgrade(0);
       if(type==="barracks") assert.equal(g.armies.length,3);
       g.upgrade(0);
-      if(type==="barracks") assert.equal(g.armies.length,4);
+      if(type==="barracks") assert.equal(g.armies.length,3);
       const before=g.gold;
-      g.gold=239;
+      const price=stages[type][3+branch].cost;
+      g.gold=price-1;
       assert.equal(g.specialize(0,branch),false);
       g.gold=before;
       assert.ok(g.specialize(0,branch));
-      assert.equal(g.gold,before-240);
+      assert.equal(g.gold,before-price);
       assert.equal(g.specialize(0,branch===0?1:0),false);
       if(type==="barracks") {
-        assert.equal(g.armies.length,branch===0?5:4);
-        assert.ok(g.armies.every(s=>s.role===(branch===0?"pike":"hammer") && s.level===3));
+        assert.equal(g.armies.length,3);
+        assert.ok(g.armies.every(s=>s.role===(branch===0?"soldier":"pike") && s.level===3));
       }
       const refund=Math.floor(g.slots[0]!.spent*rules.refund);
       g.sell(0);
-      assert.equal(g.gold,before-240+refund);
+      assert.equal(g.gold,before-price+refund);
       assert.equal(g.armies.length,0);
     }
   }
 });
 
-test("投射物保留发射时的等级与专精，双目标和冰冻按实际分支生效", () => {
+test("投射物保留发射时的等级与专精，双弩分射和铸灵破甲按实际分支生效", () => {
   for(const type of ["arrow","mage","cannon"] as const) for(const branch of [0,1] as const){
     const g=new Game();
     g.gold=2000;
@@ -237,12 +238,13 @@ test("投射物保留发射时的等级与专精，双目标和冰冻按实际�
     const d=nearest(nodes[0]);
     for(let j=0;j<2;j++)g.enemies.push({type:"orc",facing:0,id:j+1,d:d+j*.2,p:position(d+j*.2),hp:1000,max:1000,stun:0,flash:0});
     g.step(rules.step);
-    assert.equal(g.shots.length,(type==="arrow" && branch===0)||(type==="mage" && branch===1)?2:1);
+    assert.equal(g.shots.length,type==="arrow" && branch===0?2:1);
     assert.ok(g.shots.every(s=>s.level===3 && s.branch===branch));
     g.sell(0);
     advance(g,15);
     assert.ok(g.enemies.some(e=>e.hp<1000));
-    assert.equal(g.enemies.some(e=>e.stun>0),type==="mage" && branch===0);
+    assert.ok(g.enemies.every(e=>e.stun===0));
+    assert.equal(g.enemies.some(e=>(e.armorUntil??0)>g.time),type==="mage" && branch===1);
   }
 });
 
@@ -333,7 +335,7 @@ test("科技点强化连弩塔射击、炮弹范围和法师塔与兵营的半�
       const d=nearest(nodes[0]);
       game.enemies.push({id:1,type:"orc",facing:0,d,p:position(d),hp:500,max:500,stun:5,flash:0});
       game.step(rules.step);
-      assert.equal(game.shots[0].damage,power(t));
+      assert.ok(game.shots[0].damage>=stats(t).min*1.2 && game.shots[0].damage<=stats(t).max*1.2);
       if(type==="arrow") assert.ok(Math.abs(t.cd - .85 * (await import("../src/data")).towers.arrow.interval)<1e-8);
       else assert.ok(Math.abs(game.shots[0].blastBonus!-.6)<1e-8);
     }
@@ -364,4 +366,75 @@ test("市民选择完整绕行路线，保留占位并在死巷中让行", () =>
   assert.equal(streets.reserve(blocker),false);
   const exit = route[0];
   assert.equal(streets.plan(start,goal,exit,0).at(-1),exit);
+});
+
+test("八个进阶的十八项技能分别购买三级，全部计入出售",()=>{
+  let count=0;
+  for(const type of ["arrow","barracks","mage","cannon"] as const)for(const branch of [0,1] as const){
+    const g=new Game();
+    g.gold=5000;
+    g.build(0,type);g.upgrade(0);g.upgrade(0);g.specialize(0,branch);
+    const tower=g.slots[0]!;
+    for(const [i,skill] of skillsFor(tower).entries()){
+      count++;
+      for(const cost of skill.cost){
+        const before=g.gold;
+        assert.ok(g.learn(0,i));
+        assert.equal(g.gold,before-cost);
+      }
+      assert.equal(g.learn(0,i),false);
+    }
+    if(type==="mage" && branch===1){
+      assert.equal(g.armies.length,1);
+      assert.equal(g.armies[0].hp,800);
+      assert.ok(g.rally(0,position(nearest(nodes[0]))));
+    }
+    const spent=tower.spent;
+    assert.equal(g.gold,5000-spent);
+    g.sell(0);
+    assert.equal(g.gold,5000-spent+Math.floor(spent*.6));
+  }
+  assert.equal(count,18);
+});
+
+test("双机连弩可集中射击，淬毒刷新后每秒仅结算一次",()=>{
+  const g=new Game();g.gold=3000;
+  g.build(0,"arrow");g.upgrade(0);g.upgrade(0);g.specialize(0,0);g.learn(0,0);
+  const d=nearest(nodes[0]);
+  const target={id:71,type:"orc" as const,d,p:position(d),facing:0,hp:500,max:500,flash:0,stun:10};
+  g.enemies=[target];
+  g.step(rules.step);
+  assert.deepEqual(g.shots.map(s=>s.target),[71,71]);
+  g.sell(0);advance(g,10);
+  const before=target.hp;
+  advance(g,30);
+  assert.equal(before-target.hp,5);
+});
+
+test("雷枢雷击跨地空连锁，单次不重击且逐跳衰减",()=>{
+  const g=new Game();g.gold=3000;
+  g.build(0,"cannon");g.upgrade(0);g.upgrade(0);g.specialize(0,1);
+  const start=nearest(nodes[0]);
+  g.enemies=["bat","orc","goblin","wolf"].map((type,i)=>({
+    id:10+i,type:type as "bat"|"orc"|"goblin"|"wolf",resist:0,d:start+i*.35,p:position(start+i*.35),
+    facing:0,hp:1000,max:1000,flash:0,stun:5
+  }));
+  g.step(rules.step);
+  const raw=g.shots[0].damage;
+  g.sell(0);
+  const hits:{id:number;amount:number}[]=[];
+  g.onImpact=c=>hits.push(c);
+  advance(g,16);
+  assert.equal(new Set(hits.map(h=>h.id)).size,3);
+  assert.deepEqual(hits.map(h=>h.amount),[raw,raw*.8,raw*.8*.8]);
+});
+
+test("爆炎射线对首领结算能量抗性，逆火不能击退首领",()=>{
+  const g=new Game();g.gold=3000;
+  g.build(0,"mage");g.upgrade(0);g.upgrade(0);g.specialize(0,0);g.learn(0,0);g.learn(0,1);
+  const d=nearest(nodes[0]);
+  g.enemies=[{type:"king",id:20,p:position(d),d,hp:1000,max:1000,facing:0,stun:0,flash:0,resist:.2}];
+  g.step(rules.step);
+  assert.equal(g.enemies[0].hp,880);
+  assert.ok(g.enemies[0].d>=d);
 });

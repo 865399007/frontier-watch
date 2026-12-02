@@ -1,0 +1,233 @@
+{
+  "format": "glTF 2.0 Binary (.glb)",
+  "coordinate_system": "Three.js (+Y Up, Origin at bottom center 0,0,0)",
+  "count": 20,
+  "towers": [
+    {
+      "id": "11_MuNuLou",
+      "name_zh": "木弩楼",
+      "category": "连弩楼",
+      "tier": "Lv.1",
+      "file": "11_MuNuLou.glb",
+      "size_kb": 125.7,
+      "interactive_nodes": [
+        "CrossbowRoot"
+      ]
+    },
+    {
+      "id": "12_JingNuLou",
+      "name_zh": "精弩楼",
+      "category": "连弩楼",
+      "tier": "Lv.2",
+      "file": "12_JingNuLou.glb",
+      "size_kb": 200.0,
+      "interactive_nodes": [
+        "CrossbowRoot.001"
+      ]
+    },
+    {
+      "id": "13_ShenJiNuLou",
+      "name_zh": "神机弩楼",
+      "category": "连弩楼",
+      "tier": "Lv.3",
+      "file": "13_ShenJiNuLou.glb",
+      "size_kb": 270.4,
+      "interactive_nodes": [
+        "CrossbowRoot.002"
+      ]
+    },
+    {
+      "id": "14_ShuangJiLianNu",
+      "name_zh": "双机连弩",
+      "category": "连弩楼",
+      "tier": "Lv.4A",
+      "file": "14_ShuangJiLianNu.glb",
+      "size_kb": 257.0,
+      "interactive_nodes": [
+        "CrossbowRoot.003",
+        "CrossbowRoot.004"
+      ]
+    },
+    {
+      "id": "15_YingYanNuTai",
+      "name_zh": "鹰眼弩台",
+      "category": "连弩楼",
+      "tier": "Lv.4B",
+      "file": "15_YingYanNuTai.glb",
+      "size_kb": 183.5,
+      "interactive_nodes": [
+        "CrossbowRoot.005"
+      ]
+    },
+    {
+      "id": "21_MuJiaWeiSuo",
+      "name_zh": "木甲卫所",
+      "category": "机关卫所",
+      "tier": "Lv.1",
+      "file": "21_MuJiaWeiSuo.glb",
+      "size_kb": 165.7,
+      "interactive_nodes": [
+        "SoldierRoot"
+      ]
+    },
+    {
+      "id": "22_TongJiaWeiSuo",
+      "name_zh": "铜甲卫所",
+      "category": "机关卫所",
+      "tier": "Lv.2",
+      "file": "22_TongJiaWeiSuo.glb",
+      "size_kb": 188.6,
+      "interactive_nodes": [
+        "SoldierRoot.001"
+      ]
+    },
+    {
+      "id": "23_TieJiaWeiSuo",
+      "name_zh": "铁甲卫所",
+      "category": "机关卫所",
+      "tier": "Lv.3",
+      "file": "23_TieJiaWeiSuo.glb",
+      "size_kb": 297.7,
+      "interactive_nodes": [
+        "SoldierRoot.002",
+        "SoldierRoot.003",
+        "SoldierRoot.004"
+      ]
+    },
+    {
+      "id": "24_HuJiWeiYing",
+      "name_zh": "虎机卫营",
+      "category": "机关卫所",
+      "tier": "Lv.4A",
+      "file": "24_HuJiWeiYing.glb",
+      "size_kb": 324.9,
+      "interactive_nodes": [
+        "SoldierRoot.005",
+        "SoldierRoot.006",
+        "SoldierRoot.007"
+      ]
+    },
+    {
+      "id": "25_ShenJiShaoLou",
+      "name_zh": "神机哨楼",
+      "category": "机关卫所",
+      "tier": "Lv.4B",
+      "file": "25_ShenJiShaoLou.glb",
+      "size_kb": 268.8,
+      "interactive_nodes": [
+        "SoldierRoot.008",
+        "SoldierRoot.009",
+        "SoldierRoot.010",
+        "SoldierRoot.011"
+      ]
+    },
+    {
+      "id": "31_MoHuoTa",
+      "name_zh": "墨火塔",
+      "category": "墨火机关塔",
+      "tier": "Lv.1",
+      "file": "31_MoHuoTa.glb",
+      "size_kb": 120.5,
+      "interactive_nodes": [
+        "CannonRoot"
+      ]
+    },
+    {
+      "id": "32_JuHuoTa",
+      "name_zh": "聚火塔",
+      "category": "墨火机关塔",
+      "tier": "Lv.2",
+      "file": "32_JuHuoTa.glb",
+      "size_kb": 163.4,
+      "interactive_nodes": [
+        "CannonRoot.001"
+      ]
+    },
+    {
+      "id": "33_XuanHuoTa",
+      "name_zh": "玄火塔",
+      "category": "墨火机关塔",
+      "tier": "Lv.3",
+      "file": "33_XuanHuoTa.glb",
+      "size_kb": 235.0,
+      "interactive_nodes": [
+        "CannonRoot.002"
+      ]
+    },
+    {
+      "id": "34_BaoYanLuTa",
+      "name_zh": "爆炎炉塔",
+      "category": "墨火机关塔",
+      "tier": "Lv.4A",
+      "file": "34_BaoYanLuTa.glb",
+      "size_kb": 185.1,
+      "interactive_nodes": [
+        "CannonRoot.003"
+      ]
+    },
+    {
+      "id": "35_ZhuLingJiLou",
+      "name_zh": "铸灵机楼",
+      "category": "墨火机关塔",
+      "tier": "Lv.4B",
+      "file": "35_ZhuLingJiLou.glb",
+      "size_kb": 159.1,
+      "interactive_nodes": [
+        "GolemRoot"
+      ]
+    },
+    {
+      "id": "41_TouShiTai",
+      "name_zh": "投石台",
+      "category": "霹雳投石台",
+      "tier": "Lv.1",
+      "file": "41_TouShiTai.glb",
+      "size_kb": 142.8,
+      "interactive_nodes": [
+        "CatapultRoot"
+      ]
+    },
+    {
+      "id": "42_ZhongShiTai",
+      "name_zh": "重石台",
+      "category": "霹雳投石台",
+      "tier": "Lv.2",
+      "file": "42_ZhongShiTai.glb",
+      "size_kb": 202.7,
+      "interactive_nodes": [
+        "CatapultRoot.001"
+      ]
+    },
+    {
+      "id": "43_PiLiTai",
+      "name_zh": "霹雳台",
+      "category": "霹雳投石台",
+      "tier": "Lv.3",
+      "file": "43_PiLiTai.glb",
+      "size_kb": 254.0,
+      "interactive_nodes": [
+        "CatapultRoot.002"
+      ]
+    },
+    {
+      "id": "44_ZhongZaiPiLiTai",
+      "name_zh": "重载霹雳台",
+      "category": "霹雳投石台",
+      "tier": "Lv.4A",
+      "file": "44_ZhongZaiPiLiTai.glb",
+      "size_kb": 169.1,
+      "interactive_nodes": [
+        "CatapultRoot.003"
+      ]
+    },
+    {
+      "id": "45_LeiShuJiGuanTai",
+      "name_zh": "雷枢机关台",
+      "category": "霹雳投石台",
+      "tier": "Lv.4B",
+      "file": "45_LeiShuJiGuanTai.glb",
+      "size_kb": 284.5,
+      "interactive_nodes": []
+    }
+  ]
+}
