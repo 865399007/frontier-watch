@@ -182,6 +182,52 @@ export function pine(
     a.rotation.y = i * 0.42;
   }
 }
+function eagleWatchtower(g: T.Group) {
+  const slate="#404f59", iron="#273947", gold="#d4ab5b", copper="#a8773d";
+  cyl(g,slate,0,.78,0,.60,.82,1.05,8);
+  cyl(g,copper,0,.50,0,.78,.82,.10,8);
+  cyl(g,iron,0,1.40,0,.78,.58,.24,8);
+  cyl(g,gold,0,1.53,0,.81,.81,.08,8);
+  cyl(g,slate,0,1.65,0,.77,.82,.18,8);
+  for(const turn of [0,Math.PI/2,Math.PI,Math.PI*1.5]){
+    const badge=new T.Group();badge.rotation.y=turn;g.add(badge);
+    box(badge,"#813f37",0,.97,.61,.34,.72,.10);
+    box(badge,gold,0,.99,.68,.17,.17,.045).rotation.z=Math.PI/4;
+  }
+  cyl(g,copper,0,1.84,0,.36,.47,.24,10);
+  const head=new T.Group();head.name="crossbow-head";head.position.y=1.96;g.add(head);
+  box(head,iron,0,.10,-.07,.40,.28,1.85);
+  box(head,copper,0,.26,.21,.15,.08,1.70);
+  rock(head,slate,0,.44,-.22,.38,.41,.51);
+  rock(head,"#efe1bd",0,.71,-.02,.29,.29,.35);
+  const beak=cyl(head,gold,0,.67,.33,0,.20,.48,4);
+  beak.rotation.x=Math.PI*.56;
+  for(const side of [-1,1]){
+    rock(head,"#318982",side*.255,.73,.07,.055,.077,.085);
+    beam(head,gold,[side*.21,.86,-.10],[side*.29,.79,.16],.075);
+    // Ridged overlapping feathers give each raised wing a scalloped trailing edge.
+    for(let i=0;i<3;i++){
+      const root=[side*(.16+i*.06),.17,-.40+i*.21];
+      const leading=[side*(.69+i*.10),.39,.02+i*.20];
+      const tip=[side*(1.07+i*.18),.48+i*.14,-.92+i*.25];
+      const rear=[side*(.65+i*.10),.24,-.68+i*.18];
+      const ridge=[side*(.74+i*.11),.47+i*.05,-.41+i*.18];
+      const outline=[root,leading,tip,rear];
+      if(side<0)outline.reverse();
+      const underside=[ridge[0],ridge[1]-.22,ridge[2]];
+      const verts=outline.flatMap((v,j)=>{
+        const next=outline[(j+1)%4];
+        return [...v,...next,...ridge,...next,...v,...underside];
+      });
+      const geo=new T.BufferGeometry();
+      geo.setAttribute("position",new T.Float32BufferAttribute(verts,3));
+      geo.computeVertexNormals();
+      head.add(new T.Mesh(geo,new T.MeshStandardMaterial({color:i===2?slate:iron,flatShading:true})));
+      beam(head,i===2?gold:copper,leading,tip,i===2?.074:.045);
+    }
+  }
+  cyl(head,"#c5d4d4",0,.28,1.11,0,.12,.32,4).rotation.x=Math.PI/2;
+}
 export function towerModel(type: TowerId, level = 1, branch?: Branch) {
   const g = new T.Group(),
     stone = "#d6c5a1",
@@ -195,7 +241,9 @@ export function towerModel(type: TowerId, level = 1, branch?: Branch) {
       box(g, i%2 ? rim : stone, .8*Math.sin(a), .32, .8*Math.cos(a), .62,.32,.27).rotation.y=a;
     }
   }
-  if (type === "arrow") {
+  if (type === "arrow" && branch === 1) {
+    eagleWatchtower(g);
+  } else if (type === "arrow") {
     const bronze = "#c69c59", lacquer = "#365e59";
     for (const side of [-1,1]) {
       for (const end of [-1,1]) {
@@ -211,23 +259,23 @@ export function towerModel(type: TowerId, level = 1, branch?: Branch) {
     if(level>=2){
       for(const side of [-1,1])box(g,lacquer,side*.59,1.10,.51,.23,.56,.08);
     }
-    if(level>=3)flag(g,-.68,.91,-.65,branch===1?"#955047":lacquer);
-    const twin=branch===0, heavy=branch===1;
+    if(level>=3)flag(g,-.68,.91,-.65,lacquer);
+    const twin=branch===0;
     for(const side of twin?[-1,1]:[0]){
       const head=new T.Group();
       head.name="crossbow-head";
       head.position.set(side*.40,1.94,.04);
       g.add(head);
       cyl(g,bronze,side*.40,1.84,.04,twin?.22:.34,twin?.25:.37,.16,10);
-      const span=twin?.42:heavy?1.07:.86;
-      box(head,wood,0,.06,.04,twin?.21:.29,.20,heavy?1.74:1.39);
+      const span=twin?.42:.86;
+      box(head,wood,0,.06,.04,twin?.21:.29,.20,1.39);
       for(const hand of [-1,1]){
         const shoulder=[hand*span*.53,.14,.40], tip=[hand*span,.21,.05];
-        beam(head,bronze,[0,.12,.31],shoulder,heavy?.18:.13);
+        beam(head,bronze,[0,.12,.31],shoulder,.13);
         beam(head,timber,shoulder,tip,.11);
         beam(head,"#efe4bc",tip,[0,.20,-.41],.035);
       }
-      box(head,heavy?"#555b5d":lacquer,0,.27,-.27,twin?.22:.34,.29,.48);
+      box(head,lacquer,0,.27,-.27,twin?.22:.34,.29,.48);
       for(let i=0;i<level;i++)box(head,bronze,0,.25,-.44+i*.15,twin?.24:.36,.32,.045);
       beam(head,"#dbc59c",[0,.21,.07],[0,.21,.81],.055);
       cyl(head,"#71868a",0,.21,.83,0,.088,.24,4).rotation.x=Math.PI/2;
