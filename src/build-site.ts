@@ -1,5 +1,5 @@
 import * as T from "three";
-import { batch, box, boulder } from "./art";
+import { batch, boulder } from "./art";
 import { foundationHeight } from "./data";
 
 // Successive contours form a flat crown and a shallow, broken bank down to the grass.
@@ -64,20 +64,6 @@ function earth(seed: number, built: boolean) {
       const p=top[(3+i*7+seed)%count];
       boulder(group,"#b5a274",p.x*.85,crown+.012,p.z*.85,.07,.037,.055);
     }
-    const sign=new T.Group();
-    box(sign,"#836444",0,.39,0,.09,.65,.08);
-    box(sign,"#785c40",0,.74,0,.56,.39,.09);
-    for(const side of [-1,1]) {
-      box(sign,"#eadbb0",0,.74,side*.05,.48,.31,.025);
-      const hammer=new T.Group();
-      box(hammer,"#63523b",0,-.035,0,.043,.17,.018);
-      box(hammer,"#63523b",0,.056,0,.18,.073,.022);
-      hammer.position.set(0,.74,side*.072);
-      hammer.rotation.z=-.37*side;
-      sign.add(hammer);
-    }
-    sign.rotation.set(0,-.1,.045);
-    group.add(sign);
   }
   const result=batch(group);
   geometry.dispose();

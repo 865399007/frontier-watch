@@ -725,7 +725,7 @@ export class View {
         const turn = Math.atan2(Math.sin(gap), Math.cos(gap));
         head.rotation.y += T.MathUtils.clamp(turn, -delta*9*g.speed, delta*9*g.speed);
       }
-      const v = new T.Vector3(p.x, t ? 1.15 : 0.63, p.z).project(this.camera),
+      const v = new T.Vector3(p.x, t ? foundationHeight + 1.2 * towerScale : 0.16, p.z).project(this.camera),
         b = this.markers[i];
       if (i === this.selected) this.anchor((v.x + 1) * 50, (1 - v.y) * 50);
       b.style.left = (v.x + 1) * 50 + "%";

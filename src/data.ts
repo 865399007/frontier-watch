@@ -51,7 +51,7 @@ export function roadSpot(p: Point) {
 }
 export const nearest = (p: Point) => roadSpot(p).d;
 export const nodes = mission.sites.map(([x, z]) => pt(x, z));
-export const towerScale = 0.85;
+export const towerScale = 0.765;
 export const foundationHeight = 0.14;
 export const towerShotHeight = foundationHeight + 1.77 * towerScale;
 function family(id: keyof typeof stages,name:string,en:string,desc:string,color:string) {
