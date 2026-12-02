@@ -54,7 +54,7 @@ function enterMission(id: string) {
 function bind() {
   game.findHeroPath = (from, to) => view.findHeroPath(from, to);
   view.feedback.reset();
-  game.onAttack = (cue) => view.feedback.attack(cue);
+  game.onAttack = (cue) => view.attack(cue);
   game.onImpact = (cue) => view.feedback.impact(cue);
   game.onChange = refresh;
   game.onSound = (id) => platform.play(id);

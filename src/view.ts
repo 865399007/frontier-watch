@@ -7,7 +7,7 @@ import { cliffDepth } from "./biomes";
 import { CombatFeedback, unitScale, attackColor } from "./combat-feedback";
 import * as T from "three";
 import { batch, creature, cyl, flag, knight, poseKnight } from "./art";
-import { effectLifetime, Game, range } from "./game";
+import { effectLifetime, Game, range, type AttackCue } from "./game";
 import {
   branches,
   approaches,
@@ -78,6 +78,7 @@ export class View {
   private markers: HTMLButtonElement[] = [];
   private sites: ReturnType<typeof buildSite>[] = [];
   private structures: (T.Group | null)[] = nodes.map(() => null);
+  private turntables: (T.Object3D | undefined)[] = [];
   private keys = nodes.map(() => "");
   icons: Record<string, string> = {};
   private pools = new Map<string, T.Object3D[]>();
@@ -657,6 +658,13 @@ export class View {
     });
   }
 
+  attack(cue: AttackCue) {
+    this.feedback.attack(cue);
+    if (cue.kind !== "cannon") return;
+    const index = nodes.findIndex(p => p.x === cue.source.x && p.z === cue.source.z);
+    const head = this.turntables[index];
+    if (head) head.userData.aim = Math.atan2(cue.target.x-cue.source.x, cue.target.z-cue.source.z);
+  }
   draw(g: Game, delta: number) {
     const transition=this.battleTransition;
     if (transition) {
@@ -694,6 +702,7 @@ export class View {
 
         }
         this.structures[i] = null;
+        this.turntables[i] = undefined;
         if (t) {
           const foot=towerFootprint(t.type,t.level,t.branch);
           const size=foot.getSize(new T.Vector2()).multiplyScalar(towerScale/2);
@@ -705,9 +714,16 @@ export class View {
           m.scale.setScalar(towerScale);
           m.position.set(p.x, foundationHeight, p.z);
           this.structures[i] = m;
+          if (t.type === "cannon") this.turntables[i] = m.getObjectByName("turntable");
           this.scene.add(m);
         }
         this.keys[i] = key;
+      }
+      const head = this.turntables[i];
+      if (head && head.userData.aim !== undefined && !g.paused && !g.ended) {
+        const gap = head.userData.aim - head.rotation.y;
+        const turn = Math.atan2(Math.sin(gap), Math.cos(gap));
+        head.rotation.y += T.MathUtils.clamp(turn, -delta*9*g.speed, delta*9*g.speed);
       }
       const v = new T.Vector3(p.x, t ? 1.15 : 0.63, p.z).project(this.camera),
         b = this.markers[i];
