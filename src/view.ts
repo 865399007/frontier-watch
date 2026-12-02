@@ -818,7 +818,20 @@ export class View {
       m.scale.setScalar(0.65 * unitScale);
       m.rotation.y = s.facing;
       poseKnight(m, s.role, s, g.time);
-      this.drawAllyBar(s.stance, s.hp, rules.soldierHP * s.level, false);
+      this.drawAllyBar(s.stance, s.hp, g.soldierMax(s), false);
+    });
+    g.slots.forEach((tower,i)=>{
+      if(!tower?.beam)return;
+      const e=g.enemies.find(enemy=>enemy.id===tower.beam?.target);
+      if(!e)return;
+      const key="armor-beam";
+      if(!this.resources.has(key))this.resources.set(key,new T.Mesh(new T.CylinderGeometry(.045,.045,1,8),new T.MeshBasicMaterial({color:0xffc675})));
+      const mesh=this.take(key);
+      const start=new T.Vector3(nodes[i].x,towerShotHeight,nodes[i].z);
+      const end=new T.Vector3(e.p.x,e.type==="bat"?1.5:.65,e.p.z);
+      mesh.position.copy(start).lerp(end,.5);
+      mesh.scale.y=start.distanceTo(end);
+      mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),end.sub(start).normalize());
     });
     for (const s of g.shots) {
       if(s.type === "barracks") continue;

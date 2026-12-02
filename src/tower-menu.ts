@@ -1,7 +1,8 @@
-import { Game, power, range, rangeBonus } from "./game";
-import { TowerId, towers, rules, branches, branchCost } from "./data";
+import {stages,stats,skillsFor} from "./tower-stats";
+import { canRally, Game, power, range, rangeBonus } from "./game";
+import { TowerId, towers, rules, branches } from "./data";
 import { svg } from "./icons";
-type Action = TowerId | "upgrade" | "sell" | "priority" | "first" | "second";
+type Action = TowerId | "upgrade" | "sell" | "priority" | "first" | "second" | "skill0" | "skill1" | "skill2";
 const positions = ["nw", "ne", "sw", "se"];
 const priorities = ["最前", "最近", "最高生命", "最低生命"];
 export class TowerMenu {
@@ -38,12 +39,17 @@ export class TowerMenu {
     if (
       id === "upgrade" &&
       (!t ||
-        !rules.upgrades[t.level - 1] ||
-        rules.upgrades[t.level - 1] > g.gold)
+        !(t.level<3 ? stages[t.type][t.level].cost : 0) ||
+        (t.level<3 ? stages[t.type][t.level].cost : 0) > g.gold)
     )
       return;
     if ((id === "first" || id === "second") &&
-      (!t || t.level !== 3 || t.branch !== undefined || g.gold < branchCost)) return;
+      (!t || t.level !== 3 || t.branch !== undefined || g.gold < stages[t.type][3].cost)) return;
+    if(id.startsWith("skill")){
+      if(!t) return;
+      const slot=Number(id.slice(-1)), cost=skillsFor(t)[slot]?.cost[t.ranks?.[slot]??0];
+      if(!cost || g.gold<cost)return;
+    }
     if (id === "sell" && !t) return;
     if (this.pending !== id) {
       this.pending = id;
@@ -54,6 +60,7 @@ export class TowerMenu {
     if (id === "upgrade") g.upgrade(slot);
     else if (id === "first" || id === "second") g.specialize(slot, id === "first" ? 0 : 1);
     else if (id === "sell") g.sell(slot);
+    else if(id.startsWith("skill")) g.learn(slot,Number(id.slice(-1)));
     else g.build(slot, id as TowerId);
   }
   render(g: Game) {
@@ -63,7 +70,8 @@ export class TowerMenu {
       return "";
     }
     const t = g.slots[this.index],
-      cost = t ? rules.upgrades[t.level - 1] : 0,
+      cost = t ? (t.level<3 ? stages[t.type][t.level].cost : 0) : 0,
+      branchCost=t?stages[t.type][3].cost:0,
       ret = t ? Math.floor(t.spent * rules.refund) : 0;
     const button = (
       id: Action,
@@ -111,7 +119,7 @@ export class TowerMenu {
       t?.level,
       t?.type,
       t?.branch,
-      t?.priority,
+      t?.priority,t?.ranks?.join(","),
       g.gold,
     ].join("/");
     if (key !== this.signature) {
@@ -120,7 +128,10 @@ export class TowerMenu {
         ? (t.level === 3 && t.branch === undefined
           ? branches[t.type].map((v, i) => button(i === 0 ? "first" : "second", i === 0 ? "nw" : "ne", v.name, v.icon,
               String(branchCost), g.gold < branchCost, v.desc)).join("")
-          : button(
+          : t.branch!==undefined ? skillsFor(t).map((skill,i)=>{
+            const rank=t.ranks?.[i]??0, price=skill.cost[rank];
+            return button(("skill"+i) as Action,["nw","ne","sw"][i],skill.name,"upgrade",price?String(price):"满级",!price||g.gold<price,skill.tip+" · "+rank+"/3");
+          }).join("") : button(
             "upgrade",
             "n",
             cost ? "升级" : "满级",
@@ -172,12 +183,16 @@ export class TowerMenu {
       const path = branches[t.type][this.pending === "first" ? 0 : 1];
       return path.name + " · " + path.desc + " · 再点确认";
     }
+    if(t && this.pending?.startsWith("skill")){
+      const i=Number(this.pending.slice(-1)), skill=skillsFor(t)[i];
+      return skill.name+" · "+skill.tip+" · 升至 "+((t.ranks?.[i]??0)+1)+" 级 · 再点确认";
+    }
     if (this.pending === "sell")
       return (
         "出售" + towers[t!.type].name + " · 返还 " + ret + " 金币 · 再点确认"
       );
     if (this.pending === "upgrade" && t?.type === "barracks")
-      return "升至 " + (t.level + 1) + " 级 · 驻兵增至 " + (t.level + 2) + " 名 · 再点确认";
+      return "升至 " + (t.level + 1) + " 级 · 强化三名驻军 · 再点确认";
     if (this.pending === "upgrade")
       return (
         "升至 " +
@@ -194,12 +209,12 @@ export class TowerMenu {
     }
     if (t?.branch !== undefined) {
       const path = branches[t.type][t.branch];
-      return path.name + " · " + path.desc + (t.type === "barracks" ? " · 点击圈内道路集结" : "");
+      return path.name + " · " + path.desc + (canRally(t) ? " · 点击圈内道路集结" : "");
     }
-    if (t?.level === 3) return towers[t.type].name + " 三级 · 选择进阶方向（各 " + branchCost + " 金币）" + (t.type === "barracks" ? " · 点击圈内道路集结" : "");
-    if (t?.type === "barracks") return "兵营 " + t.level + " 级 · 点击范围圈内的道路设置集结点";
+    if (t?.level === 3) return towers[t.type].name + " 三级 · 选择进阶方向（各 " + branchCost + " 金币）" + (canRally(t) ? " · 点击圈内道路集结" : "");
+    if (t?.type === "barracks") return stats(t).name + " " + t.level + " 级 · 点击范围圈内的道路设置集结点";
     return t
-      ? towers[t.type].name +
+      ? stats(t).name +
           " " +
           t.level +
           " 级 · 伤害 " +
