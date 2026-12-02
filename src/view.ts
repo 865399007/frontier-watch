@@ -1,7 +1,8 @@
+import { buildSite } from "./build-site";
 import {towerModel,guardModel} from "./tower-models";
 import { makeTown } from "./town";
 import { heroIds, isHeroId } from "./heroes";
-import { towerScale, towerShotHeight } from "./data";
+import { towerScale, towerShotHeight, foundationHeight } from "./data";
 import { cliffDepth } from "./biomes";
 import { CombatFeedback, unitScale, attackColor } from "./combat-feedback";
 import * as T from "three";
@@ -75,6 +76,7 @@ export class View {
   private readonly entrances = (approaches.length ? approaches : [roads[0]]).map(road => road.points[0]);
   callWave = () => {};
   private markers: HTMLButtonElement[] = [];
+  private sites: ReturnType<typeof buildSite>[] = [];
   private structures: (T.Group | null)[] = nodes.map(() => null);
   private keys = nodes.map(() => "");
   icons: Record<string, string> = {};
@@ -187,17 +189,14 @@ export class View {
     ground.receiveShadow = true;
     this.scene.add(ground);
     nodes.forEach((p, i) => {
-      const pad = new T.Group();
-      cyl(pad, "#8b876c", 0, 0.092, 0, 0.99, 1.04, 0.18, 8);
-      cyl(pad, "#ded0a6", 0, 0.2, 0, 0.9, 0.97, 0.14, 8);
-      cyl(pad, "#afa784", 0, 0.282, 0, 0.72, 0.75, 0.04, 8);
-      const base = batch(pad);
-      base.position.set(p.x, 0, p.z);
-      this.scene.add(base);
+      const site=buildSite(i);
+      site.root.position.set(p.x,0,p.z);
+      this.scene.add(site.root);
+      this.sites.push(site);
       const b = document.createElement("button");
       b.className = "marker";
       b.setAttribute("aria-label", "建造点 " + (i + 1));
-      b.textContent = "+";
+      b.type = "button";
       host.append(b);
       b.onclick = e => {
         // The transparent tower button can overlap the knight; keep its center available for building.
@@ -687,6 +686,8 @@ export class View {
       const t = g.slots[i],
         key = t ? t.type + t.level + (t.branch ?? "") : "";
       if (this.keys[i] !== key) {
+        this.sites[i].empty.visible = !t;
+        this.sites[i].occupied.visible = !!t;
         const old = this.structures[i];
         if (old) {
           this.scene.remove(old);
@@ -696,13 +697,13 @@ export class View {
         if (t) {
           const m=towerModel(t.type,t.level,t.branch);
           m.scale.setScalar(towerScale);
-          m.position.set(p.x, 0.28, p.z);
+          m.position.set(p.x, foundationHeight, p.z);
           this.structures[i] = m;
           this.scene.add(m);
         }
         this.keys[i] = key;
       }
-      const v = new T.Vector3(p.x, t ? 1.15 : 0.39, p.z).project(this.camera),
+      const v = new T.Vector3(p.x, t ? 1.15 : 0.63, p.z).project(this.camera),
         b = this.markers[i];
       if (i === this.selected) this.anchor((v.x + 1) * 50, (1 - v.y) * 50);
       b.style.left = (v.x + 1) * 50 + "%";
