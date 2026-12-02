@@ -14,7 +14,7 @@ const style: Record<Strike, { color: string; force: number }> = {
 };
 const attackPalette = {
   arrow: ["#d5ac65","#a8d98c","#ffdc72","#9ae7a0","#ffe5a0"],
-  mage: ["#bc89dc","#a9a4ff","#eca8fa","#ff924a","#ffe5a1"],
+  mage: ["#bc89dc","#a9a4ff","#eca8fa","#9debff","#ffe5a1"],
   cannon: ["#6e6356","#df9d58","#ff9952","#ffb14e","#f8d586"],
   melee: ["#fff0bb","#c0dcde","#e9c881","#a4ebe5","#f3aa75"],
 };
@@ -247,16 +247,7 @@ export class CombatFeedback {
       const tier = s.level ?? 1;
       const color = tier > 1 ? attackColor(s.kind,tier,s.branch) : style[s.kind].color;
       ctx.strokeStyle = ctx.fillStyle = color;
-      if(s.lightning){
-        const length=Math.hypot(p.x-q.x,p.y-q.y);
-        ctx.strokeStyle="#b9f7ff";
-        ctx.lineWidth=1.3+2*(1-t);
-        ctx.beginPath();
-        ctx.moveTo(0,0);
-        for(let j=1;j<6;j++)ctx.lineTo(length*j/6,(j%2?1:-1)*Math.min(4,length*.06));
-        ctx.lineTo(length,0);
-        ctx.stroke();
-      } else if (unitAttack) {
+      if (unitAttack) {
         ctx.lineWidth = 3 * (1 - t) + 1;
         ctx.beginPath();
         if (s.kind === "melee" && s.branch === 0) {

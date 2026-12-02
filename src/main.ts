@@ -5,14 +5,11 @@ import "./style.css";
 import "./home.css";
 import { setupLobby } from "./lobby";
 import { TowerMenu } from "./tower-menu";
-import { Game, canRally } from "./game";
+import { Game } from "./game";
 import { enemyTypes, Point, rules, waves } from "./data";
 import { View } from "./view";
 import { svg } from "./icons";
 import { BrowserAdapter, PlatformAdapter } from "./platform";
-import { preloadTowerModels } from "./tower-models";
-preloadTowerModels().then(start).catch(error => { console.error(error); document.body.textContent="机关塔模型加载失败，请刷新重试"; });
-function start() {
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 document
@@ -191,7 +188,7 @@ view.dismiss = () => {
 };
 view.ground = (p: Point) => {
   if (menu.index >= 0) {
-    if (canRally(game.slots[menu.index]) && !game.rally(menu.index, p)) {
+    if (game.slots[menu.index]?.type === "barracks" && !game.rally(menu.index, p)) {
       $("map-tip").textContent = "超出集结范围，请点击圈内道路";
       $("map-tip").hidden = false;
       return;
@@ -301,7 +298,7 @@ function show(id: string) {
   } else if (id === "guide") {
     title = "守望手册";
     body =
-      "<p>守住当前关卡的 10 波进攻。可从暂停菜单返回城镇切换关卡。点击空塔位，在圆盘上选择塔型，再点同一按钮确认建造。点击已建塔，上方升级，三级可从两个方向中选择一个进阶，下方出售，均需再次点击确认。点空白处或按 Esc 收起圆盘。</p><p>连弩楼与墨火机关塔可对空。墨火对付重甲，投石台清理集群，机关卫所派三名驻军拦截。进阶后可独立购买三级专精技能，出售返还全部投入的六成。</p><p>鼠标在空白处按住左键左右拖动可旋转地图，按住右键拖动可平移，也可以在空白处按住 Shift 加左键平移。触屏上单指拖动战场空白处可平移，双指转动可旋转，张开或捏合可缩放。先点击英雄或其头像，再点击道路或空地移动。Q、W 释放英雄技能，按 1 或 2 再点击战场释放援军或轰炸。出兵口的圆环显示下一波倒计时，点击圆环或按空格可提前迎敌。Esc 暂停。</p>";
+      "<p>守住当前关卡的 10 波进攻。可从暂停菜单返回城镇切换关卡。点击空塔位，在圆盘上选择塔型，再点同一按钮确认建造。点击已建塔，上方升级，三级可从两个方向中选择一个进阶，下方出售，均需再次点击确认。点空白处或按 Esc 收起圆盘。</p><p>连弩塔与法师塔可对空。法师对付重甲，炮塔清理集群，兵营士兵拦截地面敌人。</p><p>鼠标在空白处按住左键左右拖动可旋转地图，按住右键拖动可平移，也可以在空白处按住 Shift 加左键平移。触屏上单指拖动战场空白处可平移，双指转动可旋转，张开或捏合可缩放。先点击英雄或其头像，再点击道路或空地移动。Q、W 释放英雄技能，按 1 或 2 再点击战场释放援军或轰炸。出兵口的圆环显示下一波倒计时，点击圆环或按空格可提前迎敌。Esc 暂停。</p>";
   } else if (id === "result") {
     title = game.stars ? mission.name + "守住了" : "防线失守";
     body =
@@ -522,5 +519,3 @@ function frame(now: number) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-
-}
