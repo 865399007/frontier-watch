@@ -18,13 +18,14 @@ function earth(seed: number, built: boolean) {
     const angle = 2 * Math.PI * (i + (rand() - .5) * .16) / count;
     const x = Math.cos(angle), z = Math.sin(angle);
     // A rounded square follows the tower footprint. Vacant sites have an oval outline.
-    const edge = built ? 1.23 / Math.pow(x ** 8 + z ** 8, 1/8) : 1.06;
+    const edge = built ? 1 / Math.pow(x ** 8 + z ** 8, 1/8) : 1.06;
     const ripple = built ? 0 : .055*Math.sin(3*angle+seed) + .04*Math.cos(5*angle-seed);
-    const radius = edge * (.90 + .15 * rand() + ripple);
+    const radius = edge * (built ? 1 + .045 * rand() : .90 + .15 * rand() + ripple);
     foot.push(new T.Vector3(x * radius, .012, z * radius * (built ? 1 : .87)));
     const point = foot[i];
     lip.push(new T.Vector3(point.x * .93, .045 + rand() * .025, point.z * .93));
-    top.push(new T.Vector3(point.x * .79, crown, point.z * .79));
+    const shoulder = built ? .94 : .79;
+    top.push(new T.Vector3(point.x * shoulder, crown, point.z * shoulder));
   }
   function face(a:T.Vector3, b:T.Vector3, c:T.Vector3, color:string) {
     const tint = new T.Color(color);
@@ -54,7 +55,7 @@ function earth(seed: number, built: boolean) {
   for (let i=0;i<3;i++) {
     const start=Math.floor(rand()*count);
     for(let j=0;j<2;j++) {
-      const p=foot[(start+j)%count], r=.082+rand()*.075;
+      const p=foot[(start+j)%count], r=built ? .035+rand()*.035 : .082+rand()*.075;
       boulder(group,j ? "#a59369" : "#b6a77d",p.x,.044,p.z,r,r*.64,r*.85);
     }
   }

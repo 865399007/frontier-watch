@@ -25,6 +25,26 @@ function normalized(object:T.Object3D, width:number, height?:number) {
   root.add(group);
   return root;
 }
+// The lowest course of masonry is the contact patch. Roofs and throwing arms overhang it.
+function baseBounds(model:T.Group) {
+  const bounds=new T.Box2();
+  const vertex=new T.Vector3();
+  const onGround=new T.Vector2();
+  model.updateMatrixWorld(true);
+  model.traverse(part=>{
+    if(!(part instanceof T.Mesh)) return;
+    const positions=part.geometry.getAttribute("position");
+    for(let i=0;i<positions.count;i++){
+      vertex.fromBufferAttribute(positions,i).applyMatrix4(part.matrixWorld);
+      if(vertex.y<=.08) bounds.expandByPoint(onGround.set(vertex.x,vertex.z));
+    }
+  });
+  return bounds;
+}
+const footprints=new Map<string,T.Box2>();
+export function towerFootprint(type:TowerId,level:number,branch?:Branch){
+  return footprints.get(key(type,level,branch))!;
+}
 export async function preloadTowerModels(){
   for(const type of Object.keys(family) as TowerId[]){
     await Promise.all(["lv1","lv2","lv3","lv4a","lv4b"].map(async (tier,index)=>{
@@ -35,7 +55,9 @@ export async function preloadTowerModels(){
       if(type==="barracks"){
         guards.set(id,[1,2,3].map(n=>normalized(scene.getObjectByName("guard-"+n)!,0,1.5)));
       }
-      models.set(id,normalized(scene,2.15+.12*Math.min(index,3)));
+      const model=normalized(scene,2.15+.12*Math.min(index,3));
+      footprints.set(id,baseBounds(model));
+      models.set(id,model);
     }));
   }
 }

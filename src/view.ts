@@ -1,5 +1,5 @@
 import { buildSite } from "./build-site";
-import {towerModel,guardModel} from "./tower-models";
+import {towerModel,guardModel,towerFootprint} from "./tower-models";
 import { makeTown } from "./town";
 import { heroIds, isHeroId } from "./heroes";
 import { towerScale, towerShotHeight, foundationHeight } from "./data";
@@ -695,6 +695,12 @@ export class View {
         }
         this.structures[i] = null;
         if (t) {
+          const foot=towerFootprint(t.type,t.level,t.branch);
+          const size=foot.getSize(new T.Vector2()).multiplyScalar(towerScale/2);
+          const center=foot.getCenter(new T.Vector2()).multiplyScalar(towerScale);
+          const soil=this.sites[i].occupied;
+          soil.scale.set(size.x+.075,1,size.y+.075);
+          soil.position.set(center.x,0,center.y);
           const m=towerModel(t.type,t.level,t.branch);
           m.scale.setScalar(towerScale);
           m.position.set(p.x, foundationHeight, p.z);
