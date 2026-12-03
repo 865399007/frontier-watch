@@ -27,7 +27,9 @@ function earth(seed: number, outline?: readonly T.Vector2[]) {
         const edge = a.clone().lerp(b,j/steps);
         const dir = new T.Vector2(edge.x-center.x, edge.y-center.z).normalize();
         const shoulder = .004 + .014*rand();
-        const skirt = shoulder + .015 + .032*rand();
+        const angle = Math.atan2(dir.y,dir.x);
+        const bank = .5 + .5*Math.sin(3*angle+seed)*Math.cos(angle-seed);
+        const skirt = shoulder + .008 + .052*bank*bank + .014*rand();
         top.push(new T.Vector3(edge.x+dir.x*shoulder,crown,edge.y+dir.y*shoulder));
         const mid = (skirt+shoulder)/2;
         lip.push(new T.Vector3(edge.x+dir.x*mid,crown*(.38+.15*rand()),edge.y+dir.y*mid));
@@ -69,15 +71,34 @@ function earth(seed: number, outline?: readonly T.Vector2[]) {
   const soil = new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,roughness:.96}));
   group.add(soil);
 
-  // Small clusters leave stretches of exposed soil between the clods.
-  for (let i=0;i<3;i++) {
-    const start=Math.floor(rand()*count);
-    for(let j=0;j<2;j++) {
-      const p=foot[(start+j)%count], r=built ? .016+rand()*.019 : .082+rand()*.075;
-      boulder(group,j ? "#a59369" : "#b6a77d",p.x,built ? .011 : .044,p.z,r,r*.64,r*.85);
+  if (built) {
+    // Sample along the perimeter so masonry corners with many vertices do not collect all the rubble.
+    const edge = new T.Path(foot.map(p => new T.Vector2(p.x,p.z)));
+    edge.closePath();
+    const length = edge.getLength();
+    const patches = 2 + Math.floor(rand()*2), phase = rand();
+    const stoneColors = ["#8b8976","#a7a18a","#bcb39b","#9b927e"];
+    for (let i=0; i<patches; i++) {
+      const anchor = phase + (i + rand()*.42)/patches;
+      const stones = i===0 ? 4 + Math.floor(rand()*3) : 1 + Math.floor(rand()*4);
+      for (let j=0; j<stones; j++) {
+        const along = j===0 ? anchor : anchor + (rand()-.5)*.46/length;
+        const point = edge.getPoint(T.MathUtils.euclideanModulo(along,1));
+        const dir = new T.Vector2(point.x-center.x,point.y-center.z).normalize();
+        const size = j===0 ? .092 + .042*rand() : .032 + .051*rand();
+        point.addScaledVector(dir, size*(.25+.6*rand()));
+        const color = stoneColors[Math.floor(rand()*stoneColors.length)];
+        boulder(group,color,point.x,.012+size*.12,point.y,size,size*(.38+.19*rand()),size*(.54+.33*rand()));
+      }
     }
-  }
-  if(!built) {
+  } else {
+    for (let i=0;i<3;i++) {
+      const start=Math.floor(rand()*count);
+      for(let j=0;j<2;j++) {
+        const p=foot[(start+j)%count], r=.082+rand()*.075;
+        boulder(group,j ? "#a59369" : "#b6a77d",p.x,.044,p.z,r,r*.64,r*.85);
+      }
+    }
     for (let i=0;i<3;i++) {
       const p=top[(3+i*7+seed)%count];
       boulder(group,"#b5a274",p.x*.85,crown+.012,p.z*.85,.07,.037,.055);
