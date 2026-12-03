@@ -78,6 +78,7 @@ export type Tower = {
   priority: number;
 };
 export type Shot = {
+  barrel?: number;
   blastBonus?: number;
   poison?: number;
   volleyHits?: Map<number,number>;
@@ -542,7 +543,7 @@ export class Game {
         point=separation(next.p)>.7 ? next.p : position(center.d+offset,center.lane);
       }
       impacts.push(point);
-      this.shots.push(this.shotPool.acquire({type:"cannon",branch:1,level:3,a:{...p},b:{...point},
+      this.shots.push(this.shotPool.acquire({type:"cannon",branch:1,level:3,barrel:j,a:{...p},b:{...point},
         target:center.id,damage:fixedDamage??rolledPower(t),t:0,duration:.45,volleyHits}));
     }
     this.attack("cannon",p,center.p,towerShotHeight,3,1);

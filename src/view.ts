@@ -1,3 +1,4 @@
+import { CatapultAnimation, catapultHandoff } from "./catapult-animation";
 import { buildSite } from "./build-site";
 import {towerModel,guardModel,towerFootprint} from "./tower-models";
 import { makeTown } from "./town";
@@ -78,13 +79,9 @@ export class View {
   private markers: HTMLButtonElement[] = [];
   private sites: ReturnType<typeof buildSite>[] = [];
   private structures: (T.Group | null)[] = nodes.map(() => null);
-  private catapults: ({
-    head: T.Object3D;
-    arms: { pivot: T.Object3D; rest: T.Quaternion }[];
-    forwardYaw: number;
-    aim?: number;
-    stroke: number;
-  } | undefined)[] = [];
+  private catapults: (CatapultAnimation | undefined)[] = [];
+  private catapultCues = new Map<number, { target: Point; time: number }>();
+  private stoneOrigins = new WeakMap<Point, T.Vector3>();
   private keys = nodes.map(() => "");
   icons: Record<string, string> = {};
   private pools = new Map<string, T.Object3D[]>();
@@ -664,16 +661,11 @@ export class View {
     });
   }
 
-  attack(cue: AttackCue) {
+  attack(cue: AttackCue, time: number) {
     this.feedback.attack(cue);
     if (cue.kind !== "cannon") return;
     const index = nodes.findIndex(p => p.x === cue.source.x && p.z === cue.source.z);
-    const rig = this.catapults[index];
-    if (rig) {
-      // In the supplied rig, the loaded end of each arm points along its local +X.
-      rig.aim = Math.atan2(cue.source.z - cue.target.z, cue.target.x - cue.source.x) - rig.forwardYaw;
-      rig.stroke = 0;
-    }
+    if (index >= 0) this.catapultCues.set(index, { target: cue.target, time });
   }
   draw(g: Game, delta: number) {
     const transition=this.battleTransition;
@@ -724,32 +716,17 @@ export class View {
           m.scale.setScalar(towerScale);
           m.position.set(p.x, foundationHeight, p.z);
           this.structures[i] = m;
-          if (t.type === "cannon") {
-            const head = m.getObjectByName("turntable")!;
-            const arms = head.children.filter(part => /^pitch\d+$/.test(part.name))
-              .map(pivot => ({ pivot, rest: pivot.quaternion.clone() }));
-            const forward = new T.Vector3(1, 0, 0).applyQuaternion(arms[0].rest);
-            this.catapults[i] = { head, arms, forwardYaw: Math.atan2(-forward.z, forward.x), stroke: 1 };
-          }
+          if (t.type === "cannon") this.catapults[i] = new CatapultAnimation(m);
           this.scene.add(m);
         }
         this.keys[i] = key;
       }
-      const rig = this.catapults[i];
-      if (rig && rig.aim !== undefined && !g.paused && !g.ended) {
-        const head = rig.head;
-        const gap = rig.aim - head.rotation.y;
-        const turn = Math.atan2(Math.sin(gap), Math.cos(gap));
-        head.rotation.y += T.MathUtils.clamp(turn, -delta*9*g.speed, delta*9*g.speed);
-        if (rig.stroke < 1) {
-          rig.stroke = Math.min(1, rig.stroke + delta * g.speed / .38);
-          const lift = .34 * Math.sin(Math.PI * Math.sqrt(rig.stroke));
-          for (const arm of rig.arms) {
-            arm.pivot.quaternion.copy(arm.rest);
-            arm.pivot.rotateZ(lift);
-          }
-        }
+      const cue = this.catapultCues.get(i);
+      if (cue) {
+        this.catapults[i]?.fire(p, cue.target, cue.time);
+        this.catapultCues.delete(i);
       }
+      this.catapults[i]?.update(g.time);
       const v = new T.Vector3(p.x, t ? foundationHeight + 1.2 * towerScale : 0.16, p.z).project(this.camera),
         b = this.markers[i];
       if (i === this.selected) this.anchor((v.x + 1) * 50, (1 - v.y) * 50);
@@ -866,7 +843,21 @@ export class View {
     });
     for (const s of g.shots) {
       if(s.type === "barracks") continue;
-      const t = s.t / s.duration;
+      let t = s.t / s.duration;
+      let origin: T.Vector3 | undefined;
+      if (s.type === "cannon") {
+        if (s.t < catapultHandoff) continue;
+        origin = this.stoneOrigins.get(s.a);
+        if (!origin) {
+          const index = nodes.findIndex(p => p.x === s.a.x && p.z === s.a.z);
+          origin = this.catapults[index]?.releasePoint(s.barrel ?? 0)
+            ?? new T.Vector3(s.a.x, towerShotHeight, s.a.z);
+          this.stoneOrigins.set(s.a, origin);
+        }
+        t = (s.t - catapultHandoff) / (s.duration - catapultHandoff);
+      }
+      const x = origin?.x ?? s.a.x, z = origin?.z ?? s.a.z;
+      const height = origin?.y ?? s.launchHeight ?? towerShotHeight;
       const key = s.type + s.level + (s.branch ?? "");
       if (!this.resources.has(key)) {
         const base=this.resources.get(s.type) as T.Mesh;
@@ -877,9 +868,9 @@ export class View {
         const u=Math.max(0,t-i*.045);
         const m=this.take(key);
         m.position.set(
-          s.a.x+(s.b.x-s.a.x)*u,
-          (s.launchHeight ?? towerShotHeight)*(1-u)+.68*unitScale*u+(s.type==="cannon"?2.6:.36)*Math.sin(Math.PI*u),
-          s.a.z+(s.b.z-s.a.z)*u,
+          x+(s.b.x-x)*u,
+          height*(1-u)+.68*unitScale*u+(s.type==="cannon"?2.6:.36)*Math.sin(Math.PI*u),
+          z+(s.b.z-z)*u,
         );
         const size=(1-i/(trail+1))*(1+.16*(s.level-1));
         if(s.type==="arrow"){

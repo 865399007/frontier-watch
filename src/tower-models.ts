@@ -49,13 +49,14 @@ export async function preloadTowerModels(){
   for(const type of Object.keys(family) as TowerId[]){
     await Promise.all(["lv1","lv2","lv3","lv4a","lv4b"].map(async (tier,index)=>{
       const id=family[type]+"/"+tier;
-      const {scene}=await loader.loadAsync(urls["./mozi/models/"+id+".glb"]);
+      const {scene,animations}=await loader.loadAsync(urls["./mozi/models/"+id+".glb"]);
       scene.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.receiveShadow=true;});
       scene.updateMatrixWorld(true);
       if(type==="barracks"){
         guards.set(id,[1,2,3].map(n=>normalized(scene.getObjectByName("guard-"+n)!,0,1.5)));
       }
       const model=normalized(scene,2.15+.12*Math.min(index,3));
+      model.animations=animations;
       footprints.set(id,baseBounds(model));
       models.set(id,model);
     }));
