@@ -43,6 +43,7 @@ export type Enemy = {
 };
 export type SoldierRole = "soldier" | "pike" | "hammer";
 type Soldier = {
+  squadSlot?: number;
   walkDistance: number;
   lastStep: number;
   lastStrike: number;
@@ -204,7 +205,7 @@ export class Game {
     this.slots[i] = { type, training: this.research[type], level: 1, spent: t.cost, cd: 0, priority: 0 };
     if (type === "barracks")
       for (let j = 0; j < 3; j++)
-        this.soldier(i, position(nearest(nodes[i]) + j * 0.7, roadSpot(nodes[i]).lane), 1, Infinity, j === 0 ? "soldier" : "pike");
+        this.soldier(i, position(nearest(nodes[i]) + j * 0.7, roadSpot(nodes[i]).lane), 1, Infinity, j === 0 ? "soldier" : "pike", j);
     this.effect(nodes[i], "build");
     this.onChange();
     return true;
@@ -345,13 +346,13 @@ export class Game {
     this.effect(target, "move");
     return true;
   }
-  private soldier(home: number, p: Point, level: number, expires: number, role: SoldierRole) {
+  private soldier(home: number, p: Point, level: number, expires: number, role: SoldierRole, squadSlot?: number) {
     const post = roadSpot(p);
     this.armies.push({
       walkDistance: 0, lastStep: -Infinity, lastStrike: -Infinity,
       post, road: {...post},
       role, repairReady:0,repairLeft:0,specialReady:0,throwReady:0,
-      home,
+      home, squadSlot,
       p,
       stance: { x: p.x + (this.armies.length % 2 ? 0.27 : -0.25), z: p.z },
       facing: -0.6,
@@ -754,6 +755,8 @@ export class Game {
       if(scout && rank(tower,1) && this.time>=s.throwReady && !this.enemies.some(e=>e.hp>0 && e.type!=="bat" && dist(s.stance,e.p)<1.05)){
         const r=rank(tower,1), target=this.enemies.find(e=>e.hp>0 && dist(s.stance,e.p)<=3+.5*r);
         if(target){
+          s.lastStrike=this.time;
+          s.facing=heading(s.stance,target.p,s.facing);
           this.attack("arrow",s.stance,target.p,.65);
           this.hit(target,roll([15,25,40][r-1],[25,40,60][r-1]),false,"arrow",s.stance);
           s.throwReady=this.time+2;

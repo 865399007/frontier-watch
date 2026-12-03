@@ -12,13 +12,13 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const key = (type:TowerId,level:number,branch?:Branch) =>
   family[type]+"/"+(branch===undefined?"lv"+level:branch===0?"lv4a":"lv4b");
 
-function normalized(object:T.Object3D, width:number, height?:number) {
+function normalized(object:T.Object3D, width:number) {
   const group=new T.Group();
   group.attach(object);
   const bounds=new T.Box3().setFromObject(group,true);
   const size=bounds.getSize(new T.Vector3());
   const center=bounds.getCenter(new T.Vector3());
-  const scale=height===undefined ? width/Math.max(size.x,size.z) : height/size.y;
+  const scale=width/Math.max(size.x,size.z);
   group.scale.setScalar(scale);
   group.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
   const root=new T.Group();
@@ -56,18 +56,24 @@ const footprints=new Map<string,ReturnType<typeof baseFootprint>>();
 export function towerFootprint(type:TowerId,level:number,branch?:Branch){
   return footprints.get(key(type,level,branch))!;
 }
+async function loadModel(path:string) {
+  const {scene,animations} = await loader.loadAsync(urls["./mozi/models/"+path+".glb"]);
+  scene.traverse(part => {
+    if (part instanceof T.Mesh) part.castShadow = part.receiveShadow = true;
+  });
+  scene.animations = animations;
+  return scene;
+}
 export async function preloadTowerModels(){
   for(const type of Object.keys(family) as TowerId[]){
     await Promise.all(["lv1","lv2","lv3","lv4a","lv4b"].map(async (tier,index)=>{
       const id=family[type]+"/"+tier;
-      const {scene,animations}=await loader.loadAsync(urls["./mozi/models/"+id+".glb"]);
-      scene.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.receiveShadow=true;});
-      scene.updateMatrixWorld(true);
+      const scene = await loadModel(id);
       if(type==="barracks"){
-        guards.set(id,[1,2,3].map(n=>normalized(scene.getObjectByName("guard-"+n)!,0,1.5)));
+        guards.set(id,await Promise.all([1,2,3].map(n=>loadModel("puppets/"+tier+"-"+n))));
       }
       const model=normalized(scene,2.15+.12*Math.min(index,3));
-      model.animations=animations;
+      model.animations=scene.animations;
       footprints.set(id,baseFootprint(model));
       models.set(id,model);
     }));

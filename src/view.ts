@@ -1,3 +1,4 @@
+import { PuppetAnimation } from "./puppet-animation";
 import { CatapultAnimation, catapultHandoff } from "./catapult-animation";
 import { buildSite } from "./build-site";
 import {towerModel,guardModel,towerFootprint} from "./tower-models";
@@ -72,6 +73,7 @@ export class View {
   private markers: HTMLButtonElement[] = [];
   private sites: ReturnType<typeof buildSite>[] = [];
   private structures: (T.Group | null)[] = nodes.map(() => null);
+  private puppets = new Map<Game["armies"][number], PuppetAnimation>();
   private catapults: (CatapultAnimation | undefined)[] = [];
   private catapultCues = new Map<number, { target: Point; time: number }>();
   private stoneOrigins = new WeakMap<Point, T.Vector3>();
@@ -791,7 +793,13 @@ export class View {
       }
     }
     const markedBarracks = new Set<number>();
-    g.armies.forEach((s,index) => {
+    for (const [soldier, puppet] of this.puppets) {
+      if (soldier.hp <= 0 || !g.armies.includes(soldier)) {
+        this.scene.remove(puppet.model);
+        this.puppets.delete(soldier);
+      }
+    }
+    g.armies.forEach(s => {
       if (s.march && !markedBarracks.has(s.home)) {
         markedBarracks.add(s.home);
         const target = position(s.march.goal,s.march.goalLane);
@@ -800,18 +808,25 @@ export class View {
         marker.rotation.y = this.camera.rotation.y;
       }
       if (s.hp <= 0) return;
-      const branch = g.slots[s.home]?.branch;
-      const owner=g.slots[s.home];
-      const skin=owner ? "mozi-guard-"+s.level+"-"+branch+"-"+index%3 : s.role;
-      if (!this.resources.has(skin)) this.resources.set(skin,owner ? guardModel(s.level,branch,index) : knight(false,s.role));
-      const m=this.take(skin);
-      m.position.set(s.stance.x,.06,s.stance.z);
-      m.scale.setScalar(.65*unitScale);
-      m.rotation.y=s.facing;
-      if(owner){
-        if(g.time-s.lastStep<.1)m.position.y+=.045*Math.abs(Math.sin(s.walkDistance*8));
-        m.rotation.x=-.12*Math.max(0,1-(g.time-s.lastStrike)/.2);
-      }else poseKnight(m,s.role,s,g.time);
+      let model: T.Object3D;
+      if (s.squadSlot !== undefined) {
+        const template = guardModel(s.level, g.slots[s.home]?.branch, s.squadSlot);
+        let puppet = this.puppets.get(s);
+        if (puppet?.template !== template) {
+          if (puppet) this.scene.remove(puppet.model);
+          puppet = new PuppetAnimation(template, g.time);
+          this.puppets.set(s, puppet);
+          this.scene.add(puppet.model);
+        }
+        puppet.update(g.time, s.lastStep, s.lastStrike);
+        model = puppet.model;
+      } else {
+        model = this.take(s.role);
+        poseKnight(model,s.role,s,g.time);
+      }
+      model.position.set(s.stance.x,.06,s.stance.z);
+      model.scale.setScalar(.65*unitScale);
+      model.rotation.y=s.facing;
       this.drawAllyBar(s.stance, s.hp, g.soldierMax(s), false);
     });
     g.slots.forEach((tower,i)=>{
