@@ -3,6 +3,14 @@ import * as T from "three";
 import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Branch } from "./data";
+// Shared daytime lighting for the town, battlefields and tower portraits.
+export function daylight(scene: T.Scene) {
+  const sky = new T.HemisphereLight(0xe1ecf6, 0xd9c4a5, 1.58);
+  const sun = new T.DirectionalLight(0xffe9cf, 3.48);
+  sun.position.set(-20, 32, 11);
+  scene.add(sky, sun);
+  return { sky, sun };
+}
 const mats = new Map<string, T.MeshStandardMaterial>(),
   geos = new Map<string, T.BufferGeometry>();
 function mat(c: string) {

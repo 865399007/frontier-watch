@@ -7,7 +7,7 @@ import { towerScale, towerShotHeight, foundationHeight } from "./data";
 import { cliffDepth } from "./biomes";
 import { CombatFeedback, unitScale, attackColor } from "./combat-feedback";
 import * as T from "three";
-import { batch, creature, cyl, flag, knight, poseKnight } from "./art";
+import { batch, creature, cyl, daylight, flag, knight, poseKnight } from "./art";
 import { effectLifetime, Game, range, type AttackCue } from "./game";
 import {
   branches,
@@ -25,13 +25,6 @@ import {
   waves,
 } from "./data";
 import { makeMap } from "./map";
-const light = (s: T.Scene) => {
-  s.add(new T.HemisphereLight(0xfff5d9, 0x9da88c, 1.85));
-  const sun = new T.DirectionalLight(0xffe3b7, 2.35);
-  sun.position.set(-9, 20, 12);
-  s.add(sun);
-  return sun;
-};
 const initialYaw = Math.atan2(30, 15);
 const battleYaw = -.012;
 
@@ -140,7 +133,7 @@ export class View {
     c.id = "battlefield";
     this.host.prepend(c);
     const iconScene = new T.Scene();
-    light(iconScene);
+    daylight(iconScene);
     const cam = new T.OrthographicCamera(-1.7, 1.7, 1.7, -1.7, 0.1, 40);
     r.setSize(156, 156, false);
     for (const key of [
@@ -172,7 +165,7 @@ export class View {
       this.icons[key] = c.toDataURL();
       iconScene.remove(obj);
     }
-    const sun = light(this.scene);
+    const { sun } = daylight(this.scene);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, {
@@ -181,7 +174,7 @@ export class View {
       top: 18,
       bottom: -18,
     });
-    sun.shadow.bias = -0.0007;
+    sun.shadow.bias = -0.00025;
     sun.shadow.normalBias = 0.035;
     this.scene.add(this.environment.model);
     const ground = new T.Mesh(

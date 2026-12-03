@@ -64,6 +64,47 @@ function addVillageGate(g: T.Group, withGuards: boolean) {
   addSouthGate(gate, withGuards);
 }
 
+// Broad grass tones and soft contact shade, fixed in map space as the camera turns.
+function groundWash(trees: T.Group, span: number) {
+  const resolution = 256;
+  const pixels = new Uint8Array(resolution * resolution * 4);
+  for (let i = 0; i < pixels.length; i += 4) pixels.set([255, 253, 243, 255], i);
+
+  function patch(x: number, z: number, rx: number, rz: number, tint: number[], opacity: number) {
+    const scale = resolution / span;
+    const cx = resolution / 2 + x * scale, cy = resolution / 2 - z * scale;
+    const width = rx * scale, height = rz * scale;
+    for (let y = Math.max(0, Math.floor(cy-height)); y < Math.min(resolution, cy+height); y++) {
+      for (let col = Math.max(0, Math.floor(cx-width)); col < Math.min(resolution, cx+width); col++) {
+        const distance = Math.hypot((col+.5-cx)/width, (y+.5-cy)/height);
+        if (distance >= 1) continue;
+        const blend = opacity * (1 - distance);
+        const offset = 4 * (y * resolution + col);
+        for (let c = 0; c < 3; c++) pixels[offset+c] = Math.round(T.MathUtils.lerp(pixels[offset+c], tint[c], blend));
+      }
+    }
+  }
+  // Keep this seed independent of enemy paths and procedural scenery placement.
+  let state = mission.seed;
+  const sample = () => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < 170; i++) {
+    patch((sample() - .5) * span, (sample() - .5) * span,
+      1.3 + sample() * 3.1, .8 + sample() * 2.4, [168,185,177], .32);
+  }
+  for (const tree of trees.children) {
+    const radius = tree.scale.x * 1.65;
+    patch(tree.position.x, tree.position.z, radius, radius, [144,163,158], .40);
+  }
+  for (const site of nodes) patch(site.x, site.z, 1.55, 1.45, [170,161,141], .37);
+  const map = new T.DataTexture(pixels, resolution, resolution);
+  map.magFilter = T.LinearFilter;
+  map.minFilter = T.LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  map.needsUpdate = true;
+  map.colorSpace = T.SRGBColorSpace;
+  return map;
+}
+
 export function makeMap(withGateGuards = true) {
   seed = 17;
   const g = new T.Group(),
@@ -313,6 +354,14 @@ export function makeMap(withGateGuards = true) {
   if (motion) model.add(motion.model);
   const landmark = ["mill", "stones", "beacon"].includes(mission.id) ? battlefieldLandmark() : undefined;
   if (landmark) model.add(landmark.model);
+  const span = 2 * Math.max(...ring.map(p => Math.max(Math.abs(p.x), Math.abs(p.z)))) + 2;
+  const uv = new Float32Array(vertices.length / 3 * 2);
+  for (let i = 0; i < vertices.length / 3; i++) {
+    uv[2*i] = .5 + vertices[3*i] / span;
+    uv[2*i + 1] = .5 - vertices[3*i + 2] / span;
+  }
+  geo.setAttribute("uv", new T.BufferAttribute(uv, 2));
+  terrain.material.map = groundWash(trees, span);
   const wind = trees.children.length ? forestWind(trees) : undefined;
   if (wind) model.add(wind.model);
   const wildlife = mission.id === "outpost" ? woodlandLife(flowers) : undefined;

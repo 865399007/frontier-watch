@@ -3,7 +3,7 @@ import { harborBirds } from "./frontier-scenery";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { outline } from "./biomes";
 import * as T from "three";
-import { batch, beam, box, cyl, rock } from "./art";
+import { batch, beam, box, cyl, daylight, rock } from "./art";
 
 const wood = "#846044", dark = "#57473b", stone = "#ad9f80";
 const roofColors = ["#415b61", "#536d72", "#5c787b"];
@@ -569,12 +569,8 @@ function stonePaving(areas:number[][]){
 
 export function makeTown() {
   const scene=new T.Scene(),env=new T.Group();
-  // Cool skylight keeps shaded tiles legible while the sun warms exposed stone.
-  const sky = new T.HemisphereLight(0xe1ecf6, 0xd9c4a5, 1.58);
-  const sun = new T.DirectionalLight(0xffe9cf, 3.48);
-  sun.position.set(-20, 32, 11);
+  const { sky, sun } = daylight(scene);
   sun.castShadow = true;
-  scene.add(sky, sun);
   Object.assign(sun.shadow.camera,{left:-33,right:33,top:36,bottom:-36});
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.035;sun.shadow.bias=-.00025;
