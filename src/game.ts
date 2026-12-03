@@ -97,6 +97,7 @@ export type Shot = {
   duration: number;
 };
 export type Strike =
+  | "ice"
   | "arrow"
   | "mage"
   | "cannon"
@@ -441,7 +442,7 @@ export class Game {
   }
   private iceBolt(e: Enemy, amount: number) {
     const a = {...this.hero.p};
-    this.attack("mage", a, e.p, .95, 1, 0);
+    this.attack("ice", a, e.p, .95, 1, 0);
     this.shots.push(this.shotPool.acquire({a, b:{...e.p}, target:e.id, type:"mage",
       heroBolt:true, level:1, branch:0, damage:amount, launchHeight:.95, duration:.23, t:0}));
   }
@@ -465,7 +466,7 @@ export class Game {
         this.effect(h, "shield");
         for (const e of targets) {
           e.stun = Math.max(e.stun,2.5*controlScale(e));
-          this.hit(e, 8, true, "mage", h, 1, 0);
+          this.hit(e, 8, true, "ice", h, 1, 0);
         }
       } else {
         targets.sort((a,b) => dist(h,a.p)-dist(h,b.p));
@@ -900,7 +901,7 @@ export class Game {
         this.area(s.b,radius,s.damage,!!s.missile,false);
         this.effect(s.b,"burst");
       } else if(e){
-        this.hit(e,s.damage,s.type==="mage",s.type==="mage"?"mage":"arrow",s.a,s.level,s.branch,s.type==="arrow" && s.branch===1?.4:0);
+        this.hit(e,s.damage,s.type==="mage",s.heroBolt ? "ice" : s.type==="mage" ? "mage" : "arrow",s.a,s.level,s.branch,s.type==="arrow" && s.branch===1?.4:0);
         if(s.heroBolt) e.stun=Math.max(e.stun,.65*controlScale(e));
         if(s.poison) e.poison={rate:Math.max(s.poison,e.poison?.rate??0),left:3,tick:e.poison?.tick??1};
       }

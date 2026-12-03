@@ -1,11 +1,13 @@
 import * as T from "three";
+import { fireColors } from "./fire-animation";
 import { effectLifetime } from "./game";
 import type { AttackCue, ImpactCue, Strike } from "./game";
 import type { Branch, Point } from "./data";
 
 const style: Record<Strike, { color: string; force: number }> = {
   arrow: { color: "#ffe8a1", force: 0.5 },
-  mage: { color: "#ddb0ff", force: 0.72 },
+  ice: { color: "#9debff", force: 0.72 },
+  mage: { color: fireColors.ember, force: 0.72 },
   cannon: { color: "#ffbd69", force: 1.18 },
   melee: { color: "#fff0bb", force: 0.61 },
   claw: { color: "#e8a787", force: 0.55 },
@@ -14,12 +16,12 @@ const style: Record<Strike, { color: string; force: number }> = {
 };
 const attackPalette = {
   arrow: ["#d5ac65","#a8d98c","#ffdc72","#9ae7a0","#ffe5a0"],
-  mage: ["#bc89dc","#a9a4ff","#eca8fa","#9debff","#ffe5a1"],
   cannon: ["#6e6356","#df9d58","#ff9952","#ffb14e","#f8d586"],
   melee: ["#fff0bb","#c0dcde","#e9c881","#a4ebe5","#f3aa75"],
 };
 export function attackColor(kind: Strike, level: number, branch?: Branch) {
-  if(kind !== "arrow" && kind !== "mage" && kind !== "cannon" && kind !== "melee") return style[kind].color;
+  if (kind === "mage") return branch === 1 ? fireColors.jade : fireColors.ember;
+  if(kind !== "arrow" && kind !== "cannon" && kind !== "melee") return style[kind].color;
   return attackPalette[kind][branch === undefined ? level-1 : 3+branch];
 }
 type Contact = ImpactCue & {
@@ -245,7 +247,7 @@ export class CombatFeedback {
       ctx.rotate(angle);
       ctx.globalAlpha = 1 - t;
       const tier = s.level ?? 1;
-      const color = tier > 1 ? attackColor(s.kind,tier,s.branch) : style[s.kind].color;
+      const color = tier > 1 || s.kind === "mage" ? attackColor(s.kind,tier,s.branch) : style[s.kind].color;
       ctx.strokeStyle = ctx.fillStyle = color;
       if (unitAttack) {
         ctx.lineWidth = 3 * (1 - t) + 1;
@@ -260,7 +262,7 @@ export class CombatFeedback {
           }
         }
         ctx.stroke();
-      } else if (s.kind === "mage") {
+      } else if (s.kind === "mage" || s.kind === "ice") {
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(0, 0, 3 + 9 * t, 0, 2 * Math.PI);
@@ -278,7 +280,7 @@ export class CombatFeedback {
     for (const h of this.hits) {
       const p = this.pixel(h.p, height(h.type)),
         t = h.age,
-        color = (h.level ?? 1) > 1 ? attackColor(h.kind, h.level ?? 1, h.branch) : style[h.kind].color;
+        color = (h.level ?? 1) > 1 || h.kind === "mage" ? attackColor(h.kind, h.level ?? 1, h.branch) : style[h.kind].color;
       if (t < sparkDuration) {
         ctx.save();
         ctx.translate(p.x, p.y);
@@ -290,7 +292,7 @@ export class CombatFeedback {
           ctx.strokeStyle = color;
           ctx.lineWidth = tier >= 3 ? 2 : 1;
           ctx.beginPath();
-          if (h.kind === "mage") {
+          if (h.kind === "mage" || h.kind === "ice") {
             const sides = h.branch === 0 ? 6 : 4;
             for(let i=0;i<=sides;i++) {
               const a=i*2*Math.PI/sides+t*4;

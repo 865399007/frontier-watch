@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import * as T from "three";
+import { fireColors } from "./fire-animation";
 import { clone as cloneRig } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
@@ -67,7 +68,7 @@ async function loadModel(path:string) {
   scene.animations = animations;
   return scene;
 }
-function coreHaloMaterial(color: number) {
+function coreHaloMaterial(color: string) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 96;
   const ctx = canvas.getContext("2d")!;
@@ -81,7 +82,7 @@ function coreHaloMaterial(color: number) {
     opacity:.22,depthWrite:false,blending:T.AdditiveBlending});
 }
 export async function preloadTowerModels(){
-  const emberHalo = coreHaloMaterial(0xff922c), jadeHalo = coreHaloMaterial(0x57e9cf);
+  const emberHalo = coreHaloMaterial(fireColors.ember), jadeHalo = coreHaloMaterial(fireColors.jade);
   for(const type of Object.keys(family) as TowerId[]){
     await Promise.all(["lv1","lv2","lv3","lv4a","lv4b"].map(async (tier,index)=>{
       const id=family[type]+"/"+tier;

@@ -3,6 +3,14 @@ import * as T from "three";
 import type { FireMotion } from "./game";
 type GlowSamples = { fps:number; materials:Record<string,number[]> };
 
+// Display colors of the GLB's Inkfire core/mantle and Focused jade light.
+export const fireColors = {
+  ember: "#ff742b",
+  mantle: "#ed3c1b",
+  jade: "#68f5de",
+  jadeCore: "#bdfff1",
+};
+
 export class FireAnimation {
   private mixer: T.AnimationMixer;
   private action: T.AnimationAction;

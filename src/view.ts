@@ -1,5 +1,5 @@
 import { PuppetAnimation } from "./puppet-animation";
-import { FireAnimation } from "./fire-animation";
+import { FireAnimation, fireColors } from "./fire-animation";
 import { CrossbowAnimation, poseFlyingBolt, type BoltFlight } from "./crossbow-animation";
 import { stats } from "./tower-stats";
 import { CatapultAnimation, catapultHandoff } from "./catapult-animation";
@@ -12,7 +12,7 @@ import { cliffDepth } from "./biomes";
 import { CombatFeedback, unitScale, attackColor } from "./combat-feedback";
 import * as T from "three";
 import { batch, creature, cyl, daylight, flag, knight, poseKnight } from "./art";
-import { boltFlightTime, effectLifetime, Game, range, type FireMotion, type AttackCue } from "./game";
+import { boltFlightTime, effectLifetime, Game, range, type FireMotion, type AttackCue, type ImpactCue } from "./game";
 import {
   branches,
   approaches,
@@ -60,6 +60,12 @@ function healthBarPart(geometry: T.PlaneGeometry, color: number, depthTest: bool
         #include <colorspace_fragment>
       }`,
   }));
+}
+
+function enemySkin(type:string, hit?:ImpactCue & {age:number}) {
+  if (!hit || hit.age>=.075) return type;
+  const flash = hit.kind==="mage" ? (hit.branch===1 ? "jade" : "ember") : "white";
+  return flash+"-"+type;
 }
 
 export class View {
@@ -248,18 +254,23 @@ export class View {
       allyBar.add(part);
     }
     this.resources.set("allyBar", allyBar);
-    const white = new T.MeshBasicMaterial({ color: 0xfffdf0 });
+    const flashes = {
+      white: new T.MeshBasicMaterial({color:0xfffdf0}),
+      ember: new T.MeshBasicMaterial({color:fireColors.ember}),
+      jade: new T.MeshBasicMaterial({color:fireColors.jade}),
+    };
     for (const id of Object.keys(enemyTypes)) {
-      const normal = batch(creature(id)),
-        flash = normal.clone();
-      flash.traverse((m) => {
-        if (m instanceof T.Mesh) m.material = white;
-      });
+      const normal = batch(creature(id));
       this.resources.set(id, normal);
-      this.resources.set("white-" + id, flash);
+      for (const [name,material] of Object.entries(flashes)) {
+        const flash = normal.clone();
+        flash.traverse(part => { if (part instanceof T.Mesh) part.material=material; });
+        this.resources.set(name+"-"+id,flash);
+      }
     }
     for (const [id, col] of Object.entries({
-      mage: 0xc388ff,
+      mage: fireColors.ember,
+      "ember-trail": fireColors.mantle,
       cannon: 0x414e4b,
     })) {
       this.resources.set(
@@ -776,9 +787,7 @@ export class View {
     }
     for (const e of g.enemies) {
       const reaction = this.feedback.contact(e.id);
-      const m = this.take(
-        reaction && reaction.age < 0.075 ? "white-" + e.type : e.type,
-      );
+      const m = this.take(enemySkin(e.type,reaction));
       m.position.set(
         e.p.x,
         (e.type === "bat" ? 1.05 : 0.07) +
@@ -804,7 +813,7 @@ export class View {
     }
     for (const hit of this.feedback.deathPoses()) {
       if (!hit.lethal || hit.age >= 0.215) continue;
-      const m = this.take(hit.age < 0.075 ? "white-" + hit.type : hit.type);
+      const m = this.take(enemySkin(hit.type,hit));
       m.position.set(hit.p.x, hit.type === "bat" ? 1.05 : 0.07, hit.p.z);
       m.rotation.y = hit.facing;
       this.feedback.pose(m, hit);
@@ -868,7 +877,14 @@ export class View {
       const e=g.enemies.find(enemy=>enemy.id===tower.beam?.target);
       if(!e)return;
       const key="armor-beam";
-      if(!this.resources.has(key))this.resources.set(key,new T.Mesh(new T.CylinderGeometry(.045,.045,1,8),new T.MeshBasicMaterial({color:0xffc675})));
+      if (!this.resources.has(key)) {
+        const beam=new T.Group();
+        beam.add(new T.Mesh(new T.CylinderGeometry(.024,.024,1,8),
+          new T.MeshBasicMaterial({color:fireColors.jadeCore})));
+        beam.add(new T.Mesh(new T.CylinderGeometry(.053,.053,1,8),
+          new T.MeshBasicMaterial({color:fireColors.jade,transparent:true,opacity:.65,depthWrite:false})));
+        this.resources.set(key,beam);
+      }
       const mesh=this.take(key);
       const start=this.coreHalos[i]!.getWorldPosition(new T.Vector3());
       const end=new T.Vector3(e.p.x,e.type==="bat"?1.5:.65,e.p.z);
@@ -920,15 +936,16 @@ export class View {
       }
       const x = origin?.x ?? s.a.x, z = origin?.z ?? s.a.z;
       const height = origin?.y ?? s.launchHeight ?? towerShotHeight;
-      const key = s.type + s.level + (s.branch ?? "");
+      const kind = s.heroBolt ? "ice" : s.type;
+      const key = kind + s.level + (s.branch ?? "");
       if (!this.resources.has(key)) {
         const base=this.resources.get(s.type) as T.Mesh;
-        this.resources.set(key,new T.Mesh(base.geometry,new T.MeshBasicMaterial({color:attackColor(s.type,s.level,s.branch)})));
+        this.resources.set(key,new T.Mesh(base.geometry,new T.MeshBasicMaterial({color:attackColor(kind,s.level,s.branch)})));
       }
       const trail = (s.type === "mage" ? 3 : 0) + (s.level-1)*2;
       for(let i=0;i<=trail;i++) {
         const u=Math.max(0,t-i*.045);
-        const m=this.take(key);
+        const m=this.take(kind==="mage" && i>0 ? "ember-trail" : key);
         m.position.set(
           x+(s.b.x-x)*u,
           height*(1-u)+.68*unitScale*u+(s.type==="cannon"?2.6:.36)*Math.sin(Math.PI*u),
