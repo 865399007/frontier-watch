@@ -11,11 +11,12 @@ import { View } from "./view";
 import { svg } from "./icons";
 import { BrowserAdapter, PlatformAdapter } from "./platform";
 import {preloadTowerModels} from "./tower-models";
+declare function showStartupError(): void;
 preloadTowerModels().then(start).catch(error=>{
   console.error(error);
-  document.body.textContent="机关模型加载失败，请刷新重试";
+  showStartupError();
 });
-function start(){
+async function start(){
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 document
@@ -424,7 +425,7 @@ $("home-sound").onclick = $("sound").onclick = () => {
   refresh();
 };
 document.onkeydown = (e) => {
-  if (openingPicker || e.repeat || modal) return;
+  if ($("map").inert || openingPicker || e.repeat || modal) return;
   const k = e.key.toLowerCase();
   if (k === "escape") {
     if (view.heroSelected || aim >= 0 || menu.index >= 0) {
@@ -467,8 +468,6 @@ if (openingPicker) {
   $("deploy").onclick = () => enterMission(mission.id);
   view.ground = () => {};
   view.select = () => {};
-} else {
-  view.startBattleIntro();
 }
 let last = performance.now(),
   acc = 0,
@@ -524,6 +523,20 @@ function frame(now: number) {
   view.draw(game, delta);
   requestAnimationFrame(frame);
 }
+// Keep the stage laid out behind the loading screen so cameras and labels
+// use their real dimensions for the first visible frame.
+await Promise.all([
+  ...Array.from(document.querySelectorAll<HTMLImageElement>("#map img[src]"), image => image.decode()),
+  document.fonts.ready,
+  ...(openingPicker ? [document.fonts.load('700 16px "Town Sign Song"', "酒馆珍宝阁军器监")] : []),
+]);
+await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+if (!openingPicker) view.startBattleIntro();
+if (openingPicker && !$("town-page").hidden) view.drawTown(0, $("town-page").clientHeight);
+else if (!openingPicker || !$("battle-page").hidden) view.draw(game, 0);
+last = performance.now();
+$("map").inert = false;
+$("startup").remove();
 requestAnimationFrame(frame);
 
 }
