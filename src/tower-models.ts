@@ -64,7 +64,21 @@ async function loadModel(path:string) {
   scene.animations = animations;
   return scene;
 }
+function coreHaloMaterial(color: number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 96;
+  const ctx = canvas.getContext("2d")!;
+  const gradient = ctx.createRadialGradient(48,48,0,48,48,48);
+  for (const [r,alpha] of [[0,1],[.34,.8],[.50,.42],[.72,.13],[1,0]]) {
+    gradient.addColorStop(r, `rgba(255,255,255,${alpha})`);
+  }
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0,0,96,96);
+  return new T.SpriteMaterial({color,map:new T.CanvasTexture(canvas),transparent:true,
+    depthWrite:false,blending:T.AdditiveBlending});
+}
 export async function preloadTowerModels(){
+  const emberHalo = coreHaloMaterial(0xff922c), jadeHalo = coreHaloMaterial(0x57e9cf);
   for(const type of Object.keys(family) as TowerId[]){
     await Promise.all(["lv1","lv2","lv3","lv4a","lv4b"].map(async (tier,index)=>{
       const id=family[type]+"/"+tier;
@@ -75,6 +89,12 @@ export async function preloadTowerModels(){
       const model=normalized(scene,2.15+.12*Math.min(index,3));
       model.animations=scene.animations;
       footprints.set(id,baseFootprint(model));
+      if (type==="mage") {
+        const halo = new T.Sprite(tier==="lv4b" ? jadeHalo : emberHalo);
+        halo.name = "core-halo";
+        halo.scale.setScalar(2.55);
+        scene.getObjectByName("coreLight")!.add(halo);
+      }
       models.set(id,model);
     }));
   }

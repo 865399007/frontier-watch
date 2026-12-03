@@ -79,6 +79,7 @@ export class View {
   private crossbows: (CrossbowAnimation | undefined)[] = [];
   private crossbowCues: {shot:NonNullable<AttackCue["crossbow"]>; target:T.Vector3; time:number}[] = [];
   private boltFlights: {flight:BoltFlight; skin:string; targetId:number; target:T.Vector3; flash?:AttackCue}[] = [];
+  private coreHalos: (T.Object3D | undefined)[] = [];
   private catapults: (CatapultAnimation | undefined)[] = [];
   private catapultCues = new Map<number, { target: Point; time: number }>();
   private stoneOrigins = new WeakMap<Point, T.Vector3>();
@@ -708,6 +709,7 @@ export class View {
 
         }
         this.structures[i] = null;
+        this.coreHalos[i] = undefined;
         this.catapults[i] = undefined;
         this.crossbows[i] = undefined;
         if (t) {
@@ -716,6 +718,7 @@ export class View {
           m.position.set(p.x, foundationHeight, p.z);
           this.structures[i] = m;
           if (t.type === "arrow") this.crossbows[i] = new CrossbowAnimation(m);
+          if (t.type === "mage") this.coreHalos[i] = m.getObjectByName("core-halo");
           if (t.type === "cannon") this.catapults[i] = new CatapultAnimation(m);
           this.scene.add(m);
         }
@@ -727,6 +730,7 @@ export class View {
         this.catapultCues.delete(i);
       }
       this.catapults[i]?.update(g.time);
+      this.coreHalos[i]?.scale.setScalar(2.55 + .11*Math.sin(g.time*4+i) + .05*Math.sin(g.time*7.3+i));
       const v = new T.Vector3(p.x, t ? foundationHeight + 1.2 * towerScale : 0.16, p.z).project(this.camera),
         b = this.markers[i];
       if (i === this.selected) this.anchor((v.x + 1) * 50, (1 - v.y) * 50);
