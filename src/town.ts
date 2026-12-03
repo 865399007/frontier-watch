@@ -96,7 +96,17 @@ function house(x:number,z:number,w:number,h:number,tavern=false) {
   for(const side of [-1,1]) {
     for(const end of [-1,1]) box(g,vermilion,side*(w/2-.06),h/2+.2,end*d/2,.16,h,.15);
     const windowX=side*w*.31;
-    box(g,dark,windowX,h*.56,d*.5+.03,.65,.65,.09).name="paper-window";
+    const windowY=h*.56, front=d*.5;
+    // Leave the opening empty so the paper is the only surface across it.
+    for(const sign of [-1,1]){
+      box(g,dark,windowX+sign*.3075,windowY,front+.03,.035,.65,.09);
+      box(g,dark,windowX,windowY+sign*.3075,front+.03,.58,.035,.09);
+    }
+    const pane=new T.Object3D();
+    pane.name="paper-window";
+    pane.position.set(windowX,windowY,front+.046);
+    pane.scale.set(.59,.59,1);
+    g.add(pane);
     for(const offset of [-.16,.16]) box(g,"#d2a871",windowX+offset,h*.56,d*.5+.09,.055,.58,.05);
     box(g,wood,windowX,h*.55,d*.5+.10,.67,.07,.06);
   }
@@ -805,7 +815,7 @@ export function makeTown() {
     }
     if(z===-8.1 || z===8.1 || z===14.4){
       shopAwning(home,w*.88,z===8.1?"#ac5a46":"#729889",true);
-      box(home,dark,0,.84,1.08,w*.78,1.02,.08);
+      box(home,dark,0,.84,1.03,w*.78,1.02,.08);
       box(home,"#ab7952",0,.54,1.56,w*.89,.65,.70);
       for(let i=0;i<6;i++){
         const px=(i-2.5)*w*.13;
@@ -1080,8 +1090,10 @@ export function makeTown() {
   }).catch(error=>console.error("Town tree models could not be loaded",error));
   extractWindProps(env);
   scene.add(batch(env));
-  const paper=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:"#e8bc81"}),windowFrames.length);
-  const pane=new T.Matrix4().makeTranslation(0,0,.53).scale(new T.Vector3(.90,.90,1));
+  const unlitPaper=new T.Color(dark);
+  const paperMaterial=new T.MeshStandardMaterial({color:unlitPaper,emissive:"#e8bc81",roughness:.96});
+  const paper=new T.InstancedMesh(new T.PlaneGeometry(1,1),paperMaterial,windowFrames.length);
+  paper.receiveShadow=true;
   // Project a soft fan from each window sill onto the ground in front of its facade.
   const spillCanvas=document.createElement("canvas");spillCanvas.width=96;spillCanvas.height=128;
   const spillBrush=spillCanvas.getContext("2d")!;
@@ -1108,9 +1120,10 @@ export function makeTown() {
     projection.rotation.set(-Math.PI/2,Math.atan2(outward.x,outward.z),0);
     projection.scale.set(2.15,length,1);projection.updateMatrix();
     spills.setMatrixAt(i,projection.matrix);
-    paper.setMatrixAt(i,frame.multiply(pane));
+    paper.setMatrixAt(i,frame);
   });
-  nightLights.add(paper,spills);
+  scene.add(paper);
+  nightLights.add(spills);
   const shade=new T.SphereGeometry(1,10,8);
   for(const [x,z] of booths){
     const shadeMesh=new T.Mesh(shade,litSilk);
@@ -1183,6 +1196,8 @@ export function makeTown() {
   function paintTime(t:number){
     const lamps=T.MathUtils.smoothstep(t,.20,.92);
     nightAmount.value=t;nightLights.visible=lamps>0;
+    paperMaterial.color.copy(unlitPaper).multiplyScalar(1-lamps);
+    paperMaterial.emissiveIntensity=lamps;
     rim.opacity=1-.45*t;
     arcMaterial.opacity=.95-.27*t;
     sky.color.lerpColors(daySky,blueSky,t);sky.groundColor.lerpColors(dayGround,blueGround,t);
@@ -1278,6 +1293,9 @@ export function makeTown() {
     const vertical=half*h/w;
     camera.position.set(radius*Math.sin(angle),2.0+distance*Math.sin(pitch),radius*Math.cos(angle));
     camera.lookAt(0,2.0,0);
+    // The orbit stays at a fixed distance. Reserve depth precision for the town and its fine joinery.
+    camera.near=distance-80;
+    camera.far=distance+80;
     camera.fov=T.MathUtils.radToDeg(2*Math.atan(vertical/distance));
     const offsetX=zoomCenter.x*w*camera.zoom/2;
     const offsetY=-zoomCenter.y*h*camera.zoom/2+(h-pageHeight)/2+1.35*w/(2*half)*camera.zoom;
