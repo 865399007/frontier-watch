@@ -2,7 +2,7 @@
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { moundSegments, type TowerId, type Branch } from "./data";
+import { moundSegments, towerScale, type TowerId, type Branch } from "./data";
 
 const family = {arrow:"crossbow", barracks:"garrison", mage:"fire", cannon:"catapult"};
 const urls = import.meta.glob<string>("./mozi/models/*/*.glb", {eager:true,query:"?url",import:"default"});
@@ -27,25 +27,30 @@ function normalized(object:T.Object3D, width:number, height?:number) {
 }
 // The lowest course of masonry is the contact patch. Roofs and throwing arms overhang it.
 function baseFootprint(model:T.Group) {
-  const contacts: T.Vector3[] = [];
-  const vertex=new T.Vector3();
+  const normals = Array.from({length:moundSegments}, (_,i) => {
+    const angle = i*2*Math.PI/moundSegments;
+    return new T.Vector2(Math.cos(angle), Math.sin(angle));
+  });
+  const support = normals.map(() => -Infinity);
+  const vertex = new T.Vector3();
   model.updateMatrixWorld(true);
-  model.traverse(part=>{
-    if(!(part instanceof T.Mesh)) return;
-    const positions=part.geometry.getAttribute("position");
-    for(let i=0;i<positions.count;i++){
+  model.traverse(part => {
+    if (!(part instanceof T.Mesh)) return;
+    const positions = part.geometry.getAttribute("position");
+    for (let i=0; i<positions.count; i++) {
       vertex.fromBufferAttribute(positions,i).applyMatrix4(part.matrixWorld);
-      if(vertex.y<=.08) contacts.push(new T.Vector3(vertex.x,0,vertex.z));
+      if (vertex.y > .08) continue;
+      normals.forEach((n,k) => {
+        support[k] = Math.max(support[k], (vertex.x*n.x + vertex.z*n.y)*towerScale);
+      });
     }
   });
-  const center = new T.Box3().setFromPoints(contacts).getCenter(new T.Vector3());
-  const radii = Array<number>(moundSegments).fill(0);
-  for (const point of contacts) {
-    const dx = point.x-center.x, dz = point.z-center.z;
-    const sector = T.MathUtils.euclideanModulo(Math.floor(Math.atan2(dz,dx)*moundSegments/(2*Math.PI)), moundSegments);
-    radii[sector] = Math.max(radii[sector],Math.hypot(dx,dz));
-  }
-  return {center,radii};
+  // Intersect adjacent supporting lines, leaving a small clearance around the masonry.
+  return normals.map((n,i) => {
+    const j=(i+1)%normals.length, next=normals[j];
+    const d=support[i]+.015, e=support[j]+.015, det=n.cross(next);
+    return new T.Vector2((d*next.y-e*n.y)/det, (e*n.x-d*next.x)/det);
+  });
 }
 const footprints=new Map<string,ReturnType<typeof baseFootprint>>();
 export function towerFootprint(type:TowerId,level:number,branch?:Branch){

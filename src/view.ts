@@ -689,8 +689,7 @@ export class View {
       const t = g.slots[i],
         key = t ? t.type + t.level + (t.branch ?? "") : "";
       if (this.keys[i] !== key) {
-        this.sites[i].empty.visible = !t;
-        this.sites[i].occupied.visible = !!t;
+        this.sites[i].setFootprint(t ? towerFootprint(t.type,t.level,t.branch) : undefined);
         const old = this.structures[i];
         if (old) {
           this.scene.remove(old);
@@ -699,11 +698,6 @@ export class View {
         this.structures[i] = null;
         this.catapults[i] = undefined;
         if (t) {
-          const foot=towerFootprint(t.type,t.level,t.branch);
-          const soil=this.sites[i].occupied;
-          const radius=this.sites[i].fittedScale(foot.radii,towerScale);
-          soil.scale.set(radius,1,radius);
-          soil.position.set(foot.center.x*towerScale,0,foot.center.z*towerScale);
           const m=towerModel(t.type,t.level,t.branch);
           m.scale.setScalar(towerScale);
           m.position.set(p.x, foundationHeight, p.z);
