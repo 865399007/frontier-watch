@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import * as T from "three";
+import { clone as cloneRig } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { moundSegments, towerScale, type TowerId, type Branch } from "./data";
@@ -12,10 +13,11 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const key = (type:TowerId,level:number,branch?:Branch) =>
   family[type]+"/"+(branch===undefined?"lv"+level:branch===0?"lv4a":"lv4b");
 
-function normalized(object:T.Object3D, width:number) {
+function normalized(object:T.Object3D, width:number, structure:T.Object3D) {
   const group=new T.Group();
   group.attach(object);
-  const bounds=new T.Box3().setFromObject(group,true);
+  group.updateMatrixWorld(true);
+  const bounds=new T.Box3().setFromObject(structure,true);
   const size=bounds.getSize(new T.Vector3());
   const center=bounds.getCenter(new T.Vector3());
   const scale=width/Math.max(size.x,size.z);
@@ -26,7 +28,7 @@ function normalized(object:T.Object3D, width:number) {
   return root;
 }
 // The lowest course of masonry is the contact patch. Roofs and throwing arms overhang it.
-function baseFootprint(model:T.Group) {
+function baseFootprint(model:T.Group, structure:T.Object3D) {
   const normals = Array.from({length:moundSegments}, (_,i) => {
     const angle = i*2*Math.PI/moundSegments;
     return new T.Vector2(Math.cos(angle), Math.sin(angle));
@@ -34,11 +36,11 @@ function baseFootprint(model:T.Group) {
   const support = normals.map(() => -Infinity);
   const vertex = new T.Vector3();
   model.updateMatrixWorld(true);
-  model.traverse(part => {
+  structure.traverse(part => {
     if (!(part instanceof T.Mesh)) return;
     const positions = part.geometry.getAttribute("position");
     for (let i=0; i<positions.count; i++) {
-      vertex.fromBufferAttribute(positions,i).applyMatrix4(part.matrixWorld);
+      part.getVertexPosition(i,vertex).applyMatrix4(part.matrixWorld);
       if (vertex.y > .08) continue;
       normals.forEach((n,k) => {
         support[k] = Math.max(support[k], (vertex.x*n.x + vertex.z*n.y)*towerScale);
@@ -57,10 +59,11 @@ export function towerFootprint(type:TowerId,level:number,branch?:Branch){
   return footprints.get(key(type,level,branch))!;
 }
 async function loadModel(path:string) {
-  const {scene,animations} = await loader.loadAsync(urls["./mozi/models/"+path+".glb"]);
+  const {scene,animations,parser} = await loader.loadAsync(urls["./mozi/models/"+path+".glb"]);
   scene.traverse(part => {
     if (part instanceof T.Mesh) part.castShadow = part.receiveShadow = true;
   });
+  scene.userData.glowSamples = parser.json.extras?.glowSamples;
   scene.animations = animations;
   return scene;
 }
@@ -86,10 +89,13 @@ export async function preloadTowerModels(){
       if(type==="barracks"){
         guards.set(id,await Promise.all([1,2,3].map(n=>loadModel("puppets/"+tier+"-"+n))));
       }
-      const model=normalized(scene,2.15+.12*Math.min(index,3));
+      const structure = type==="mage" ? scene.getObjectByName("tower")! : scene;
+      const model=normalized(scene,2.15+.12*Math.min(index,3),structure);
       model.animations=scene.animations;
-      footprints.set(id,baseFootprint(model));
+      footprints.set(id,baseFootprint(model,structure));
       if (type==="mage") {
+        scene.traverse(part => { if (part.userData.battleProjectilePreview) part.visible=false; });
+        model.userData.glowSamples=scene.userData.glowSamples;
         const halo = new T.Sprite(tier==="lv4b" ? jadeHalo : emberHalo);
         halo.name = "core-halo";
         halo.scale.setScalar(2.55);
@@ -100,7 +106,12 @@ export async function preloadTowerModels(){
   }
 }
 export function towerModel(type:TowerId,level=1,branch?:Branch){
-  return models.get(key(type,level,branch))!.clone();
+  return cloneRig(models.get(key(type,level,branch))!) as T.Group;
+}
+export function disposeTowerRig(model:T.Object3D) {
+  model.traverse(part => {
+    if (part instanceof T.SkinnedMesh) part.skeleton.dispose();
+  });
 }
 export function guardModel(level:number,branch:Branch|undefined,index:number){
   return guards.get(key("barracks",level,branch))![index%3];

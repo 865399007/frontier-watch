@@ -22,13 +22,13 @@ export class CatapultAnimation {
     const forward = new T.Vector3(1, 0, 0).applyQuaternion(arm.quaternion);
     this.forwardYaw = Math.atan2(-forward.z, forward.x);
 
-    const clip = T.AnimationClip.findByName(model.animations, "Attack");
+    const clip = T.AnimationClip.findByName(model.animations, "AttackSequence");
     this.mixer = new T.AnimationMixer(model);
     this.action = this.mixer.clipAction(clip).setLoop(T.LoopOnce, 1);
     this.action.clampWhenFinished = true;
     // Cache each stone's exit point in turntable space, including staggered volleys.
     this.action.play();
-    this.releasePoints = clip.tracks.filter(track => track.name.endsWith(".scale")).map(track => {
+    this.releasePoints = clip.tracks.filter(track => track.name.endsWith("_Boulder.scale")).map(track => {
       const stone = model.getObjectByName(track.name.slice(0, -".scale".length))!;
       const vanish = track.times.findIndex((_, i) => track.values[3 * i] < .025);
       this.mixer.setTime(vanish < 0 ? endOfThrow : track.times[vanish]);
@@ -38,7 +38,10 @@ export class CatapultAnimation {
   }
 
   fire(source: Point, target: Point, time: number) {
-    this.aim = Math.atan2(source.z - target.z, target.x - source.x) - this.forwardYaw;
+    const parent = this.head.parent!;
+    const direction = parent.worldToLocal(new T.Vector3(target.x,0,target.z))
+      .sub(parent.worldToLocal(new T.Vector3(source.x,0,source.z)));
+    this.aim = Math.atan2(-direction.z,direction.x) - this.forwardYaw;
     this.started = this.previousTime = time;
     this.action.reset().play();
   }

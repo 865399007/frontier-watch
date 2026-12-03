@@ -10,8 +10,7 @@ export type BoltFlight = {
   end: number;
 };
 
-// The 24 fps source clip releases all bolts on a head together. The second
-// head of the twin crossbow fires four frames later.
+// Each head has its own release cycle and can aim at a separate target.
 class AnimatedHead {
   private mixer: T.AnimationMixer;
   private action: T.AnimationAction;
@@ -20,11 +19,10 @@ class AnimatedHead {
   private hiddenPose: number;
   private cycle?: {start:number; release:number; end:number};
 
-  constructor(private head:T.Object3D, clip:T.AnimationClip, barrel:number) {
-    const offset = barrel * 4;
-    this.releasePose = (18 + offset) / 24;
-    this.hiddenPose = (29 + offset) / 24;
-    this.mixer = new T.AnimationMixer(head);
+  constructor(private head:T.Object3D, clip:T.AnimationClip, model:T.Group) {
+    this.releasePose = 18 / 24;
+    this.hiddenPose = 29 / 24;
+    this.mixer = new T.AnimationMixer(model);
     this.action = this.mixer.clipAction(clip).setLoop(T.LoopOnce, 1);
     this.action.clampWhenFinished = true;
     this.action.play();
@@ -88,7 +86,7 @@ export class CrossbowAnimation {
       if (!part.name.startsWith("CrossbowHead_")) return;
       const barrel = Number(part.name.split("_")[1]);
       const clip = T.AnimationClip.findByName(model.animations, "Attack"+barrel);
-      this.heads[barrel] = new AnimatedHead(part,clip,barrel);
+      this.heads[barrel] = new AnimatedHead(part,clip,model);
     });
   }
 

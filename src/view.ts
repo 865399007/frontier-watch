@@ -1,9 +1,10 @@
 import { PuppetAnimation } from "./puppet-animation";
+import { FireAnimation } from "./fire-animation";
 import { CrossbowAnimation, poseFlyingBolt, type BoltFlight } from "./crossbow-animation";
 import { stats } from "./tower-stats";
 import { CatapultAnimation, catapultHandoff } from "./catapult-animation";
 import { buildSite } from "./build-site";
-import {towerModel,guardModel,towerFootprint} from "./tower-models";
+import {towerModel,guardModel,towerFootprint,disposeTowerRig} from "./tower-models";
 import { makeTown } from "./town";
 import { heroIds, isHeroId } from "./heroes";
 import { towerScale, towerShotHeight, foundationHeight } from "./data";
@@ -11,7 +12,7 @@ import { cliffDepth } from "./biomes";
 import { CombatFeedback, unitScale, attackColor } from "./combat-feedback";
 import * as T from "three";
 import { batch, creature, cyl, daylight, flag, knight, poseKnight } from "./art";
-import { boltFlightTime, effectLifetime, Game, range, type AttackCue } from "./game";
+import { boltFlightTime, effectLifetime, Game, range, type FireMotion, type AttackCue } from "./game";
 import {
   branches,
   approaches,
@@ -79,6 +80,8 @@ export class View {
   private crossbows: (CrossbowAnimation | undefined)[] = [];
   private crossbowCues: {shot:NonNullable<AttackCue["crossbow"]>; target:T.Vector3; time:number}[] = [];
   private boltFlights: {flight:BoltFlight; skin:string; targetId:number; target:T.Vector3; flash?:AttackCue}[] = [];
+  private furnaces: (FireAnimation | undefined)[] = [];
+  private furnaceCues = new Map<number,{time:number;motion:FireMotion}>();
   private coreHalos: (T.Object3D | undefined)[] = [];
   private catapults: (CatapultAnimation | undefined)[] = [];
   private catapultCues = new Map<number, { target: Point; time: number }>();
@@ -172,6 +175,7 @@ export class View {
       r.render(iconScene, cam);
       this.icons[key] = c.toDataURL();
       iconScene.remove(obj);
+      if (key in towers) disposeTowerRig(obj);
     }
     const { sun } = daylight(this.scene);
     sun.castShadow = true;
@@ -668,9 +672,12 @@ export class View {
       return;
     }
     this.feedback.attack(cue);
-    if (cue.kind !== "cannon") return;
+    if (cue.kind !== "cannon" && !(cue.kind==="mage" && cue.height===towerShotHeight)) return;
     const index = nodes.findIndex(p => p.x === cue.source.x && p.z === cue.source.z);
-    if (index >= 0) this.catapultCues.set(index, { target: cue.target, time });
+    if (index < 0) return;
+    if (cue.kind==="cannon") this.catapultCues.set(index, { target: cue.target, time });
+    else if (cue.fireMotion || !this.furnaceCues.has(index))
+      this.furnaceCues.set(index,{time,motion:cue.fireMotion ?? "shot"});
   }
   draw(g: Game, delta: number) {
     const transition=this.battleTransition;
@@ -706,9 +713,11 @@ export class View {
         const old = this.structures[i];
         if (old) {
           this.scene.remove(old);
-
+          disposeTowerRig(old);
         }
         this.structures[i] = null;
+        this.furnaces[i]?.dispose();
+        this.furnaces[i] = undefined;
         this.coreHalos[i] = undefined;
         this.catapults[i] = undefined;
         this.crossbows[i] = undefined;
@@ -718,7 +727,10 @@ export class View {
           m.position.set(p.x, foundationHeight, p.z);
           this.structures[i] = m;
           if (t.type === "arrow") this.crossbows[i] = new CrossbowAnimation(m);
-          if (t.type === "mage") this.coreHalos[i] = m.getObjectByName("core-halo");
+          if (t.type === "mage") {
+            this.coreHalos[i] = m.getObjectByName("core-halo");
+            this.furnaces[i] = new FireAnimation(m);
+          }
           if (t.type === "cannon") this.catapults[i] = new CatapultAnimation(m);
           this.scene.add(m);
         }
@@ -729,6 +741,12 @@ export class View {
         this.catapults[i]?.fire(p, cue.target, cue.time);
         this.catapultCues.delete(i);
       }
+      const fire = this.furnaceCues.get(i);
+      if (fire) {
+        if (t?.type==="mage") this.furnaces[i]?.fire(fire.time,fire.motion,stats(t).interval);
+        this.furnaceCues.delete(i);
+      }
+      this.furnaces[i]?.update(g.time,!!t?.beam);
       this.catapults[i]?.update(g.time);
       this.coreHalos[i]?.scale.setScalar(2.55 + .11*Math.sin(g.time*4+i) + .05*Math.sin(g.time*7.3+i));
       const v = new T.Vector3(p.x, t ? foundationHeight + 1.2 * towerScale : 0.16, p.z).project(this.camera),
@@ -852,7 +870,7 @@ export class View {
       const key="armor-beam";
       if(!this.resources.has(key))this.resources.set(key,new T.Mesh(new T.CylinderGeometry(.045,.045,1,8),new T.MeshBasicMaterial({color:0xffc675})));
       const mesh=this.take(key);
-      const start=new T.Vector3(nodes[i].x,towerShotHeight,nodes[i].z);
+      const start=this.coreHalos[i]!.getWorldPosition(new T.Vector3());
       const end=new T.Vector3(e.p.x,e.type==="bat"?1.5:.65,e.p.z);
       mesh.position.copy(start).lerp(end,.5);
       mesh.scale.y=start.distanceTo(end);

@@ -105,7 +105,9 @@ export type Strike =
   | "shield"
   | "blast";
 export const boltFlightTime = .22;
+export type FireMotion = "shot" | "execute" | "repel";
 export type AttackCue = {
+  fireMotion?: FireMotion;
   crossbow?: {slot:number; barrel:number; tower:Tower; targetId:number; flying:boolean};
   level?: number;
   branch?: Branch;
@@ -395,8 +397,8 @@ export class Game {
     if (!["shield", "blast", "burst", "kill"].includes(type))
       this.onSound(type);
   }
-  private attack(kind: Strike, source: Point, target: Point, height: number, level = 1, branch?: Branch, crossbow?:AttackCue["crossbow"]) {
-    this.onAttack({ kind, source, target, height, level, branch, crossbow });
+  private attack(kind: Strike, source: Point, target: Point, height: number, level = 1, branch?: Branch, crossbow?:AttackCue["crossbow"], fireMotion?:FireMotion) {
+    this.onAttack({ kind, source, target, height, level, branch, crossbow, fireMotion });
     this.onSound("attack-" + kind);
   }
   private enemySwing(e: Enemy, target: Point) {
@@ -629,7 +631,7 @@ export class Game {
           }
           cooldown=12;
         }
-        this.attack("mage",p,target.p,towerShotHeight,3,0);
+        this.attack("mage",p,target.p,towerShotHeight,3,0,undefined,slot===0 ? "execute" : "repel");
       } else if(t.type==="cannon" && t.branch===1 && slot===1){
         this.scatter(t,p,live,2+r,15+10*r);
         cooldown=12;
