@@ -104,7 +104,9 @@ export type Strike =
   | "claw"
   | "shield"
   | "blast";
+export const boltFlightTime = .22;
 export type AttackCue = {
+  crossbow?: {slot:number; barrel:number; tower:Tower; targetId:number; flying:boolean};
   level?: number;
   branch?: Branch;
   kind: Strike;
@@ -384,8 +386,8 @@ export class Game {
     if (!["shield", "blast", "burst", "kill"].includes(type))
       this.onSound(type);
   }
-  private attack(kind: Strike, source: Point, target: Point, height: number, level = 1, branch?: Branch) {
-    this.onAttack({ kind, source, target, height, level, branch });
+  private attack(kind: Strike, source: Point, target: Point, height: number, level = 1, branch?: Branch, crossbow?:AttackCue["crossbow"]) {
+    this.onAttack({ kind, source, target, height, level, branch, crossbow });
     this.onSound("attack-" + kind);
   }
   private enemySwing(e: Enemy, target: Point) {
@@ -567,7 +569,8 @@ export class Game {
       lock.next+=.25;
     }
   }
-  private activateSkills(t:Tower,p:Point,targets:Enemy[]){
+  private activateSkills(t:Tower,slotIndex:number,targets:Enemy[]){
+    const p=nodes[slotIndex];
     if(!t.ready || t.branch===undefined) return;
     for(const [slot,r] of (t.ranks??[]).entries()){
       if(!r || this.time<t.ready[slot])continue;
@@ -602,7 +605,7 @@ export class Game {
           for(const e of line)this.hit(e,15+25*r,false,"arrow",p,3,1,.4);
           cooldown=10;
         }
-        this.attack("arrow",p,target.p,towerShotHeight,3,1);
+        this.attack("arrow",p,target.p,towerShotHeight,3,1,{slot:slotIndex,barrel:0,tower:t,targetId:target.id,flying:target.type==="bat"});
       } else if(t.type==="mage" && t.branch===0){
         if(slot===0){
           const lethal=canExecute(target);
@@ -832,7 +835,7 @@ export class Game {
       const readyToShoot=(t.cd-=dt)<=0;
       if(!readyToShoot && !t.ranks?.some(r=>r>0))return;
       const targets=this.targets(t,nodes[i]);
-      this.activateSkills(t,nodes[i],targets);
+      this.activateSkills(t,i,targets);
       if(!readyToShoot) return;
       const live=targets.filter(e=>e.hp>0);
       if (!live.length) {
@@ -849,7 +852,8 @@ export class Game {
       for(const [barrel,e] of volley.entries()){
         const source={...nodes[i]};
         if(dual) source.x+=barrel===0?-.32:.32;
-        this.attack(t.type, source, e.p, towerShotHeight, t.level, t.branch);
+        this.attack(t.type, source, e.p, towerShotHeight, t.level, t.branch,
+          t.type==="arrow" ? {slot:i,barrel,tower:t,targetId:e.id,flying:e.type==="bat"} : undefined);
         this.shots.push(
           this.shotPool.acquire({
             blastBonus: .2 * (t.training?.specialty ?? 0),
@@ -861,7 +865,7 @@ export class Game {
             level: t.level, branch: t.branch,
             damage: rolledPower(t), poison:t.type==="arrow" && t.branch===0 ? rank(t,0)*5 : 0,
             t: 0,
-            duration: t.type === "cannon" ? 0.43 : 0.22,
+            duration: t.type === "cannon" ? 0.43 : boltFlightTime,
           }),
         );
       }

@@ -1,4 +1,6 @@
 import { PuppetAnimation } from "./puppet-animation";
+import { CrossbowAnimation, poseFlyingBolt, type BoltFlight } from "./crossbow-animation";
+import { stats } from "./tower-stats";
 import { CatapultAnimation, catapultHandoff } from "./catapult-animation";
 import { buildSite } from "./build-site";
 import {towerModel,guardModel,towerFootprint} from "./tower-models";
@@ -9,7 +11,7 @@ import { cliffDepth } from "./biomes";
 import { CombatFeedback, unitScale, attackColor } from "./combat-feedback";
 import * as T from "three";
 import { batch, creature, cyl, daylight, flag, knight, poseKnight } from "./art";
-import { effectLifetime, Game, range, type AttackCue } from "./game";
+import { boltFlightTime, effectLifetime, Game, range, type AttackCue } from "./game";
 import {
   branches,
   approaches,
@@ -74,6 +76,9 @@ export class View {
   private sites: ReturnType<typeof buildSite>[] = [];
   private structures: (T.Group | null)[] = nodes.map(() => null);
   private puppets = new Map<Game["armies"][number], PuppetAnimation>();
+  private crossbows: (CrossbowAnimation | undefined)[] = [];
+  private crossbowCues: {shot:NonNullable<AttackCue["crossbow"]>; target:T.Vector3; time:number}[] = [];
+  private boltFlights: {flight:BoltFlight; skin:string; targetId:number; target:T.Vector3}[] = [];
   private catapults: (CatapultAnimation | undefined)[] = [];
   private catapultCues = new Map<number, { target: Point; time: number }>();
   private stoneOrigins = new WeakMap<Point, T.Vector3>();
@@ -249,14 +254,13 @@ export class View {
       this.resources.set("white-" + id, flash);
     }
     for (const [id, col] of Object.entries({
-      arrow: 0xc29a46,
       mage: 0xc388ff,
       cannon: 0x414e4b,
     })) {
       this.resources.set(
         id,
         new T.Mesh(
-          new T.IcosahedronGeometry(id === "arrow" ? 0.082 : 0.15),
+          new T.IcosahedronGeometry(0.15),
           new T.MeshBasicMaterial({ color: col }),
         ),
       );
@@ -657,6 +661,11 @@ export class View {
   }
 
   attack(cue: AttackCue, time: number) {
+    if (cue.crossbow) {
+      const target=new T.Vector3(cue.target.x, cue.crossbow.flying ? 1.5 : .68*unitScale, cue.target.z);
+      this.crossbowCues.push({shot:cue.crossbow,target,time});
+      return;
+    }
     this.feedback.attack(cue);
     if (cue.kind !== "cannon") return;
     const index = nodes.findIndex(p => p.x === cue.source.x && p.z === cue.source.z);
@@ -682,6 +691,7 @@ export class View {
     }
     this.feedback.shakeCamera();
     if (!this.host.classList.contains("mission-home")) this.updateWaveMarkers(g);
+    if (g.time < this.lastEnvironmentTime) this.boltFlights.length=0;
     if (g.time !== this.lastEnvironmentTime) {
       this.environment.update(g.time);
       this.lastEnvironmentTime = g.time;
@@ -699,11 +709,13 @@ export class View {
         }
         this.structures[i] = null;
         this.catapults[i] = undefined;
+        this.crossbows[i] = undefined;
         if (t) {
           const m=towerModel(t.type,t.level,t.branch);
           m.scale.setScalar(towerScale);
           m.position.set(p.x, foundationHeight, p.z);
           this.structures[i] = m;
+          if (t.type === "arrow") this.crossbows[i] = new CrossbowAnimation(m);
           if (t.type === "cannon") this.catapults[i] = new CatapultAnimation(m);
           this.scene.add(m);
         }
@@ -842,8 +854,31 @@ export class View {
       mesh.scale.y=start.distanceTo(end);
       mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),end.sub(start).normalize());
     });
+    for (const {shot,target,time} of this.crossbowCues) {
+      const rig = this.crossbows[shot.slot];
+      if (!rig || g.slots[shot.slot]!==shot.tower) continue;
+      const interval = stats(shot.tower).interval*(1-.05*(shot.tower.training?.specialty??0));
+      const volley = rig.fire(shot.barrel,target,time,interval,boltFlightTime);
+      const muzzle = volley[0].origin;
+      this.feedback.attack({kind:"arrow", source:muzzle, target, height:muzzle.y,
+        level:shot.tower.level, branch:shot.tower.branch});
+      for (const flight of volley) {
+        const skin = this.keys[shot.slot]+flight.bolt.name;
+        if (!this.resources.has(skin)) this.resources.set(skin,flight.bolt.clone());
+        this.boltFlights.push({flight,skin,targetId:shot.targetId,target});
+      }
+    }
+    this.crossbowCues.length=0;
+    for (const rig of this.crossbows) rig?.update(g.time);
+    this.boltFlights=this.boltFlights.filter(({flight,skin,targetId,target})=>{
+      if (g.time>=flight.end) return false;
+      const enemy=g.enemies.find(e=>e.id===targetId);
+      if (enemy) {target.x=enemy.p.x; target.z=enemy.p.z;}
+      if (g.time>=flight.start) poseFlyingBolt(this.take(skin),flight,target,g.time);
+      return true;
+    });
     for (const s of g.shots) {
-      if(s.type === "barracks") continue;
+      if(s.type === "barracks" || s.type==="arrow") continue;
       let t = s.t / s.duration;
       let origin: T.Vector3 | undefined;
       if (s.type === "cannon") {
@@ -874,15 +909,10 @@ export class View {
           z+(s.b.z-z)*u,
         );
         const size=(1-i/(trail+1))*(1+.16*(s.level-1));
-        if(s.type==="arrow"){
-          m.lookAt(s.b.x,.68*unitScale,s.b.z);
-          m.scale.set(.55*size,.55*size,(s.branch===1?5:3.6)*size);
-        } else {
-          m.scale.setScalar(size);
-          if(s.type==="mage" && s.level>=3 && i>0) {
-            m.position.x+=.16*Math.cos(12*u+i);
-            m.position.y+=.16*Math.sin(12*u+i);
-          }
+        m.scale.setScalar(size);
+        if(s.type==="mage" && s.level>=3 && i>0) {
+          m.position.x+=.16*Math.cos(12*u+i);
+          m.position.y+=.16*Math.sin(12*u+i);
         }
       }
     }
