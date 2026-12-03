@@ -78,7 +78,7 @@ function coreHaloMaterial(color: number) {
   ctx.fillStyle = gradient;
   ctx.fillRect(0,0,96,96);
   return new T.SpriteMaterial({color,map:new T.CanvasTexture(canvas),transparent:true,
-    depthWrite:false,blending:T.AdditiveBlending});
+    opacity:.22,depthWrite:false,blending:T.AdditiveBlending});
 }
 export async function preloadTowerModels(){
   const emberHalo = coreHaloMaterial(0xff922c), jadeHalo = coreHaloMaterial(0x57e9cf);
