@@ -2,7 +2,7 @@
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import type { TowerId, Branch } from "./data";
+import { moundSegments, type TowerId, type Branch } from "./data";
 
 const family = {arrow:"crossbow", barracks:"garrison", mage:"fire", cannon:"catapult"};
 const urls = import.meta.glob<string>("./mozi/models/*/*.glb", {eager:true,query:"?url",import:"default"});
@@ -38,9 +38,16 @@ function baseFootprint(model:T.Group) {
       if(vertex.y<=.08) contacts.push(new T.Vector3(vertex.x,0,vertex.z));
     }
   });
-  return new T.Sphere().setFromPoints(contacts);
+  const center = new T.Box3().setFromPoints(contacts).getCenter(new T.Vector3());
+  const radii = Array<number>(moundSegments).fill(0);
+  for (const point of contacts) {
+    const dx = point.x-center.x, dz = point.z-center.z;
+    const sector = T.MathUtils.euclideanModulo(Math.floor(Math.atan2(dz,dx)*moundSegments/(2*Math.PI)), moundSegments);
+    radii[sector] = Math.max(radii[sector],Math.hypot(dx,dz));
+  }
+  return {center,radii};
 }
-const footprints=new Map<string,T.Sphere>();
+const footprints=new Map<string,ReturnType<typeof baseFootprint>>();
 export function towerFootprint(type:TowerId,level:number,branch?:Branch){
   return footprints.get(key(type,level,branch))!;
 }

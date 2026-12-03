@@ -701,7 +701,7 @@ export class View {
         if (t) {
           const foot=towerFootprint(t.type,t.level,t.branch);
           const soil=this.sites[i].occupied;
-          const radius=foot.radius*towerScale+.035;
+          const radius=this.sites[i].fittedScale(foot.radii,towerScale);
           soil.scale.set(radius,1,radius);
           soil.position.set(foot.center.x*towerScale,0,foot.center.z*towerScale);
           const m=towerModel(t.type,t.level,t.branch);

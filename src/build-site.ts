@@ -1,6 +1,6 @@
 import * as T from "three";
 import { batch, boulder } from "./art";
-import { foundationHeight } from "./data";
+import { foundationHeight, moundSegments } from "./data";
 
 // Successive contours form a flat crown and a shallow, broken bank down to the grass.
 function earth(seed: number, built: boolean) {
@@ -13,17 +13,19 @@ function earth(seed: number, built: boolean) {
   const crown = built ? foundationHeight : .16;
   const positions: number[] = [], colors: number[] = [];
   const top: T.Vector3[] = [], lip: T.Vector3[] = [], foot: T.Vector3[] = [];
-  const count = built ? 48 : 24;
+  const count = moundSegments;
+  const crownRadii: number[] = [];
   for (let i = 0; i < count; i++) {
-    const angle = 2 * Math.PI * (i + (rand() - .5) * .16) / count;
+    const angle = 2 * Math.PI * (i + (built ? 0 : (rand() - .5) * .16)) / count;
     const x = Math.cos(angle), z = Math.sin(angle);
     const ripple = .055*Math.sin(3*angle+seed) + .04*Math.cos(5*angle-seed);
-    // Built sites have a unit-radius circular crown with a narrow earthen skirt.
-    const radius = built ? 1.05 + .008*rand() : 1.06*(.90 + .15*rand() + ripple);
+    const radius = 1.06 * (.90 + .15*rand() + ripple);
     foot.push(new T.Vector3(x * radius, .012, z * radius * (built ? 1 : .87)));
     const point = foot[i];
-    lip.push(new T.Vector3(point.x * (built ? .98 : .93), .045 + rand() * .025, point.z * (built ? .98 : .93)));
-    const shoulder = built ? 1/radius : .79;
+    const lipRatio = built ? .93 + .025*rand() : .93;
+    lip.push(new T.Vector3(point.x * lipRatio, .045 + rand() * .025, point.z * lipRatio));
+    const shoulder = built ? .85 + .055*rand() : .79;
+    crownRadii.push(radius * shoulder);
     top.push(new T.Vector3(point.x * shoulder, crown, point.z * shoulder));
   }
   function face(a:T.Vector3, b:T.Vector3, c:T.Vector3, color:string) {
@@ -54,7 +56,7 @@ function earth(seed: number, built: boolean) {
   for (let i=0;i<3;i++) {
     const start=Math.floor(rand()*count);
     for(let j=0;j<2;j++) {
-      const p=foot[(start+j)%count], r=built ? .035+rand()*.035 : .082+rand()*.075;
+      const p=foot[(start+j)%count], r=built ? .048+rand()*.067 : .082+rand()*.075;
       boulder(group,j ? "#a59369" : "#b6a77d",p.x,.044,p.z,r,r*.64,r*.85);
     }
   }
@@ -67,12 +69,19 @@ function earth(seed: number, built: boolean) {
   const result=batch(group);
   geometry.dispose();
   soil.material.dispose();
-  return result;
+  return { model: result, crownRadii };
 }
 export function buildSite(seed:number) {
-  const empty=earth(seed,false), occupied=earth(seed,true);
+  const empty=earth(seed,false).model;
+  const { model: occupied, crownRadii }=earth(seed,true);
   occupied.visible=false;
   const root=new T.Group();
   root.add(empty,occupied);
-  return {root,empty,occupied};
+  // A tower corner only needs clearance in its own sector of the uneven rim.
+  const clearance = crownRadii.map((radius,i) =>
+    Math.min(radius, crownRadii[(i+1)%moundSegments]) * Math.cos(Math.PI/moundSegments));
+  function fittedScale(contactRadii: number[], towerScale: number) {
+    return Math.max(...contactRadii.map((radius,i) => (radius*towerScale + .018)/clearance[i]));
+  }
+  return {root,empty,occupied,fittedScale};
 }
