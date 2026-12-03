@@ -78,7 +78,13 @@ export class View {
   private markers: HTMLButtonElement[] = [];
   private sites: ReturnType<typeof buildSite>[] = [];
   private structures: (T.Group | null)[] = nodes.map(() => null);
-  private turntables: (T.Object3D | undefined)[] = [];
+  private catapults: ({
+    head: T.Object3D;
+    arms: { pivot: T.Object3D; rest: T.Quaternion }[];
+    forwardYaw: number;
+    aim?: number;
+    stroke: number;
+  } | undefined)[] = [];
   private keys = nodes.map(() => "");
   icons: Record<string, string> = {};
   private pools = new Map<string, T.Object3D[]>();
@@ -662,8 +668,12 @@ export class View {
     this.feedback.attack(cue);
     if (cue.kind !== "cannon") return;
     const index = nodes.findIndex(p => p.x === cue.source.x && p.z === cue.source.z);
-    const head = this.turntables[index];
-    if (head) head.userData.aim = Math.atan2(cue.target.x-cue.source.x, cue.target.z-cue.source.z);
+    const rig = this.catapults[index];
+    if (rig) {
+      // In the supplied rig, the loaded end of each arm points along its local +X.
+      rig.aim = Math.atan2(cue.source.z - cue.target.z, cue.target.x - cue.source.x) - rig.forwardYaw;
+      rig.stroke = 0;
+    }
   }
   draw(g: Game, delta: number) {
     const transition=this.battleTransition;
@@ -702,7 +712,7 @@ export class View {
 
         }
         this.structures[i] = null;
-        this.turntables[i] = undefined;
+        this.catapults[i] = undefined;
         if (t) {
           const foot=towerFootprint(t.type,t.level,t.branch);
           const size=foot.getSize(new T.Vector2()).multiplyScalar(towerScale/2);
@@ -714,16 +724,31 @@ export class View {
           m.scale.setScalar(towerScale);
           m.position.set(p.x, foundationHeight, p.z);
           this.structures[i] = m;
-          if (t.type === "cannon") this.turntables[i] = m.getObjectByName("turntable");
+          if (t.type === "cannon") {
+            const head = m.getObjectByName("turntable")!;
+            const arms = head.children.filter(part => /^pitch\d+$/.test(part.name))
+              .map(pivot => ({ pivot, rest: pivot.quaternion.clone() }));
+            const forward = new T.Vector3(1, 0, 0).applyQuaternion(arms[0].rest);
+            this.catapults[i] = { head, arms, forwardYaw: Math.atan2(-forward.z, forward.x), stroke: 1 };
+          }
           this.scene.add(m);
         }
         this.keys[i] = key;
       }
-      const head = this.turntables[i];
-      if (head && head.userData.aim !== undefined && !g.paused && !g.ended) {
-        const gap = head.userData.aim - head.rotation.y;
+      const rig = this.catapults[i];
+      if (rig && rig.aim !== undefined && !g.paused && !g.ended) {
+        const head = rig.head;
+        const gap = rig.aim - head.rotation.y;
         const turn = Math.atan2(Math.sin(gap), Math.cos(gap));
         head.rotation.y += T.MathUtils.clamp(turn, -delta*9*g.speed, delta*9*g.speed);
+        if (rig.stroke < 1) {
+          rig.stroke = Math.min(1, rig.stroke + delta * g.speed / .38);
+          const lift = .34 * Math.sin(Math.PI * Math.sqrt(rig.stroke));
+          for (const arm of rig.arms) {
+            arm.pivot.quaternion.copy(arm.rest);
+            arm.pivot.rotateZ(lift);
+          }
+        }
       }
       const v = new T.Vector3(p.x, t ? foundationHeight + 1.2 * towerScale : 0.16, p.z).project(this.camera),
         b = this.markers[i];
