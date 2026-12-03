@@ -78,7 +78,7 @@ export class View {
   private puppets = new Map<Game["armies"][number], PuppetAnimation>();
   private crossbows: (CrossbowAnimation | undefined)[] = [];
   private crossbowCues: {shot:NonNullable<AttackCue["crossbow"]>; target:T.Vector3; time:number}[] = [];
-  private boltFlights: {flight:BoltFlight; skin:string; targetId:number; target:T.Vector3}[] = [];
+  private boltFlights: {flight:BoltFlight; skin:string; targetId:number; target:T.Vector3; flash?:AttackCue}[] = [];
   private catapults: (CatapultAnimation | undefined)[] = [];
   private catapultCues = new Map<number, { target: Point; time: number }>();
   private stoneOrigins = new WeakMap<Point, T.Vector3>();
@@ -860,21 +860,25 @@ export class View {
       const interval = stats(shot.tower).interval*(1-.05*(shot.tower.training?.specialty??0));
       const volley = rig.fire(shot.barrel,target,time,interval,boltFlightTime);
       const muzzle = volley[0].origin;
-      this.feedback.attack({kind:"arrow", source:muzzle, target, height:muzzle.y,
-        level:shot.tower.level, branch:shot.tower.branch});
+      const flash:AttackCue = {kind:"arrow", source:muzzle, target, height:muzzle.y,
+        level:shot.tower.level, branch:shot.tower.branch};
       for (const flight of volley) {
         const skin = this.keys[shot.slot]+flight.bolt.name;
         if (!this.resources.has(skin)) this.resources.set(skin,flight.bolt.clone());
-        this.boltFlights.push({flight,skin,targetId:shot.targetId,target});
+        this.boltFlights.push({flight,skin,targetId:shot.targetId,target,flash:flight===volley[0] ? flash : undefined});
       }
     }
     this.crossbowCues.length=0;
     for (const rig of this.crossbows) rig?.update(g.time);
-    this.boltFlights=this.boltFlights.filter(({flight,skin,targetId,target})=>{
+    this.boltFlights=this.boltFlights.filter(shot=>{
+      const {flight,skin,targetId,target}=shot;
       if (g.time>=flight.end) return false;
       const enemy=g.enemies.find(e=>e.id===targetId);
       if (enemy) {target.x=enemy.p.x; target.z=enemy.p.z;}
-      if (g.time>=flight.start) poseFlyingBolt(this.take(skin),flight,target,g.time);
+      if (g.time>=flight.start) {
+        if (shot.flash) {this.feedback.attack(shot.flash); shot.flash=undefined;}
+        poseFlyingBolt(this.take(skin),flight,target,g.time);
+      }
       return true;
     });
     for (const s of g.shots) {
