@@ -279,6 +279,15 @@ export class Game {
       this.onChange();
     }
   }
+  get debugEnabled() {
+    return this.gold === Infinity;
+  }
+  enableDebug() {
+    if (!this.paused || this.ended || this.debugEnabled) return;
+    this.gold = Infinity;
+    this.hp = Infinity;
+    this.onChange();
+  }
   pause() {
     if (!this.ended) {
       this.paused = !this.paused;

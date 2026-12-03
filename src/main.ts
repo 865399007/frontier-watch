@@ -74,9 +74,12 @@ function status() {
     lose: "防线失守",
   }[game.phase];
 }
+function resourceLabel(value: number) {
+  return value === Infinity ? "∞" : String(value);
+}
 function updateSmall() {
-  $("hp").innerHTML = game.hp + "<em> / 20</em>";
-  $("gold").textContent = String(game.gold);
+  $("hp").innerHTML = game.debugEnabled ? "∞" : game.hp + "<em> / 20</em>";
+  $("gold").textContent = resourceLabel(game.gold);
   $("hero-hp").textContent =
     game.hero.hp > 0
       ? Math.ceil(game.hero.hp) + " / " + game.profile.hp
@@ -313,8 +316,8 @@ function show(id: string) {
       "★".repeat(game.stars) +
       "☆".repeat(3 - game.stars) +
       "</div><p>城镇生命 " +
-      game.hp +
-      " / 20　击败 " +
+      (game.debugEnabled ? "∞" : game.hp + " / 20") +
+      "　击败 " +
       game.kills +
       " 名敌人<br>战斗波次 " +
       game.wave +
@@ -332,9 +335,9 @@ function show(id: string) {
       " · 第 " +
       game.wave +
       " / 10 波<br>城镇生命 " +
-      game.hp +
+      resourceLabel(game.hp) +
       "　城镇金币 " +
-      game.gold +
+      resourceLabel(game.gold) +
       "</p>";
   }
   m.innerHTML =
@@ -357,7 +360,10 @@ function show(id: string) {
           ? '<button class="primary" data-action="reset">重新开始</button><button class="secondary" data-action="resume">返回战场</button>'
           : '<button class="primary" data-action="resume">返回战场</button>' +
             (id === "pause"
-              ? '<button class="secondary" data-action="home">返回城镇</button><button class="secondary" data-action="restart">重新驻防</button>'
+              ? (game.debugEnabled
+                  ? '<button class="secondary" data-action="debug" disabled>调试已启用</button>'
+                  : '<button class="secondary" data-action="debug" title="本局金币和城镇生命无限">调试</button>') +
+                '<button class="secondary" data-action="home">返回城镇</button><button class="secondary" data-action="restart">重新驻防</button>'
               : ""));
   if (!dialog.open) dialog.showModal();
 }
@@ -396,6 +402,11 @@ $("modal").onclick = (e) => {
   if (a === "reset") reset();
   if (a === "resume") resume();
   if (a === "restart") show("restart");
+  if (a === "debug" && modal === "pause") {
+    game.enableDebug();
+    show("pause");
+    $("modal").querySelector<HTMLButtonElement>('[data-action="resume"]')?.focus();
+  }
 };
 dialog.oncancel = (e) => {
   e.preventDefault();

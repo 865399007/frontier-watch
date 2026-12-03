@@ -87,6 +87,31 @@ test("固定波次回归，可从准备阶段守完十波", (context) => {
   assert.ok(g.stars > 0);
   assert.ok(g.kills > 0);
 });
+test("暂停启用调试后本局金币与城镇生命无限", () => {
+  const g = new Game();
+  g.gold = 0;
+  g.hp = 1;
+  g.pause();
+  g.enableDebug();
+  assert.equal(g.paused, true);
+  g.pause();
+  assert.equal(g.build(0, "arrow"), true);
+  g.upgrade(0);
+  assert.equal(g.slots[0]?.level, 2);
+  g.sell(0);
+  assert.equal(g.gold, Infinity);
+  g.start();
+  advance(g, 60);
+  assert.ok(g.enemies.length > 0);
+  g.enemies[0].d = total;
+  advance(g, 1);
+  assert.equal(g.hp, Infinity);
+  assert.equal(g.ended, false);
+  const next = new Game();
+  assert.equal(next.debugEnabled, false);
+  assert.equal(next.hp, rules.hp);
+  assert.equal(next.gold, rules.gold);
+});
 test("空防漏怪并进入失败结算", () => {
   const g = new Game();
   g.start();
