@@ -59,10 +59,26 @@ const footprints=new Map<string,ReturnType<typeof baseFootprint>>();
 export function towerFootprint(type:TowerId,level:number,branch?:Branch){
   return footprints.get(key(type,level,branch))!;
 }
+// Keep the broad mottling of the original stone map. Use its coarser mip levels
+// even in close-ups, and let normal minification take over farther from the camera.
+function softenStoneGrain(shader: T.WebGLProgramParametersWithUniforms) {
+  shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `
+    #ifdef USE_MAP
+      vec2 texels = vMapUv * vec2(textureSize(map, 0));
+      float footprint = max(length(dFdx(texels)), length(dFdy(texels)));
+      float lod = log2(max(footprint, 12.0));
+      vec4 broadStone = textureLod(map, vMapUv, lod);
+      vec3 averageStone = textureLod(map, vec2(0.5), 16.0).rgb;
+      diffuseColor *= vec4(mix(averageStone, broadStone.rgb, 0.52), broadStone.a);
+    #endif
+  `);
+}
+
 // The exported limestone atlas has very dark midtones, and some walls also carry
 // baked vertex shading. Match the reference after those two colors are multiplied,
 // before the scene lights and shadows are applied. Both the map and its UVs stay shared.
 function shadeLimestone(shader: T.WebGLProgramParametersWithUniforms) {
+  softenStoneGrain(shader);
   shader.fragmentShader = shader.fragmentShader.replace("#include <color_fragment>", `
     vec3 stoneAlbedo = diffuseColor.rgb;
     #include <color_fragment>
@@ -77,8 +93,9 @@ async function loadModel(path:string) {
     if (!(part instanceof T.Mesh)) return;
     part.castShadow = part.receiveShadow = true;
     for (const material of Array.isArray(part.material) ? part.material : [part.material]) {
-      if (material.name.startsWith("Hewn limestone |") && material instanceof T.MeshStandardMaterial)
-        material.onBeforeCompile = shadeLimestone;
+      if (!(material instanceof T.MeshStandardMaterial) || !material.map) continue;
+      if (material.name.startsWith("Hewn limestone |")) material.onBeforeCompile = shadeLimestone;
+      if (material.name.startsWith("Fieldstone |")) material.onBeforeCompile = softenStoneGrain;
     }
   });
   scene.userData.glowSamples = parser.json.extras?.glowSamples;
