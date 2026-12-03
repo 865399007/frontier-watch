@@ -700,11 +700,10 @@ export class View {
         this.catapults[i] = undefined;
         if (t) {
           const foot=towerFootprint(t.type,t.level,t.branch);
-          const size=foot.getSize(new T.Vector2()).multiplyScalar(towerScale/2);
-          const center=foot.getCenter(new T.Vector2()).multiplyScalar(towerScale);
           const soil=this.sites[i].occupied;
-          soil.scale.set(size.x+.075,1,size.y+.075);
-          soil.position.set(center.x,0,center.y);
+          const radius=foot.radius*towerScale+.035;
+          soil.scale.set(radius,1,radius);
+          soil.position.set(foot.center.x*towerScale,0,foot.center.z*towerScale);
           const m=towerModel(t.type,t.level,t.branch);
           m.scale.setScalar(towerScale);
           m.position.set(p.x, foundationHeight, p.z);

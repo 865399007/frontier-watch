@@ -13,18 +13,17 @@ function earth(seed: number, built: boolean) {
   const crown = built ? foundationHeight : .16;
   const positions: number[] = [], colors: number[] = [];
   const top: T.Vector3[] = [], lip: T.Vector3[] = [], foot: T.Vector3[] = [];
-  const count = 24;
+  const count = built ? 48 : 24;
   for (let i = 0; i < count; i++) {
     const angle = 2 * Math.PI * (i + (rand() - .5) * .16) / count;
     const x = Math.cos(angle), z = Math.sin(angle);
-    // A rounded square follows the tower footprint. Vacant sites have an oval outline.
-    const edge = built ? 1 / Math.pow(x ** 8 + z ** 8, 1/8) : 1.06;
-    const ripple = built ? 0 : .055*Math.sin(3*angle+seed) + .04*Math.cos(5*angle-seed);
-    const radius = edge * (built ? 1 + .045 * rand() : .90 + .15 * rand() + ripple);
+    const ripple = .055*Math.sin(3*angle+seed) + .04*Math.cos(5*angle-seed);
+    // Built sites have a unit-radius circular crown with a narrow earthen skirt.
+    const radius = built ? 1.05 + .008*rand() : 1.06*(.90 + .15*rand() + ripple);
     foot.push(new T.Vector3(x * radius, .012, z * radius * (built ? 1 : .87)));
     const point = foot[i];
-    lip.push(new T.Vector3(point.x * .93, .045 + rand() * .025, point.z * .93));
-    const shoulder = built ? .94 : .79;
+    lip.push(new T.Vector3(point.x * (built ? .98 : .93), .045 + rand() * .025, point.z * (built ? .98 : .93)));
+    const shoulder = built ? 1/radius : .79;
     top.push(new T.Vector3(point.x * shoulder, crown, point.z * shoulder));
   }
   function face(a:T.Vector3, b:T.Vector3, c:T.Vector3, color:string) {
