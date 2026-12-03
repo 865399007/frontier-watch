@@ -59,10 +59,27 @@ const footprints=new Map<string,ReturnType<typeof baseFootprint>>();
 export function towerFootprint(type:TowerId,level:number,branch?:Branch){
   return footprints.get(key(type,level,branch))!;
 }
+// The exported limestone atlas has very dark midtones, and some walls also carry
+// baked vertex shading. Match the reference after those two colors are multiplied,
+// before the scene lights and shadows are applied. Both the map and its UVs stay shared.
+function shadeLimestone(shader: T.WebGLProgramParametersWithUniforms) {
+  shader.fragmentShader = shader.fragmentShader.replace("#include <color_fragment>", `
+    vec3 stoneAlbedo = diffuseColor.rgb;
+    #include <color_fragment>
+    vec3 shadedStone = mix(stoneAlbedo, diffuseColor.rgb, 0.50);
+    diffuseColor.rgb = sqrt(max(shadedStone, vec3(0.0))) * vec3(1.10, 1.19, 1.38);
+  `);
+}
+
 async function loadModel(path:string) {
   const {scene,animations,parser} = await loader.loadAsync(urls["./mozi/models/"+path+".glb"]);
   scene.traverse(part => {
-    if (part instanceof T.Mesh) part.castShadow = part.receiveShadow = true;
+    if (!(part instanceof T.Mesh)) return;
+    part.castShadow = part.receiveShadow = true;
+    for (const material of Array.isArray(part.material) ? part.material : [part.material]) {
+      if (material.name.startsWith("Hewn limestone |") && material instanceof T.MeshStandardMaterial)
+        material.onBeforeCompile = shadeLimestone;
+    }
   });
   scene.userData.glowSamples = parser.json.extras?.glowSamples;
   scene.animations = animations;
