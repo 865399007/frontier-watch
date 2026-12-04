@@ -32,6 +32,7 @@ type Contact = ImpactCue & {
   lane: number;
   seed: number;
 };
+const hitStopDuration = 6 / 60;
 const swingDuration = 0.19;
 const sparkDuration = 0.21;
 type Swing = AttackCue & { age: number };
@@ -107,10 +108,9 @@ export class CombatFeedback {
     if (this.hits.length >= 160) this.hits.shift();
     this.hits.push(h);
     this.recent.set(cue.id, h);
-    // A volley gets one pause. A heavy impact can strengthen that same contact.
-    const hold = 0.015 + force * 0.033;
-    if (this.clock - this.lastStop > 0.21 || this.clock === this.lastStop) {
-      this.stop = Math.max(this.stop, hold);
+    // Rapid hits share one pause so volleys cannot stall the battle.
+    if (this.clock - this.lastStop > 0.21) {
+      this.stop = hitStopDuration;
       this.lastStop = this.clock;
     }
     const power = force * force * 1.5;
