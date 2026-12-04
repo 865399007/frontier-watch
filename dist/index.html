@@ -8,6 +8,8 @@
     />
     <meta name="theme-color" content="#233e32" />
     <style>
+      /* Disable Safari double-tap zoom across the game, including scrollable panels. */
+      * { touch-action: manipulation; }
       #map[inert] { opacity: 0; }
       #startup {
         position: fixed; inset: 0; z-index: 100;
