@@ -32,7 +32,7 @@ type Contact = ImpactCue & {
   lane: number;
   seed: number;
 };
-const hitStopDuration = 6 / 60;
+const hitStopDuration = 4 / 60;
 const swingDuration = 0.19;
 const sparkDuration = 0.21;
 type Swing = AttackCue & { age: number };
