@@ -152,7 +152,7 @@ export class CombatFeedback {
       t < 0.068
         ? 0.27 + 0.73 * Math.sin(((t / 0.068) * Math.PI) / 2)
         : Math.cos((t - 0.068) * 21) * Math.exp(-(t - 0.068) * 17);
-    const displacement = recoil * 0.28 * force * mass;
+    const displacement = recoil * 0.19 * force * mass;
     m.position.x += h.dx * displacement;
     m.position.z += h.dz * displacement;
     const compression =
