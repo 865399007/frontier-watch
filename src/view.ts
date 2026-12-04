@@ -21,7 +21,6 @@ import {
   nodes,
   roads,
   Point,
-  position,
   pt,
   TowerId,
   towers,
@@ -116,6 +115,7 @@ export class View {
   anchor = (_x: number, _y: number) => {};
   dismiss = () => {};
   selected = -1;
+  rallySelected = false;
   ground = (p: Point) => {};
   heroSelected = false;
   selectHero = () => {};
@@ -214,6 +214,10 @@ export class View {
       b.type = "button";
       host.append(b);
       b.onclick = e => {
+        if (this.rallySelected && e.detail) {
+          this.ground(this.point(e.clientX, e.clientY));
+          return;
+        }
         // The transparent tower button can overlap the knight; keep its center available for building.
         const bounds = b.getBoundingClientRect();
         const towerDistance = Math.hypot(e.clientX - bounds.left - bounds.width/2, e.clientY - bounds.top - bounds.height/2);
@@ -600,6 +604,10 @@ export class View {
         else this.dismiss();
         return;
       }
+      if (this.rallySelected && e.target === c) {
+        this.ground(p);
+        return;
+      }
       if (e.target === c && this.hitsHero(e.clientX, e.clientY, e.pointerType === "mouse" ? 20 : 26)) {
         this.selectHero();
         return;
@@ -845,7 +853,7 @@ export class View {
     g.armies.forEach(s => {
       if (s.march && !markedBarracks.has(s.home)) {
         markedBarracks.add(s.home);
-        const target = position(s.march.goal,s.march.goalLane);
+        const target = s.march;
         const marker = this.take("rallyFlag");
         marker.position.set(target.x, 0.07, target.z);
         marker.rotation.y = this.camera.rotation.y;

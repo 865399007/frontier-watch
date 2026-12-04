@@ -116,6 +116,7 @@ function refresh() {
   if (game.hero.hp <= 0 || game.ended) view.heroSelected = false;
   $("hero-select").setAttribute("aria-pressed", String(view.heroSelected));
   view.selected = menu.index;
+  view.rallySelected = game.slots[menu.index]?.type === "barracks";
   view.previewRange = menu.previewRange(game);
   view.aim = aim >= 2;
   for (const id of ["sound", "home-sound"]) {
@@ -198,11 +199,7 @@ view.dismiss = () => {
 };
 view.ground = (p: Point) => {
   if (menu.index >= 0) {
-    if (game.slots[menu.index]?.type === "barracks" && !game.rally(menu.index, p)) {
-      $("map-tip").textContent = "超出集结范围，请点击圈内道路";
-      $("map-tip").hidden = false;
-      return;
-    }
+    if (game.slots[menu.index]?.type === "barracks" && !game.rally(menu.index, p)) return;
     clear();
   } else if (aim >= 2) {
     game.skill(aim, p);

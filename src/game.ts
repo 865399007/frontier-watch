@@ -23,6 +23,12 @@ function heading(from: Point, to: Point, previous: number) {
     dz = to.z - from.z;
   return dx * dx + dz * dz > 1e-10 ? Math.atan2(dx, dz) : previous;
 }
+function withinRadius(center: Point, target: Point, radius: number): Point {
+  const distance = dist(center, target);
+  if (distance <= radius) return { ...target };
+  const ratio = radius / distance;
+  return { x: center.x + (target.x-center.x)*ratio, z: center.z + (target.z-center.z)*ratio };
+}
 export type Enemy = {
   lane?: number;
   facing: number;
@@ -52,7 +58,8 @@ type Soldier = {
   stance: Point;
   road: ReturnType<typeof roadSpot>;
   post: ReturnType<typeof roadSpot>;
-  march?: { goal: number; goalLane: number };
+  march?: Point;
+  rallyPost?: Point;
   targetId?: number;
   hp: number;
   timer: number;
@@ -347,14 +354,18 @@ export class Game {
   rally(home: number, spot: Point) {
     const tower = this.slots[home];
     if (this.paused || this.ended || !tower || !canRally(tower)) return false;
-    const {d: goal, lane: goalLane} = roadSpot(spot);
-    const target = position(goal, goalLane);
-    const radius = range(tower);
-    if (dist(nodes[home], spot) > radius || dist(nodes[home], target) > radius) return false;
+    const center = nodes[home], radius = range(tower);
+    const target = withinRadius(center, spot, radius);
+    const angle = Math.atan2(target.z - center.z, target.x - center.x);
     for (const soldier of this.armies) {
       if (soldier.home === home) {
         soldier.targetId = undefined;
-        soldier.march = {goal, goalLane};
+        soldier.march = target;
+        const offset = [0, -0.45, 0.45][soldier.squadSlot ?? 0];
+        soldier.rallyPost = withinRadius(center, {
+          x: target.x - Math.sin(angle) * offset,
+          z: target.z + Math.cos(angle) * offset,
+        }, radius);
       }
     }
     this.effect(target, "move");
@@ -376,6 +387,16 @@ export class Game {
       timer: 0,
       cd: 0,
     });
+  }
+  private walkToPoint(s: Soldier, goal: Point, step: number) {
+    const distance = dist(s.stance, goal);
+    if (distance === 0) return true;
+    const next = withinRadius(s.stance, goal, step);
+    s.facing = heading(s.stance, next, s.facing);
+    s.walkDistance += Math.min(distance, step);
+    s.lastStep = this.time;
+    s.p = s.stance = next;
+    return distance <= step;
   }
   private walkSoldier(s: Soldier, goal: number, lane: number, step: number) {
     const crossing = s.road.d < 0 && goal < 0 && s.road.lane !== lane;
@@ -752,8 +773,7 @@ export class Game {
         continue;
       }
       if (s.march) {
-        if (!this.walkSoldier(s, s.march.goal, s.march.goalLane, 3.2*dt)) continue;
-        s.post = {...s.road};
+        if (!this.walkToPoint(s, s.rallyPost!, 3.2*dt)) continue;
         s.march = undefined;
       }
       const tower=this.slots[s.home] ?? undefined;
@@ -786,8 +806,9 @@ export class Game {
           ally.hp > 0 && !ally.march && ally.targetId !== undefined);
         for (const e of this.enemies) {
           if (e.hp <= 0 || e.type === "bat") continue;
+          if (s.rallyPost && dist(nodes[s.home], e.p) > range(tower!) + (s.role === "pike" ? 1.05 : 0.76)) continue;
           const acrossLanes = e.d < 0 && s.post.d < 0 && (e.lane ?? 0) !== s.post.lane;
-          const fromPost = acrossLanes ? -e.d - s.post.d : Math.abs(e.d - s.post.d);
+          const fromPost = s.rallyPost ? dist(s.rallyPost, e.p) : acrossLanes ? -e.d - s.post.d : Math.abs(e.d - s.post.d);
           const supporting = squad.some(ally => ally.targetId === e.id && dist(ally.stance, e.p) <= 1.35);
           if (fromPost > (supporting ? 3.8 : 2.8)) continue;
           const engaged = blocked.has(e.id) || pursued.has(e.id);
@@ -796,13 +817,15 @@ export class Game {
         }
         s.targetId = foe?.id;
         if (!foe) {
-          this.walkSoldier(s, s.post.d, s.post.lane, 3.2*dt);
+          if (s.rallyPost) this.walkToPoint(s, s.rallyPost, 3.2*dt);
+          else this.walkSoldier(s, s.post.d, s.post.lane, 3.2*dt);
           continue;
         }
         pursued.add(foe.id);
         const reach = s.role === "pike" ? 1.05 : 0.76;
         if (dist(s.stance, foe.p) > reach) {
-          this.walkSoldier(s, foe.d, foe.lane ?? 0, 3.2*dt);
+          if (s.rallyPost) this.walkToPoint(s, withinRadius(nodes[s.home], foe.p, range(tower!)), 3.2*dt);
+          else this.walkSoldier(s, foe.d, foe.lane ?? 0, 3.2*dt);
           if (dist(s.stance, foe.p) > reach) continue;
         }
       } else {

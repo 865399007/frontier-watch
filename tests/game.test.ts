@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { TownWalking } from "../src/town-walking";
-import { Game, damage } from "../src/game";
+import { Game, damage, range } from "../src/game";
 import { stages,stats,skillsFor } from "../src/tower-stats";
 import { nodes, position, nearest, total, rules } from "../src/data";
 const advance = (g: Game, n: number) => {
@@ -160,23 +160,24 @@ test("命中反馈使用减伤后的数值，同一死亡只触发一次", () =>
   assert.equal(impacts.length, 2);
 });
 
-test("兵营士兵沿道路前往集结点，仅调动所选兵营", () => {
+test("卫兵可在圈内自由集结，圈外指令沿射线截到边界", () => {
   const g = new Game();
   g.build(0, "barracks");
   g.build(1, "barracks");
   const otherPost = { ...g.armies[3].stance };
-  const target = position(nearest(nodes[0]) + 1);
+  const center = nodes[0], radius = range(g.slots[0]!);
   const heroGoal = g.hero.route;
-  assert.equal(g.rally(0, target), true);
-  const order = g.armies[0].march;
-  assert.equal(g.rally(0, position(total)), false);
-  assert.equal(g.armies[0].march, order);
-  advance(g, 1);
-  assert.ok(g.armies[0].march);
-  advance(g, 1500);
-  for (const soldier of g.armies.filter(s => s.home === 0)) {
-    assert.deepEqual(soldier.p, position(nearest(target)));
-    assert.equal(soldier.march, undefined);
+  for (const distance of [radius * 0.4, radius * 3, 0]) {
+    const target = {x:center.x + distance*0.6, z:center.z + distance*0.8};
+    assert.ok(g.rally(0, target));
+    advance(g, 240);
+    const expected = Math.min(distance, radius);
+    assert.ok(Math.abs(g.armies[0].stance.x - center.x - expected*0.6) < 1e-8);
+    assert.ok(Math.abs(g.armies[0].stance.z - center.z - expected*0.8) < 1e-8);
+    for (const s of g.armies.filter(s => s.home === 0)) {
+      assert.ok(Math.hypot(s.stance.x-center.x, s.stance.z-center.z) <= radius + 1e-8);
+      assert.equal(s.march, undefined);
+    }
   }
   assert.deepEqual(g.armies[3].stance, otherPost);
   assert.equal(g.hero.route, heroGoal);

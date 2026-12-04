@@ -209,10 +209,10 @@ export class TowerMenu {
     }
     if (t?.branch !== undefined) {
       const path = branches[t.type][t.branch];
-      return path.name + " · " + path.desc + (canRally(t) ? " · 点击圈内道路集结" : "");
+      return path.name + " · " + path.desc + (canRally(t) ? " · 点击地面集结，圈外取边界" : "");
     }
-    if (t?.level === 3) return towers[t.type].name + " 三级 · 选择进阶方向（各 " + branchCost + " 金币）" + (canRally(t) ? " · 点击圈内道路集结" : "");
-    if (t?.type === "barracks") return stats(t).name + " " + t.level + " 级 · 点击范围圈内的道路设置集结点";
+    if (t?.level === 3) return towers[t.type].name + " 三级 · 选择进阶方向（各 " + branchCost + " 金币）" + (canRally(t) ? " · 点击地面集结，圈外取边界" : "");
+    if (t?.type === "barracks") return stats(t).name + " " + t.level + " 级 · 点击地面集结，圈外取边界";
     return t
       ? stats(t).name +
           " " +
