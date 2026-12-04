@@ -87,7 +87,7 @@ export class View {
   private boltFlights: {flight:BoltFlight; skin:string; targetId:number; target:T.Vector3; flash?:AttackCue}[] = [];
   private furnaces: (FireAnimation | undefined)[] = [];
   private furnaceCues = new Map<number,{time:number;motion:FireMotion}>();
-  private coreHalos: (T.Object3D | undefined)[] = [];
+  private coreLights: (T.Object3D | undefined)[] = [];
   private catapults: (CatapultAnimation | undefined)[] = [];
   private catapultCues = new Map<number, { target: Point; time: number }>();
   private stoneOrigins = new WeakMap<Point, T.Vector3>();
@@ -737,7 +737,7 @@ export class View {
         this.structures[i] = null;
         this.furnaces[i]?.dispose();
         this.furnaces[i] = undefined;
-        this.coreHalos[i] = undefined;
+        this.coreLights[i] = undefined;
         this.catapults[i] = undefined;
         this.crossbows[i] = undefined;
         if (t) {
@@ -747,7 +747,7 @@ export class View {
           this.structures[i] = m;
           if (t.type === "arrow") this.crossbows[i] = new CrossbowAnimation(m);
           if (t.type === "mage") {
-            this.coreHalos[i] = m.getObjectByName("core-halo");
+            this.coreLights[i] = m.getObjectByName("coreLight");
             this.furnaces[i] = new FireAnimation(m);
           }
           if (t.type === "cannon") this.catapults[i] = new CatapultAnimation(m);
@@ -767,7 +767,6 @@ export class View {
       }
       this.furnaces[i]?.update(g.time,!!t?.beam);
       this.catapults[i]?.update(g.time);
-      this.coreHalos[i]?.scale.setScalar(2.55 + .11*Math.sin(g.time*4+i) + .05*Math.sin(g.time*7.3+i));
       const v = new T.Vector3(p.x, t ? foundationHeight + 1.2 * towerScale : 0.16, p.z).project(this.camera),
         b = this.markers[i];
       if (i === this.selected) this.anchor((v.x + 1) * 50, (1 - v.y) * 50);
@@ -894,7 +893,7 @@ export class View {
         this.resources.set(key,beam);
       }
       const mesh=this.take(key);
-      const start=this.coreHalos[i]!.getWorldPosition(new T.Vector3());
+      const start=this.coreLights[i]!.getWorldPosition(new T.Vector3());
       const end=new T.Vector3(e.p.x,e.type==="bat"?1.5:.65,e.p.z);
       mesh.position.copy(start).lerp(end,.5);
       mesh.scale.y=start.distanceTo(end);
