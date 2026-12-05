@@ -328,8 +328,19 @@ export class View {
   // Camera-space offsets in fractions of the unzoomed view's half extents.
   private battleControls = { angle: 0, zoomCenter: new T.Vector2(), camera: this.camera };
   private battleTransition: {start:number; duration:number; yawOffset:number; zoom:number; center:T.Vector2} | null = null;
-  private townControls = { angle: 0, zoomCenter: new T.Vector2(), camera: new T.PerspectiveCamera(20,1,1,650) };
-  private townReset?: { start: number; angle: number; zoom: number; center: T.Vector2 };
+  private townControls = { valleyFocus: 0, angle: 0, zoomCenter: new T.Vector2(), camera: new T.PerspectiveCamera(20,1,1,650) };
+  private townReset?: { start: number; angle: number; zoom: number; center: T.Vector2; fromFocus: number; toFocus: number };
+  private frameTown(valley: boolean) {
+    const state = this.townControls;
+    this.townReset = {
+      start: performance.now(), angle: Math.atan2(Math.sin(state.angle), Math.cos(state.angle)),
+      zoom: state.camera.zoom, center: state.zoomCenter.clone(), fromFocus: state.valleyFocus,
+      toFocus: Number(valley),
+    };
+    const toggle = document.getElementById("town-valley-view")!;
+    toggle.setAttribute("aria-pressed",String(valley));
+    toggle.title=valley ? "返回主城全景" : "登山远眺";
+  }
   private town?: ReturnType<typeof makeTown>;
   drawTown(delta: number, height: number) {
     const reset = this.townReset;
@@ -337,6 +348,7 @@ export class View {
       const progress = T.MathUtils.smoothstep(performance.now() - reset.start, 0, 500);
       const remaining = 1 - progress;
       this.townControls.angle = reset.angle * remaining;
+      this.townControls.valleyFocus = T.MathUtils.lerp(reset.fromFocus, reset.toFocus, progress);
       this.townControls.camera.zoom = 1 + (reset.zoom - 1) * remaining;
       this.townControls.zoomCenter.copy(reset.center).multiplyScalar(remaining);
       if (remaining === 0) this.townReset = undefined;
@@ -415,16 +427,9 @@ export class View {
       button.onclick = e => { if (e.detail === 0) location.hash = button.dataset.townRoute!; };
     }
     document.getElementById("battle-reset")!.onclick = () => this.frameBattle(500);
-    document.getElementById("town-reset")!.onclick = () => {
-      const state = this.townControls;
-      if (this.townReset) return;
-      this.townReset = {
-        start: performance.now(),
-        angle: Math.atan2(Math.sin(state.angle), Math.cos(state.angle)),
-        zoom: state.camera.zoom,
-        center: state.zoomCenter.clone(),
-      };
-    };
+    document.getElementById("town-reset")!.onclick = () => this.frameTown(false);
+    const valleyView = document.getElementById("town-valley-view")!;
+    valleyView.onclick = () => this.frameTown(valleyView.getAttribute("aria-pressed") !== "true");
     const isTown = () => this.host.classList.contains("town-open");
     const isPreview = () => this.host.classList.contains("mission-home") && !isTown();
     const controls = () => isTown() ? this.townControls : this.battleControls;
@@ -455,7 +460,7 @@ export class View {
               ? bounds.height
               : 1;
         const state = controls();
-        if (isTown()) this.townReset = undefined;
+        if (isTown() && this.townReset?.fromFocus === this.townReset?.toFocus) this.townReset = undefined;
         const previous = state.camera.zoom;
         const next = T.MathUtils.clamp(
           previous * Math.exp(-e.deltaY * unit * 0.0018),
@@ -507,7 +512,7 @@ export class View {
     const background = (e: PointerEvent) =>
       e.target === c || !!townRoute(e.target) || e.target === document.body;
     document.body.addEventListener("pointerdown", (e) => {
-      if (isTown() && mapSurface(e.target)) this.townReset = undefined;
+      if (isTown() && mapSurface(e.target) && this.townReset?.fromFocus === this.townReset?.toFocus) this.townReset = undefined;
       if (e.pointerType === "mouse" && e.button === 2) {
         if (isPreview() || !mapSurface(e.target)) return;
         e.preventDefault();

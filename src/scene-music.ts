@@ -1,3 +1,6 @@
+import musicURL from "./audio/town-theme.mp3?url";
+const MUSIC_POSITION="frontier.music.playhead.v1";
+
 // Each phrase is one bar of eighth notes. Zero leaves space for the accompaniment.
 export type MusicScene = "market" | "campaign" | "garrison" | "battle";
 const scores = {
@@ -35,11 +38,21 @@ export class SceneMusic {
   private scene: MusicScene | null = null;
   private bus?: GainNode;
   private timer?: number;
+  private town?:HTMLAudioElement;
+  private townGain?:GainNode;
+  private townPending?:Promise<void>;
+  private townFailed=false;
+  private cachedTrackURL?:string;
+  private preparingTrack?:Promise<void>;
   private step = 0;
   private next = 0;
 
   set(ctx: AudioContext | undefined, scene: MusicScene | null) {
-    if (scene === this.scene) return;
+    if (scene === this.scene) {
+      if (ctx && scene && !this.townFailed) this.playTown(ctx);
+      return;
+    }
+    if(!scene || !ctx)this.pauseTown();
     window.clearInterval(this.timer);
     if (this.bus) {
       const old = this.bus, now = old.context.currentTime;
@@ -50,6 +63,98 @@ export class SceneMusic {
     }
     this.scene = scene;
     if (!ctx || !scene) return;
+    if(!this.townFailed) this.playTown(ctx);
+    else this.startScore(ctx,scene);
+  }
+
+  private pauseTown(){
+    const media=this.town;
+    if(media){
+      // Entering a level uses a new document. Persist only this tab's playhead.
+      if(!media.paused && Number.isFinite(media.duration) && Number.isFinite(media.currentTime)){
+        try{sessionStorage.setItem(MUSIC_POSITION,String(media.currentTime));}catch{}
+      }
+      media.pause();
+    }
+    const bus=this.townGain;
+    if(bus){
+      const t=bus.context.currentTime;
+      bus.gain.cancelScheduledValues(t);
+      bus.gain.setValueAtTime(0,t);
+    }
+  }
+
+  private rememberedPosition(){
+    try{return Number(sessionStorage.getItem(MUSIC_POSITION))||0;}catch{return 0;}
+  }
+
+  private restorePlayhead(media:HTMLAudioElement){
+    try{
+      const saved=this.rememberedPosition();
+      if(Number.isFinite(saved)&&saved>0&&Number.isFinite(media.duration)&&media.duration>0){
+        const time=saved%media.duration;
+        if(Math.abs(media.currentTime-time)>.15)media.currentTime=time;
+      }
+    }catch{}
+  }
+
+  // Every active scene shares the streaming player, not a new instance per route.
+  private playTown(ctx:AudioContext){
+    if(this.townPending || this.preparingTrack || this.town?.paused===false)return;
+    if(!this.town && !this.cachedTrackURL && this.rememberedPosition()>.15){
+      // Some static hosts ignore Range. A small local Blob still supports immediate seeking.
+      this.preparingTrack=fetch(musicURL).then(response=>{
+        if(!response.ok)throw Error("BGM fetch failed");
+        return response.blob();
+      }).then(blob=>{this.cachedTrackURL=URL.createObjectURL(blob);},()=>{
+        this.cachedTrackURL=musicURL;
+      }).finally(()=>{
+        this.preparingTrack=undefined;
+        if(this.scene)this.playTown(ctx);
+      });
+      return;
+    }
+    const fallback=()=>{
+      if(this.townFailed)return;
+      this.townFailed=true;this.pauseTown();
+      if(this.scene)this.startScore(ctx,this.scene);
+    };
+    try{
+      if(!this.town){
+        const media=new Audio();
+        media.loop=true;media.preload="none";
+        media.addEventListener("loadedmetadata",()=>this.restorePlayhead(media),{once:true});
+        media.src=this.cachedTrackURL??musicURL;
+        const gain=ctx.createGain();gain.gain.value=0;
+        ctx.createMediaElementSource(media).connect(gain).connect(ctx.destination);
+        media.addEventListener("error",fallback,{once:true});
+        this.town=media;this.townGain=gain;
+      }
+      const media=this.town, gain=this.townGain!;
+      if(media.readyState>=1)this.restorePlayhead(media);
+      const t=ctx.currentTime;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(0,t);
+      gain.gain.linearRampToValueAtTime(.55,t+.30);
+      let interrupted=false;
+      const play=media.play();
+      this.townPending=play;
+      void play.then(()=>{
+        if(!this.scene)this.pauseTown();
+      },(error:DOMException)=>{
+        // The next pointer or key gesture retries on browsers that block autoplay.
+        if(error?.name==="AbortError")interrupted=true;
+        else if(error?.name!=="NotAllowedError")fallback();
+      }).finally(()=>{
+        if(this.townPending===play){
+          this.townPending=undefined;
+          if(interrupted && this.scene && !this.townFailed)this.playTown(ctx);
+        }
+      });
+    }catch{fallback();}
+  }
+
+  private startScore(ctx:AudioContext,scene:MusicScene){
     const bus = ctx.createGain();
     this.bus = bus;
     bus.connect(ctx.destination);

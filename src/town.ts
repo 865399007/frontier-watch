@@ -1,3 +1,5 @@
+import { eastGateZ, townTileHalf, makeTownMountains, mountainTower, mountainTreeSites } from "./town-mountains";
+import { addTownCropBed } from "./town-crops";
 import { TownWalking } from "./town-walking";
 import { harborBirds } from "./frontier-scenery";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -52,6 +54,29 @@ function roof(g: T.Group, width: number, depth: number, y: number, rise: number,
   }
   box(g,colors[0],0,y+rise+.04,0,ridge*2+.16,.13,.14);
   for(const sign of [-1,1])beam(g,colors[0],[sign*ridge,y+rise,0],[sign*(ridge+.13),y+rise+.21,0],.11);
+}
+// A compact five-eave tower marks the overlook without competing with the walled city.
+function makeMountainTower(){
+  const tower=new T.Group();tower.name="mountain-overlook-tower";
+  const {x,y,z}=mountainTower;tower.position.set(x,y,z);
+  box(tower,"#a59b80",0,.12,0,4.65,.40,3.95);
+  box(tower,"#c0ae8d",0,.41,0,4.3,.18,3.62);
+  for(let j=0;j<4;j++)box(tower,"#bbaa8c",0,.15+j*.10,1.86-j*.16,1.67,.16,.39);
+  for(let i=0;i<5;i++){
+    const w=2.82-i*.34,d=w*.83, h=1.06-i*.083,y=.48+i*1.33-.07*i*i;
+    box(tower,"#a35d47",0,y+h*.44,0,w,h,d);
+    for(const side of [-1,1]){
+      for(const t of [-1,1]){
+        box(tower,"#7d4234",side*w*.44,y+h*.44,t*d*.49,.115,h+.12,.125);
+        box(tower,"#674839",t*w*.19,y+h*.51,side*d*.515,.28,h*.56,.055);
+      }
+    }
+    box(tower,"#b38b5e",0,y+.055,0,w+.36,.10,d+.35);
+    roof(tower,w+.92,d+.76,y+h*.89,.56-i*.055,roofColors);
+  }
+  beam(tower,"#8f7754",[0,5.5,0],[0,6.64,0],.084);
+  for(const [y,r] of [[5.92,.32],[6.22,.21],[6.46,.13]])cyl(tower,"#b29564",0,y,0,r*.67,r,.14,7);
+  return tower;
 }
 function lantern(g:T.Group,x:number,y:number,z:number) {
   const parts=new T.Group();
@@ -184,7 +209,7 @@ function gateGuard(side: number) {
   rock(guard, dark, -side*.20,.63,.03,.074,.12,.076);
   return guard;
 }
-export function addSouthGate(g:T.Group, withGuards = true) {
+export function addSouthGate(g:T.Group, withGuards = true, openLeaves = false) {
   const face=new T.Shape();
   face.moveTo(-2.85,0); face.lineTo(-1.17,0); face.lineTo(-1.17,1.08);
   face.absarc(0,1.08,1.17,Math.PI,0,true);
@@ -201,8 +226,8 @@ export function addSouthGate(g:T.Group, withGuards = true) {
   for(const side of [-1,1]){
     if (withGuards) g.add(gateGuard(side));
     for(let i=0;i<3;i++)box(g,"#bcaf98",side*1.30,.19+i*.36,1.035,.28,.34,.14);
-    const leaf=new T.Group();leaf.position.set(side*1.16,.14,.26);
-    leaf.rotation.y=-side*.80;g.add(leaf);
+    const leaf=new T.Group();leaf.position.set(side*(openLeaves?1.075:1.16),.14,openLeaves?-.75:.26);
+    leaf.rotation.y=-side*(openLeaves?Math.PI/2:.80);g.add(leaf);
     box(leaf,"#823e31",-side*.54,.84,0,1.08,1.70,.16);
     for(const y of [.40,1.22]){
       box(leaf,dark,-side*.54,y,.09,1.06,.085,.05);
@@ -324,6 +349,17 @@ function riverBoat(covered:boolean) {
   beam(g,wood,[-.88,.53,.15],[-1.33,.08,.56],.043);
   return batch(g);
 }
+export function makeEastGate(){
+  const gate=new T.Group();
+  gate.name="east-gate";
+  addSouthGate(gate,false,true);
+  gate.scale.set(1.10,1.07,1.08);
+  const banner=flagCloth(.58,.9,true);
+  banner.position.set(.99,5.8,.05);gate.add(banner);
+  beam(gate,wood,[.99,5.23,.05],[.99,5.97,.05],.056);
+  return gate;
+}
+
 function addCityWalls(env:T.Group) {
   const span=wallSpan, clay="#bbab99", coping="#9a9286";
   function wall(parent:T.Group,start:number,end:number) {
@@ -366,6 +402,14 @@ function addCityWalls(env:T.Group) {
     line.rotation.y=side*Math.PI/2;
     line.position.set(span*Math.sin(line.rotation.y),0,span*Math.cos(line.rotation.y));env.add(line);
     if(side===2){wall(line,-span+towerEdge,span-towerEdge);continue;}
+    if(side===1){
+      const gate=makeEastGate(), center=-eastGateZ, halfOpening=2.82;
+      wall(line,-span+towerEdge,center-halfOpening);
+      wall(line,center+halfOpening,span-towerEdge);
+      gate.position.x=center;
+      line.add(gate);
+      continue;
+    }
     const opening=side===0?3.13:towerEdge;
     wall(line,-span+towerEdge,-opening);wall(line,opening,span-towerEdge);
     if(side!==0)continue;
@@ -375,6 +419,7 @@ function addCityWalls(env:T.Group) {
     gate.scale.set(1.19,1.1,1.08);
   }
   for(const x of [-span,span])for(const z of [-span,0,span]){
+    if(x===span && z===0)continue; // The east gate takes the place of the old central bastion.
     const tower=new T.Group();tower.position.set(x,0,z);env.add(tower);
     const bastion=cyl(tower,clay,0,1.16,0,1.76,2.04,2.32,4);
     bastion.rotation.y=Math.PI/4;
@@ -581,12 +626,12 @@ export function makeTown() {
   const scene=new T.Scene(),env=new T.Group();
   const { sky, sun } = daylight(scene);
   sun.castShadow = true;
-  Object.assign(sun.shadow.camera,{left:-33,right:33,top:36,bottom:-36});
+  Object.assign(sun.shadow.camera,{left:-80,right:80,top:82,bottom:-64,near:1,far:135});
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.035;sun.shadow.bias=-.00025;
-  const edge=outline(25.8,.7);
+  const edge=outline(townTileHalf,.7);
   const outlineShape=new T.Shape(edge.map(p=>new T.Vector2(p.x,-p.z)));
-  for(const [color,depth,y] of [["#8c7957",1.28,-1.41],["#c1c58f",.16,-.14]] as const){
+  for(const [color,depth,y] of [["#c1c58f",.16,-.14]] as const){
     const geo=new T.ExtrudeGeometry(outlineShape,{depth,bevelEnabled:true,bevelSize:.12,bevelThickness:.09,bevelSegments:1});
     const meadow=y>-.2;
     const material=meadow ? meadowMaterial() : new T.MeshStandardMaterial({color});
@@ -838,10 +883,10 @@ export function makeTown() {
   ] as const;
   for(const [x,z,color,goods] of booths)env.add(stall(x,z,color,goods));
 
-  const treeSites: {x:number; z:number; size:number; kind:"spire"|"broadleaf"|"blossom"}[]=[];
+  const treeSites: {x:number; y:number; z:number; size:number; kind:"spire"|"broadleaf"|"blossom"}[]=[];
   function plantTree(x:number,z:number,size:number,kind:typeof treeSites[number]["kind"] =
-    Math.sin(x*14+z*9)>.32 ? "spire" : "broadleaf"){
-    treeSites.push({x,z,size,kind});
+    Math.sin(x*14+z*9)>.32 ? "spire" : "broadleaf",y=0){
+    treeSites.push({x,y,z,size,kind});
   }
   for(const z of [-14,-2.3,2.4,9.2,18.1])plantTree(canalX(z)-canalWidth(z)-.84,z,.88+.16*Math.sin(z));
   for(const [x,z,scale] of [[-21,-18,1.1],[-17,-18.8,.8],[-8.6,-17.5,.8],
@@ -892,22 +937,7 @@ export function makeTown() {
   }
 
   // Fenced wheat plots and a timber drying shed in the southeast corner.
-  for(const [x,z] of [[13.15,15.05],[16.9,15.05],[13.15,18.65],[16.9,18.65]]){
-    box(env,"#c9ab68",x,.14,z,3.45,.10,3.26);
-    for(let strip=0;strip<5;strip++)box(env,"#b39a5d",x-1.42+strip*.70,.20,z,.075,.015,3.10);
-    // Sow fine ears in uneven rows, using a single mesh for each plot.
-    const straw:number[]=[];
-    for(let row=0;row<15;row++)for(let col=0;col<24;col++){
-      const phase=col*13.7+row*23.1;
-      const gx=x-1.57+col*.136+.045*Math.sin(phase),gz=z-1.48+row*.206+.06*Math.cos(phase);
-      const h=.57+.13*Math.sin(phase*3),tip=gx+.08*Math.cos(row);
-      straw.push(gx-.025,.20,gz,gx+.025,.20,gz,tip,h,gz+.04,
-        tip-.042,h-.09,gz+.04,tip+.042,h-.04,gz+.04,tip+.055,h+.13,gz+.07);
-    }
-    const crop=new T.BufferGeometry();
-    crop.setAttribute("position",new T.Float32BufferAttribute(straw,3));crop.computeVertexNormals();
-    env.add(new T.Mesh(crop,new T.MeshStandardMaterial({color:"#e0ba66",side:T.DoubleSide})));
-  }
+  for(const [x,z] of [[13.15,15.05],[16.9,15.05],[13.15,18.65],[16.9,18.65]])addTownCropBed(env,x,z);
   for(const z of [13.25,20.42]){
     box(env,wood,15,.60,z,7.8,.12,.11);
     for(let x=11.2;x<19.2;x+=1.5)box(env,wood,x,.42,z,.14,.84,.14);
@@ -973,6 +1003,31 @@ export function makeTown() {
   }
   for(const {x,z} of treeSites)walking.block(x-.18,z-.18,x+.18,z+.18);
   const waterClock=addRiver(env,scene,nightAmount);
+  const mountains=makeTownMountains(nightAmount,waterClock);
+  scene.add(mountains.group);
+  for(const {x,y,z,size,kind} of mountainTreeSites())plantTree(x,z,size,kind,y);
+  scene.add(batch(makeMountainTower()));
+  const cottages = new T.Group();
+  for(const [x,z,w,h,angle] of [[-46.4,12.4,2.72,1.68,-.24],[-44.3,22.0,2.64,1.56,.20],
+    [-28.75,-14.85,2.44,1.55,.18],[31.5,17.9,2.70,1.63,.23],[43.95,5.4,2.65,1.47,-.2],
+    [50.5,-2.4,2.52,1.44,.25],[50,28.75,2.60,1.55,-.08]]){
+    const cottage=house(x,z,w,h);
+    cottage.rotation.y=angle; cottages.add(cottage);
+  }
+  mountains.group.add(batch(cottages));
+  const workers = ([
+    [-45.45,14.1,"#a7614e",.6],[-43.6,16.25,"#72835c",-.95],[-46.2,22.4,"#ad894f",.1],
+    [-30.2,8.4,"#647c72",2.0],[-27.9,19.9,"#a78655",.35],[-20.45,28.65,"#9e5945",1.2],
+    [42.95,-8.1,"#99694d",2.3],[47.85,-7.4,"#6b827a",-1.4],[50.4,-4.0,"#a7614e",.3],
+    [36.1,12.05,"#9e5945",.50],[40.75,15.95,"#647c72",2.25],[44.1,22.0,"#a78655",.35],
+    [35.3,18.65,"#72835c",.37],[44.9,10.35,"#6e7793",1.7]
+  ] as const).map(([x,z,color,angle],i)=>{
+    const person=civilian(color,i!==2,i);
+    person.position.set(x,.12,z);
+    person.rotation.y=angle;
+    mountains.group.add(person);
+    return person;
+  });
   const birds=harborBirds(13,7,.23);
   birds.model.position.set(-2,9,2);
   scene.add(birds.model);
@@ -988,6 +1043,9 @@ export function makeTown() {
   for(let row=0;row<5;row++)for(let col=0;col<3;col++)
     box(env,(row+col)%3?"#afb3ad":"#a3aaa7",col-.99,.18,landingZ+(row-2)*.62,.98,.12,.606);
   lane(0,wallSpan+.78,2.92,1.62);
+  // The east gate now leads straight onto the valley floor.
+  const eastPavingEnd=townTileHalf+1.36;
+  lane((19.4+eastPavingEnd)/2,eastGateZ,eastPavingEnd-19.4,2.18);
   scene.add(stonePaving(streets));
   addCityWalls(env);
   const portal = new T.Group();
@@ -1070,10 +1128,10 @@ export function makeTown() {
         const windAxis=new T.Vector3(.4,0,1).normalize();
         const tilt=new T.Quaternion();
         const update=(time:number)=>{
-          sites.forEach(({x,z,size},index)=>{
+          sites.forEach(({x,y,z,size},index)=>{
             const phase=.27*x+.19*z;
             const angle=.024*Math.sin(1.35*time+phase)+.006*Math.sin(.78*time+phase*.6);
-            pose.position.set(x,0,z);
+            pose.position.set(x,y,z);
             pose.rotation.set(0,x*14+z*9,0);
             pose.quaternion.premultiply(tilt.setFromAxisAngle(windAxis,angle));
             pose.scale.setScalar(size * (kind === "spire" ? .95 * (2 / 3) : .83));
@@ -1225,16 +1283,15 @@ export function makeTown() {
     try { localStorage.setItem("frontier.town.night",String(target)); } catch {}
   };
   // A long viewing distance keeps the side walls nearly parallel in the overview.
-  const distance = 480;
-  const pitch = Math.PI * .192;
-  const radius = distance * Math.cos(pitch);
   const render = (renderer:T.WebGLRenderer,dt:number,pageHeight:number,
-    {angle,zoomCenter,camera}: {angle:number; zoomCenter:T.Vector2; camera:T.PerspectiveCamera})=>{
+    {angle,zoomCenter,camera,valleyFocus}: {angle:number; zoomCenter:T.Vector2; camera:T.PerspectiveCamera; valleyFocus:number})=>{
     advanceTime(performance.now());
     arcs.rotation.z += dt * .85;
     glow.opacity = .82 - .20*nightAmount.value + .065*Math.sin(arcs.rotation.z*2);
     millWheel.rotation.z+=dt*.42;
     waterClock.value+=dt;
+    mountains.update(valleyFocus);
+    workers.forEach((person,i)=>person.rotation.x=.065*Math.sin(waterClock.value*2.6+i*2.4));
     birds.update(waterClock.value);
     for(const update of windUpdates)update(waterClock.value);
     voyage+=dt*.071;
@@ -1289,13 +1346,22 @@ export function makeTown() {
       w.model.children[1].rotation.x=stride;w.model.children[2].rotation.x=-stride;
     }
     const {clientWidth:w,clientHeight:h}=renderer.domElement;
-    const half=Math.max(28.6,w/pageHeight*18.05);
+    // Long-lens town overview, or a lower-angle view looking down from the northwest ridge.
+    const distance=T.MathUtils.lerp(480,102,valleyFocus);
+    const pitch=T.MathUtils.lerp(Math.PI*.192,.375,valleyFocus);
+    const radius=distance*Math.cos(pitch);
+    const targetX=T.MathUtils.lerp(0,12.5,valleyFocus);
+    const targetY=T.MathUtils.lerp(6.5,6.3,valleyFocus);
+    const targetZ=T.MathUtils.lerp(-12.25,9.8,valleyFocus);
+    const overview=Math.max(63.1,w/pageHeight*40.8);
+    const summit=Math.max(64.8,w/pageHeight*34.0);
+    const half=T.MathUtils.lerp(overview,summit,valleyFocus);
     const vertical=half*h/w;
-    camera.position.set(radius*Math.sin(angle),2.0+distance*Math.sin(pitch),radius*Math.cos(angle));
-    camera.lookAt(0,2.0,0);
-    // The orbit stays at a fixed distance. Reserve depth precision for the town and its fine joinery.
-    camera.near=distance-80;
-    camera.far=distance+80;
+    const yaw=angle+T.MathUtils.lerp(.086,-2.468,valleyFocus);
+    camera.position.set(targetX+radius*Math.sin(yaw),targetY+distance*Math.sin(pitch),targetZ+radius*Math.cos(yaw));
+    camera.lookAt(targetX,targetY,targetZ);
+    camera.near=Math.max(1.0,distance-105);
+    camera.far=distance+210;
     camera.fov=T.MathUtils.radToDeg(2*Math.atan(vertical/distance));
     const offsetX=zoomCenter.x*w*camera.zoom/2;
     const offsetY=-zoomCenter.y*h*camera.zoom/2+(h-pageHeight)/2+1.35*w/(2*half)*camera.zoom;
@@ -1304,10 +1370,12 @@ export function makeTown() {
     renderer.render(scene,camera);
     for (const {button,anchor} of facilities) {
       portalPoint.copy(anchor).project(camera);
+      button.style.visibility = valleyFocus>.58 ? "hidden" : "visible";
       button.style.left = ((1 + portalPoint.x) * w / 2) + "px";
       button.style.top = ((1 - portalPoint.y) * h / 2) + "px";
     }
     portalPoint.copy(portal.position).project(camera);
+    portalButton.style.visibility = valleyFocus>.58 ? "hidden" : "visible";
     portalButton.style.left = ((1 + portalPoint.x) * w / 2) + "px";
     portalButton.style.top = ((1 - portalPoint.y) * h / 2) + "px";
     portalButton.style.setProperty("--portal-hit-size", Math.max(44, portal.scale.x * w * camera.zoom / half) + "px");
