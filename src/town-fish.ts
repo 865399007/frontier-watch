@@ -1,4 +1,5 @@
 import * as T from "three";
+import { eastMoatX } from "./town-moat";
 import { batch, rock } from "./art";
 
 function carp(gold:boolean){
@@ -24,15 +25,17 @@ function carp(gold:boolean){
 
 export function addTownFish(scene:T.Scene,outerX:(z:number)=>number,canalX:(z:number)=>number){
   const rippleGeometry=new T.RingGeometry(.88,1,24);
-  const courses=[
-    // center Z, longitudinal radius, transverse radius, transverse offset
-    [-24,6.5,.80,-.28],[-10,5.7,.97,.30],[1,4.1,.83,-.18],
-    [17.8,5.7,.93,.23],[28.4,3.7,.91,-.18],
-    [-17.85,1.2,.55,-.08],[.3,3.0,.30,.73]
+  type Course=[(z:number)=>number,number,number,number,number,number];
+  // Centerline, water level, center Z, longitudinal radius, transverse radius and lane offset.
+  const courses:Course[]=[
+    [outerX,-.259,-24,6.5,.80,-.28],[outerX,-.259,-10,5.7,.97,.30],
+    [outerX,-.259,1,4.1,.83,-.18],[outerX,-.259,17.8,5.7,.93,.23],[outerX,-.259,28.4,3.7,.91,-.18],
+    [canalX,.18,-17.85,1.2,.55,-.08],[canalX,.18,.3,3.0,.30,.73],
+    [eastMoatX,.157,-10.5,4.8,.36,-.07],[eastMoatX,.157,13.5,5.1,.36,.09]
   ];
-  const swimmers=courses.map(([mid,length,width,lane],i)=>{
-    const inner=i>=5,center=inner?canalX:outerX,level=inner?.18:-.259;
+  const swimmers=courses.map(([center,level,mid,length,width,lane],i)=>{
     const {fish,tail}=carp(i%3!==1);
+    fish.scale.setScalar(.70);
     scene.add(fish);
     const curve=new T.CatmullRomCurve3(Array.from({length:28},(_,j)=>{
       const a=j*2*Math.PI/28,z=mid+length*Math.sin(a);
@@ -43,14 +46,14 @@ export function addTownFish(scene:T.Scene,outerX:(z:number)=>number,canalX:(z:nu
     const ripple=new T.Mesh(rippleGeometry,rippleMaterial);
     ripple.rotation.x=-Math.PI/2;scene.add(ripple);
     const direction=new T.Vector3();
-    const period=21+(i*7)%17,first=3.5+i*2.71,duration=.91;
+    const period=56+(i*7)%29,first=9+i*6.37,duration=.91;
     const fraction=(time:number)=>(start+time/circuit)%1;
     return (time:number)=>{
       const age=time<first?-1:(time-first)%period;
       const phase=age/duration,jumping=phase>=0 && phase<1;
       curve.getPointAt(fraction(time),fish.position);
       curve.getTangentAt(fraction(time),direction);
-      fish.position.y+=-.037+(jumping?3.15*phase*(1-phase):0);
+      fish.position.y+=-.026+(jumping?2.45*phase*(1-phase):0);
       fish.rotation.order="YXZ";
       fish.rotation.y=Math.atan2(direction.x,direction.z);
       fish.rotation.x=jumping?-.90*(1-2*phase)*Math.sin(Math.PI*phase)**.45:0;
@@ -60,7 +63,7 @@ export function addTownFish(scene:T.Scene,outerX:(z:number)=>number,canalX:(z:nu
       if(ripple.visible){
         curve.getPointAt(fraction(time-sinceLanding),ripple.position);
         ripple.position.y+=.028;
-        ripple.scale.setScalar(.12+sinceLanding*.92);
+        ripple.scale.setScalar(.09+sinceLanding*.68);
         rippleMaterial.opacity=.54*(1-sinceLanding/.66);
       }
     };

@@ -19,6 +19,16 @@ const steps=Math.ceil(length/.58);
 const rows=course.getSpacedPoints(steps);
 const halfWidths=rows.map(p=>mountainRiverHalf(p.y)*.5);
 
+// Interpolate the sampled east-bank channel used by the water mesh.
+export function eastMoatX(z:number){
+  for(let i=1;i<rows.length;i++){
+    const a=rows[i-1],b=rows[i];
+    if(a.x>24 && b.y>a.y && z>=a.y && z<=b.y)
+      return T.MathUtils.lerp(a.x,b.x,(z-a.y)/(b.y-a.y));
+  }
+  throw new RangeError("Outside the east moat reach");
+}
+
 export function nearMoat(x:number,z:number,margin:number){
   return rows.some((p,i)=>p.distanceToSquared({x,y:z})<(halfWidths[i]+margin)**2);
 }

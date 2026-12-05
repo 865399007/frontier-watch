@@ -232,7 +232,7 @@ function buildingSign(scene:T.Scene,text:string,name:string,x:number,y:number,z:
   plaqueInk.textAlign="center";plaqueInk.textBaseline="middle";plaqueInk.fillText(text,96,33);
   const plaqueMap=new T.CanvasTexture(plaque);plaqueMap.colorSpace=T.SRGBColorSpace;
   const sign=new T.Mesh(new T.PlaneGeometry(1.66,.56),new T.MeshStandardMaterial({map:plaqueMap}));
-  sign.name=name;sign.position.set(x,y,z);scene.add(sign);
+  sign.name=name;sign.position.set(x,y,z);scene.add(sign);return sign;
 }
 
 function roadsideInn(){
@@ -255,7 +255,60 @@ function roadsideInn(){
   box(g,wood,0,2.15,1.30,3.83,.085,.095);
   for(let i=-4;i<=4;i++)box(g,wood,i*.43,2.0,1.30,.055,.31,.08);
   roof(g,4.45,2.88,3.05,.94,roofColors);
+  // A raised lantern pavilion breaks the roofline above the guest gallery.
+  box(g,"#d1ab77",-.38,3.98,-.18,2.18,.87,1.48);
+  for(const x of [-1.35,-.38,.59]){
+    box(g,vermilion,x,4.04,.58,.12,.71,.13);
+  }
+  for(const x of [-.86,.10]){
+    box(g,dark,x,4.11,.58,.72,.40,.08);
+    for(const dx of [-.21,0,.21])box(g,"#be955c",x+dx,4.11,.64,.045,.38,.04);
+  }
+  const pavilion=new T.Group();pavilion.position.set(-.38,0,-.18);g.add(pavilion);
+  roof(pavilion,2.92,2.15,4.43,.61,roofColors);
+  // Sheltered reception porch with bracketed eaves, steps and a luggage bench.
+  const porch=new T.Group();porch.position.z=1.56;g.add(porch);
+  roof(porch,2.18,1.06,1.94,.34,roofColors);
+  for(const x of [-.85,.85]){
+    box(porch,stone,x,.23,.31,.29,.35,.29);
+    box(porch,vermilion,x,1.08,.31,.15,1.55,.15);
+    beam(porch,wood,[x,1.60,.31],[x*.67,1.91,.31],.10);
+  }
+  box(porch,stone,0,.13,.31,1.65,.19,.65);
+  box(g,wood,-1.49,.48,1.52,.75,.16,.44);
+  rock(g,"#ba8b58",-1.52,.72,1.50,.28,.18,.19);
   return g;
+}
+
+function clothDisplay(g:T.Group){
+  // Bolts on the counter and long samples facing the street.
+  box(g,wood,0,.69,2.77,2.05,.19,.56);
+  for(const x of [-.84,.84])box(g,wood,x,.41,2.77,.14,.55,.37);
+  const dyes=["#427b85","#c47b63","#d0a24d","#697799"];
+  for(const [i,color] of dyes.entries()){
+    const x=(i-1.5)*.46;
+    const roll=cyl(g,color,x,.925,2.76,.14,.14,.67,12);
+    roll.rotation.x=Math.PI/2;
+    cyl(g,"#bd9b69",x,.925,3.11,.053,.053,.045,8).rotation.x=Math.PI/2;
+    box(g,color,x,.60,3.06,.32,.53,.04);
+    box(g,"#e7d5ae",x,.41,3.09,.32,.045,.02);
+  }
+  const rack=new T.Group();rack.position.set(-1.24,0,2.50);g.add(rack);
+  for(const z of [-.46,.46])box(rack,wood,0,.97,z,.08,1.77,.08);
+  box(rack,wood,0,1.79,0,.10,.09,1.04);
+  for(const [i,color] of dyes.slice(0,3).entries())
+    box(rack,color,0,1.27,(i-1)*.29,.08,1.02,.255);
+}
+function wineDisplay(g:T.Group){
+  for(const [x,y,z,size] of [[-.96,.23,2.91,.49],[.83,.24,3.00,.51],
+    [-.51,.92,1.53,.27],[.03,.91,1.61,.25],[.49,.92,1.49,.29]]){
+    const jar=new T.Group();jar.position.set(x,y,z);jar.scale.setScalar(size);g.add(jar);
+    cyl(jar,"#8d5239",0,.17,0,.78,.56,.69,12);
+    cyl(jar,"#9e6649",0,.72,0,.42,.78,.42,12);
+    cyl(jar,"#673f32",0,.99,0,.43,.37,.19,12);
+    cyl(jar,"#ac4e3b",0,1.12,0,.38,.52,.15,10);
+    box(jar,"#d4b37e",0,.39,.70,.41,.38,.05).rotation.z=Math.PI/4;
+  }
 }
 
 function grainDepot(){
@@ -1168,7 +1221,7 @@ export function makeTown() {
   }
 
   env.add(roadsideInn(),grainDepot());
-  buildingSign(scene,"客 栈","inn-sign",14.9,1.46,9.54);
+  buildingSign(scene,"客 栈","inn-sign",14.9,1.77,10.41);
   buildingSign(scene,"粮 仓","granary-sign",16.5,1.98,-14.65);
   // Shopfronts cluster around the square, with working yards on the outer streets.
   for(const [x,z,w,h,yaw] of [
@@ -1188,10 +1241,16 @@ export function makeTown() {
       box(home,"#bd9e74",-.24,.24,1.56,1.95,.22,.85);
     }
     if(z===-8.1 || z===8.1 || z===14.4){
-      shopAwning(home,w*.88,z===8.1?"#ac5a46":"#729889",true);
+      shopAwning(home,w*.88,z===8.1?"#537b93":z===14.4?"#9e5344":"#729889",true);
       box(home,dark,0,.84,1.03,w*.78,1.02,.08);
       box(home,"#ab7952",0,.54,1.56,w*.89,.65,.70);
-      for(let i=0;i<6;i++){
+      if(z===8.1 || z===14.4){
+        const fabric=z===8.1;
+        if(fabric)clothDisplay(home);else wineDisplay(home);
+        const front=home.localToWorld(new T.Vector3(0,1.50,2.73));
+        const sign=buildingSign(scene,fabric?"布 庄":"酒 坊",fabric?"cloth-sign":"wine-sign",front.x,front.y,front.z);
+        sign.rotation.y=yaw;sign.scale.setScalar(.76);
+      }else for(let i=0;i<6;i++){
         const px=(i-2.5)*w*.13;
         cyl(home,i%2?"#ba8753":"#7e9b8d",px,1.0,1.57,.08,.13,.25,7);
       }
