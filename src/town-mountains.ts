@@ -3,7 +3,8 @@ import * as T from "three";
 import { batch, beam, boulder, box } from "./art";
 import { addTownCropBed, type CropStage } from "./town-crops";
 import { addValleyMine } from "./town-mine";
-import { dressMountainLandscape, makeSummitSteps, waterfallPool } from "./town-landscape-detail";
+import { makeSummitSteps, summitSpur } from "./town-summit";
+import { dressMountainLandscape, waterfallPool } from "./town-landscape-detail";
 
 export const eastGateZ = .2, townTileHalf = 25.8;
 export const mountainBounds={minX:-53,maxX:55,minZ:-53,maxZ:35};
@@ -397,11 +398,14 @@ export function makeTownMountains(night:Clock,clock:Clock){
     ray.ray.origin.set(x,43,z);
     return ray.intersectObject(mountains,true)[0]?.point.y ?? meadowY;
   };
+  const spur=new T.Mesh(summitSpur(groundAt),mat);
+  spur.name="summit-terraced-spur";spur.castShadow=true;spur.receiveShadow=true;
+  mountains.add(spur);mountains.updateMatrixWorld(true);
   const stream=waterfalls(clock,night,mountains);
   const spray=waterfallPool(clock,night,stream.landing);
   group.add(stream.group,spray.group,dressing(),
     dressMountainLandscape(groundAt,mountainRiverX,mountainRiverHalf),
-    makeSummitSteps(groundAt,mountainTower.x,mountainTower.y,mountainTower.z));
+    makeSummitSteps(groundAt));
   // Vertex colours fade the bases of the distant silhouettes into the valley mist.
   const horizon=new T.Group();
   for(let layer=0;layer<2;layer++) {

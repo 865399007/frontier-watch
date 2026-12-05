@@ -1,3 +1,4 @@
+import { onSummitWalk } from "./town-summit";
 import { plungeFoam } from "./town-water";
 import * as T from "three";
 import { batch, beam, boulder, box, cyl } from "./art";
@@ -32,6 +33,21 @@ function willow(g:T.Group,x:number,z:number,size:number,angle:number) {
     leaf(tree,x*.82,2.65,z*.82,.60,.48,.60,i%2?0:2);
   }
 }
+function ledgePine(g:T.Group,x:number,y:number,z:number,scale:number,a:number){
+  const tree=new T.Group();tree.position.set(x,y-.12,z);tree.rotation.y=a;
+  tree.scale.setScalar(scale);
+  beam(tree,"#6b5942",[0,0,0],[.16,1.1,0],.18);
+  beam(tree,"#5f503d",[.16,1.1,0],[-.12,2.32,.13],.14);
+  for(let k=0;k<4;k++){
+    const dx=k===3?-.14:Math.cos(k*2.2)*.85,dz=k===3?.12:Math.sin(k*2.2)*.79;
+    const top=1.39+k*.34;
+    beam(tree,"#625440",[.06,top-.50,0],[dx,top,dz],.09);
+    const crown=new T.Mesh(foliageGeometry,pineFoliage[k%3]);
+    crown.scale.set(1.05-k*.07,.36, .83-k*.04);crown.position.set(dx,top+.11,dz);
+    tree.add(crown);
+  }
+  g.add(tree);
+}
 export function dressMountainLandscape(
   groundAt:(x:number,z:number)=>number,
   riverX:(z:number)=>number,
@@ -63,7 +79,7 @@ export function dressMountainLandscape(
     for(let i=0;i<5;i++){
       const a=i*2.399,z2=z+Math.sin(a)*(i*.51),x2=x+Math.cos(a)*(i*.51);
       const y=groundAt(x2,z2);
-      if(y>.4)bush(g,x2,y-.045,z2,.43+(i%3)*.27,(i+2)%5);
+      if(y>.4 && !onSummitWalk(x2,z2,.65))bush(g,x2,y-.045,z2,.43+(i%3)*.27,(i+2)%5);
     }
   }
   for(const [x,z,r,s] of [[-47.6,-25.1,3.6,7],[-45.2,-13.1,4.1,8],[-45.1,28.3,4.4,10],[-20,30.2,3,8],
@@ -72,7 +88,7 @@ export function dressMountainLandscape(
     [52,23.3,2.05,5],[43.4,32.5,3.4,8],[-6,-29.5,5.0,11],[14.2,-29.4,5.2,12]]){
     for(let i=0;i<s;i++){
       const a=i*2.3999+x,d=r*(.25+.73*Math.sqrt((i+.4)/s)),px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d*.73;
-      if(Math.abs(px-riverX(pz))<streamHalf(pz)+.57||px<-51.8||px>54||pz>34.35||
+      if(onSummitWalk(px,pz,1.0)||Math.abs(px-riverX(pz))<streamHalf(pz)+.57||px<-51.8||px>54||pz>34.35||
         (Math.abs(px)<25.63&&Math.abs(pz)<25.8))continue;
       const y=groundAt(px,pz);
       bush(g,px,Math.max(.022,y-.035),pz,.63+.28*Math.sin(a*19.3)**2,i%5);
@@ -85,55 +101,38 @@ export function dressMountainLandscape(
       const a=i*2.4+cx,r=Math.sqrt(i)*1.65;
       const x=cx+r*Math.cos(a),z=cz+r*Math.sin(a),y=groundAt(x,z);
       if(y<1.5 || Math.hypot(x+4.65,z+42.8)<3.2)continue;
-      const tree=new T.Group();tree.position.set(x,y-.12,z);tree.rotation.y=a;
-      tree.scale.setScalar(.65+.38*(.5+.5*Math.cos(a*1.37)));
-      beam(tree,"#6b5942",[0,0,0],[.16,1.1,0],.18);
-      beam(tree,"#5f503d",[.16,1.1,0],[-.12,2.32,.13],.14);
-      for(let k=0;k<4;k++){
-        const dx=k===3?-.14:Math.cos(k*2.2)*.85,dz=k===3?.12:Math.sin(k*2.2)*.79;
-        const top=1.39+k*.34;
-        beam(tree,"#625440",[.06,top-.50,0],[dx,top,dz],.09);
-        const crown=new T.Mesh(foliageGeometry,pineFoliage[k%3]);
-        crown.scale.set(1.05-k*.07,.36, .83-k*.04);crown.position.set(dx,top+.11,dz);
-        tree.add(crown);
-      }
-      g.add(tree);
+      ledgePine(g,x,y,z,.65+.38*(.5+.5*Math.cos(a*1.37)),a);
+    }
+  }
+  // Pine silhouettes flank the bends, with smaller stone and shrub groups
+  // gathered below their trunks. Leave the exposed lookout edge open.
+  for(const [x,z,size] of [[-12.05,-27.45,.74],[-10.17,-30.48,.94],[-5.92,-27.9,.73],
+    [-5.16,-32.26,.86],[1.25,-29.90,.68],[-4.26,-34.86,.83],[2.1,-33.06,.70],
+    [9.47,-37.83,.82],[.45,-40.08,.77],[-7.35,-36.80,.78],[-8.43,-40.24,.88]]){
+    if(onSummitWalk(x,z,.88))continue;
+    const y=groundAt(x,z);
+    boulder(g,"#9e9b83",x,y-.19,z,.95*size,.52*size,.78*size);
+    ledgePine(g,x,y+.15*size,z,size,x*1.93);
+    for(let i=0;i<3;i++){
+      const a=i*2.4+x,px=x+Math.cos(a)*(.93+i*.24),pz=z+Math.sin(a)*(.80+i*.19);
+      if(onSummitWalk(px,pz,.57))continue;
+      const fy=groundAt(px,pz);
+      if(i===0)boulder(g,"#aaa48d",px,fy-.10,pz,.52,.37,.51);
+      else bush(g,px,fy-.15,pz,.54+i*.07,i+1);
+    }
+  }
+  for(const [cx,cz] of [[-10.9,-31.3],[-6.1,-32.8],[1.8,-31.1],[-4.75,-35.2],
+    [1.05,-36.94],[6.6,-34.27],[5.5,-40.7],[-7.8,-39.2]]){
+    for(let i=0;i<7;i++){
+      const a=i*2.4+cx,r=.70*Math.sqrt(i),x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
+      if(onSummitWalk(x,z,.65))continue;
+      const y=groundAt(x,z),grade=Math.abs(groundAt(x+.30,z)-y)+Math.abs(groundAt(x,z+.30)-y);
+      if(grade>.88)continue;
+      if(i%3===0)boulder(g,i%2?"#aca383":"#a6a08c",x,y-.12,z,.58,.34,.50);
+      else bush(g,x,y-.12,z,.46+.13*(i%3),i%4);
     }
   }
   const dressed=batch(g);dressed.name=g.name;return dressed;
-}
-
-export function makeSummitSteps(groundAt:(x:number,z:number)=>number, x:number,y:number,z:number) {
-  const steps=new T.Group();steps.name="summit-stair-and-viewing-terraces";
-  const path=[
-    [x,y,z+1.16],[-13.65,15.96,-40.64],[-11.3,14.75,-39.34],[-9.23,12.8,-39.21],
-    [-8.65,11.2,-37.96],[-10.27,9.3,-37.11],[-13.15,7.94,-36.58],
-    [-12.80,5.15,-34.97],[-10.42,3.0,-34.19],[-7.63,.13,-33.28],[-6.67,.09,-29.8],
-  ];
-  for(const point of path.slice(1))point[0]+=9;
-  for(let j=1;j<path.length;j++){
-    const [ax,ay,az]=path[j-1],[bx,by,bz]=path[j],dx=bx-ax,dz=bz-az;
-    const length=Math.hypot(dx,dz),n=Math.ceil(length/.335),phi=Math.atan2(dx,dz);
-    for(let i=0;i<n;i++){
-      const t=(i+.5)/n, x=ax+dx*t,z=az+dz*t, targetY=ay+(by-ay)*t;
-      const floor=groundAt(x,z);
-      const top=Math.max(targetY,floor+.09);
-      const thick=Math.min(1.7,Math.max(.2,top-floor+.13));
-      const s=box(steps,i%3===0?"#babc98":"#c4b497",x,top-thick/2,z,1.31,thick,length/n+.026);
-      s.rotation.y=phi;
-      // Side cheeks read as retaining rails on the exposed face; no change to gameplay nav.
-      if(j<=8 && i%4===0){
-        const x2=x+dz/length*.64,z2=z-dx/length*.64;
-        box(steps,"#ae9a7f",x2,top+.17,z2,.15,.44,.15);
-      }
-    }
-  }
-  for(const [x,z,w,d] of [[.35,-37.96,2.3,1.9],[-3.8,-34.97,2.38,1.42]]){
-    const floor=groundAt(x,z),top=Math.max(floor+.12,z<-36?11.2:5.15);
-    const depth=Math.min(1.7,Math.max(.2,top-floor+.12));
-    box(steps,"#b6ad8a",x,top-depth/2,z,w,depth,d);
-  }
-  const stair=batch(steps);stair.name=steps.name;return stair;
 }
 
 export function waterfallPool(clock:{value:number},night:{value:number},landing:T.Vector3) {

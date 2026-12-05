@@ -1,3 +1,4 @@
+import { onSummitWalk, summitArch, summitDoorX, summitPavilion } from "./town-summit";
 import { riverSurface } from "./town-water";
 import { eastGateZ, townTileHalf, makeTownMountains, mountainRiverX, mountainRiverHalf, mountainTower, mountainTreeSites } from "./town-mountains";
 import { addTownCropBed } from "./town-crops";
@@ -476,13 +477,14 @@ export function makeEastGate(){
 
 function addCityWalls(env:T.Group) {
   const span=wallSpan, clay="#bbab99", coping="#9a9286";
-  function wall(parent:T.Group,start:number,end:number) {
+  function wall(parent:T.Group,start:number,end:number,firstCourse=0) {
     const length=end-start,mid=(start+end)/2;
     // The battered masonry narrows upwards. Each side of a course follows that slope.
     const top=2.77, courses=7, halfWidth=(y:number)=>1.15-.25*y/top;
-    box(parent,"#948978",mid,top/2,0,length,top,1.74);
+    const sill=top*firstCourse/courses;
+    box(parent,"#948978",mid,(top+sill)/2,0,length,top-sill,1.74);
     const shades=["#afa28e","#b4a894","#aa9e8b","#b9ac99","#b0a490"];
-    for(let row=0;row<courses;row++){
+    for(let row=firstCourse;row<courses;row++){
       const base=row*top/courses, crown=(row+1)*top/courses;
       const profile=new T.Shape();
       profile.moveTo(-halfWidth(base),base);profile.lineTo(halfWidth(base),base);
@@ -510,6 +512,29 @@ function addCityWalls(env:T.Group) {
       box(parent,"#c8bba5",x,top+.98,.79,pitch*.64,.085,.37);
     }
   }
+  function archway(g:T.Group,half:number,radius:number,spring:number,height:number){
+    const face=new T.Shape();
+    face.moveTo(-half,0);face.lineTo(-radius,0);face.lineTo(-radius,spring);
+    face.absarc(0,spring,radius,Math.PI,0,true);
+    face.lineTo(radius,0);face.lineTo(half,0);face.lineTo(half,height);
+    face.lineTo(-half,height);face.closePath();
+    const arch=new T.Mesh(new T.ExtrudeGeometry(face,{depth:2.16,bevelEnabled:false,curveSegments:18}),
+      new T.MeshStandardMaterial({color:"#988e79"}));
+    arch.position.z=-1.08;g.add(arch);
+    const count=radius>1.5?13:9;
+    for(const sign of [-1,1]){
+      for(let i=0;i<count;i++){
+        const angle=(i+.5)*Math.PI/count,r=radius+.135;
+        const stone=box(g,i%3?"#c2b59b":"#b3a88e",r*Math.cos(angle),
+          spring+r*Math.sin(angle),sign*1.095,.27,(radius+.25)*Math.PI/count-.025,.15);
+        stone.rotation.z=angle;
+      }
+      const joints=Math.ceil(spring/.42);
+      for(const x of [-radius-.135,radius+.135])for(let j=0;j<joints;j++){
+        box(g,"#b9ac94",x,(j+.5)*spring/joints,sign*1.095,.27,spring/joints-.025,.15);
+      }
+    }
+  }
   const towerEdge=1.34;
   for(let side=0;side<4;side++){
     const line=new T.Group();
@@ -517,27 +542,17 @@ function addCityWalls(env:T.Group) {
     line.position.set(span*Math.sin(line.rotation.y),0,span*Math.cos(line.rotation.y));env.add(line);
     if(side===2){
       const center=-intakeX,half=2.9,radius=1.86,spring=.79;
-      wall(line,-span+towerEdge,center-half);
+      const door=-summitDoorX,edge=1.32;
+      wall(line,-span+towerEdge,door-edge);
+      wall(line,door-edge,door+edge,6);
+      wall(line,door+edge,center-half);
+      const passage=new T.Group();passage.position.x=door;line.add(passage);
+      archway(passage,edge,.93,1.16,2.77*6/7);
       wall(line,center+half,span-towerEdge);
       const sluice=new T.Group();sluice.name="northwest-water-gate";
       sluice.position.x=center;line.add(sluice);
-      const face=new T.Shape();
-      face.moveTo(-half,0);face.lineTo(-radius,0);face.lineTo(-radius,spring);
-      face.absarc(0,spring,radius,Math.PI,0,true);
-      face.lineTo(radius,0);face.lineTo(half,0);face.lineTo(half,2.82);
-      face.lineTo(-half,2.82);face.closePath();
-      const arch=new T.Mesh(new T.ExtrudeGeometry(face,{depth:2.16,bevelEnabled:false,curveSegments:18}),
-        new T.MeshStandardMaterial({color:"#988e79"}));
-      arch.position.z=-1.08;sluice.add(arch);
+      archway(sluice,half,radius,spring,2.82);
       for(const sign of [-1,1]){
-        for(let i=0;i<13;i++){
-          const angle=(i+.5)*Math.PI/13,r=radius+.135;
-          const voussoir=box(sluice,i%3?"#c2b59b":"#b3a88e",r*Math.cos(angle),
-            spring+r*Math.sin(angle),sign*1.095,.27,(radius+.25)*Math.PI/13-.025,.15);
-          voussoir.rotation.z=angle;
-        }
-        for(const x of [-radius-.135,radius+.135])for(const y of [.23,.60])
-          box(sluice,"#b9ac94",x,y,sign*1.095,.27,.35,.15);
         box(sluice,coping,0,2.90,sign*.95,2*half,.16,.33);
       }
       box(sluice,"#b8aa91",0,2.91,0,2*half,.14,1.82);
@@ -805,6 +820,7 @@ export function makeTown() {
     lane((left+right)*.53+(row%2)*.23,2+row*.90,(right-left+1)*1.06,.901);
   }
   lane(0,18.075,2.85,12.94);
+  lane(summitDoorX,-20.3,1.84,7.15);
   const dais=cyl(env,"#c9b89d",0,.19,2,1.65,1.71,.11,12);
   dais.rotation.y=Math.PI/12;
   const well=new T.Group();well.position.set(0,.245,2);env.add(well);
@@ -1158,7 +1174,11 @@ export function makeTown() {
   const waterClock=addRiver(env,scene,nightAmount);
   const mountains=makeTownMountains(nightAmount,waterClock);
   scene.add(mountains.group);
-  for(const {x,y,z,size,kind} of mountainTreeSites())plantTree(x,z,size,kind,y);
+  for(const {x,y,z,size,kind} of mountainTreeSites()){
+    if(onSummitWalk(x,z,.90))continue;
+    const onSpur=x>-16 && x<15.1 && z< -25 && z> -42.5;
+    plantTree(x,z,size,kind,onSpur?Math.max(y,mountains.groundAt(x,z)):y);
+  }
   scene.add(batch(makeMountainTower()));
   const cottages = new T.Group();
   for(const [x,z,w,h,angle] of [[-46.4,12.4,2.72,1.68,-.24],[-44.3,22.0,2.64,1.56,.20],
@@ -1171,13 +1191,24 @@ export function makeTown() {
     const x=mountainRiverX(z)+s*(mountainRiverHalf(z)+offset);
     cottages.add(riversidePavilion(x,mountains.groundAt(x,z),z,angle,.79));
   }
-  for(const [x,z,scale] of [[-9.0,-38.72,.74],[-21.8,-39.14,.71],[14.3,-34.23,.77],[-20.1,32.0,.82],[23.18,29.27,.72]]){
+  cottages.add(riversidePavilion(summitPavilion.x,summitPavilion.y,summitPavilion.z,-Math.PI/2,.79));
+  const trailGate=new T.Group();trailGate.position.set(summitArch.x,summitArch.y,summitArch.z);
+  trailGate.rotation.y=-.76;
+  for(const side of [-1,1]){
+    box(trailGate,"#b3ad99",side*1.01,.12,0,.37,.24,.38);
+    box(trailGate,vermilion,side*1.01,1.04,0,.19,1.70,.19);
+    box(trailGate,wood,side*1.01,1.79,0,.44,.15,.31);
+  }
+  box(trailGate,vermilion,0,1.96,0,2.57,.25,.29);
+  roof(trailGate,2.99,1.33,2.06,.47,roofColors);
+  cottages.add(trailGate);
+  for(const [x,z,scale] of [[-21.8,-39.14,.71],[14.3,-34.23,.77],[-20.1,32.0,.82],[23.18,29.27,.72]]){
     cottages.add(riversidePavilion(x,mountains.groundAt(x,z),z,-.10,scale));
   }
   for(const [x,z,scale] of [[-45,-28.4,1.45],[-28.1,-21.2,1.23],[-43.7,24.3,1.32],[-25.4,26.6,1.35],
     [-7.8,27.7,1.13],[7.7,27.8,1.11],[21.5,28.9,1.23],[34.05,22.0,1.19],[36.1,-18.3,1.23],
     [-20.9,-37.4,1.13],[-12,-40.23,.94],[-6.76,-38.58,1.03],[4.65,-34.72,1.11],[39.9,1.85,1.17]]){
-    plantTree(x,z,scale,"blossom",mountains.groundAt(x,z));
+    if(!onSummitWalk(x,z,.97))plantTree(x,z,scale,"blossom",mountains.groundAt(x,z));
   }
   mountains.group.add(batch(cottages));
   const workers = ([
