@@ -1,7 +1,7 @@
 import { townSeasonControl, seasonMaterial, seasonBatch, type SeasonWeights } from "./town-seasons";
 import { seasonWeather } from "./town-season-weather";
 import { onSummitWalk, summitWalkHeight, summitArch, summitDoorX, summitPavilion } from "./town-summit";
-import { southBridge, eastBridge, gateBridge, moatWater } from "./town-moat";
+import { eastMoatX, southBridge, eastBridge, gateBridge, moatWater } from "./town-moat";
 import { southGateBridge, townBrickColors, townPavingRepeat } from "./town-masonry";
 import { addTownFish } from "./town-fish";
 import { riverSurface } from "./town-water";
@@ -875,6 +875,51 @@ function makeWoodlot(daylight:T.Group, scene:T.Scene, walking:TownWalking){
     arm.rotation.x=.25-1.93*(T.MathUtils.smoothstep(t,.12,.70)-T.MathUtils.smoothstep(t,.72,.89));
   });
 }
+function addAnglers(daylight:T.Group,walking:TownWalking){
+  const sites=[
+    {x:mountainRiverX(5.5)-mountainRiverHalf(5.5)-.83,z:5.5,facing:1,waterY:-.259,coat:"#637e82"},
+    {x:eastMoatX(10)+mountainRiverHalf(10)*.5+.72,z:10,facing:-1,waterY:.157,coat:"#a06547"}
+  ];
+  const animations=sites.map(({x,z,facing,waterY,coat},i)=>{
+    const angler=civilian(coat,true,i,true);
+    angler.name=i?"east-moat-angler":"west-river-angler";
+    angler.position.set(x,.055,z);angler.rotation.y=facing*Math.PI/2;
+    daylight.add(angler);walking.block(x-.36,z-.36,x+.36,z+.36);
+    // Shoulder pivot carries both forearms, hands and the tapered bamboo rod.
+    const rig=new T.Group();
+    for(const side of [-1,1]){
+      const reach=.28+side*.09;
+      beam(rig,coat,[side*.16,0,0],[side*.18,-.15,.12],.115);
+      beam(rig,"#c89c76",[side*.18,-.15,.12],[.035,-.08,reach],.082);
+      rock(rig,"#d5ae85",.035,-.08,reach,.053,.057,.063);
+    }
+    beam(rig,"#94693f",[.035,-.14,.04],[.035,.23,.98],.063);
+    beam(rig,"#c7a566",[.035,.23,.98],[.035,.37,1.70],.046);
+    const tip=new T.Vector3(.035,.37,2.16);
+    beam(rig,"#c7ac77",[.035,.37,1.70],[tip.x,tip.y,tip.z],.031);
+    const rod=batch(rig);rod.position.y=.69;angler.add(rod);
+    const cork=new T.Group();cyl(cork,"#e7dbc2",0,0,0,.046,.036,.13,7);
+    cyl(cork,"#ba593d",0,.084,0,.032,.046,.06,7);
+    const float=batch(cork);angler.add(float);
+    const lineGeometry=new T.BufferGeometry();
+    const ends=new T.Float32BufferAttribute(new Float32Array(6),3);
+    lineGeometry.setAttribute("position",ends);
+    const line=new T.Line(lineGeometry,new T.LineBasicMaterial({color:"#adad92",transparent:true,opacity:.8}));
+    line.frustumCulled=false;angler.add(line);
+    const end=new T.Vector3();
+    return (time:number)=>{
+      const phase=((time+i*6.8)%(15+i*2))/(15+i*2);
+      const lift=T.MathUtils.smoothstep(phase,.68,.76)-T.MathUtils.smoothstep(phase,.81,.92);
+      rod.rotation.x=-.54*lift+.012*Math.sin(time*1.6+i);
+      end.copy(tip).applyQuaternion(rod.quaternion).add(rod.position);
+      float.position.set(.035,waterY-angler.position.y+.051+.5*lift+.027*Math.sin(time*3+i),2.30-.34*lift);
+      ends.setXYZ(0,end.x,end.y,end.z);ends.setXYZ(1,float.position.x,float.position.y+.11,float.position.z);
+      ends.needsUpdate=true;
+    };
+  });
+  return (time:number)=>animations.forEach(update=>update(time));
+}
+
 function civilian(color:string,hat:boolean,variant:number,workingArms=false) {
   const g=new T.Group();
   cyl(g,color,0,.48,0,.16,.225,.45,9);
@@ -1480,6 +1525,7 @@ export function makeTown() {
   scene.add(seasonWeather(treeSites,weights,nightAmount,mountains.groundAt));
   const daylightPeople=new T.Group();
   daylightPeople.name="town-daylight-people";scene.add(daylightPeople);
+  const fishFromBank=addAnglers(daylightPeople,walking);
   const chopWood=makeWoodlot(daylightPeople,scene,walking);
   const workers = ([
     [-45.45,14.1,"#a7614e",.6],[-43.6,16.25,"#72835c",-.95],[-46.2,22.4,"#ad894f",.1],
@@ -1860,7 +1906,7 @@ export function makeTown() {
     waterClock.value+=dt;
     swim(waterClock.value);
     mountains.update();
-    if(daylightPeople.visible)chopWood(waterClock.value);
+    if(daylightPeople.visible){chopWood(waterClock.value);fishFromBank(waterClock.value);}
     if(daylightPeople.visible)workers.forEach((person,i)=>person.rotation.x=.065*Math.sin(waterClock.value*2.6+i*2.4));
     birds.update(waterClock.value);
     ridgeBirds.update(waterClock.value+5);
