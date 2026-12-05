@@ -1276,28 +1276,28 @@ export function makeTown() {
   env.add(roadsideInn(),grainDepot());
   buildingSign(scene,"粮 仓","granary-sign",16.5,1.98,-14.65);
   // Shopfronts cluster around the square, with working yards on the outer streets.
-  for(const [x,z,w,h,yaw] of [
+  for(const [x,z,w,h,yaw,stock] of [
     [-20,-16,3.2,1.85,1.15],[-20,-8.8,3.8,2.17,1.02],[-20,3.8,3.3,2.05,.39],
-    [-20,13,2.67,1.80,1.36],[-16,13,2.4,1.50,.22],[-8.0,.0,2.48,1.95,1.18],
-    [-3.2,-.9,2.08,1.65,.18],[4.8,-8.1,3.13,2.1,-.08],[8.85,-4.4,2.15,2.0,-.28],
-    [-4.10,8.1,2.5,1.82,.18],[4.5,14.4,2.92,1.80,0],[-5.3,19.5,2.85,1.76,.06],
+    [-20,13,2.67,1.80,1.36],[-16,13,2.4,1.50,.22],[-8,0,2.92,1.80,0,"wine"],
+    [-3.2,-.9,2.08,1.65,.18],[4.8,-8.1,3.13,2.1,-.08,"wares"],[8.85,-4.4,2.15,2.0,-.28],
+    [-4.10,8.1,2.5,1.82,.18,"cloth"],[4.5,14.4,2.48,1.95,1.18],[-5.3,19.5,2.85,1.76,.06],
     [6.15,19.7,2.38,1.64,-.06],
     [20.0,4.6,2.22,1.56,.20],[20.2,15.3,2.3,1.61,-.09]
-  ]){
+  ] as const){
     const home=house(x,z,w,h);home.rotation.y=yaw;env.add(home);
     if(w>=3 && x!==-20){
-      if(z!==-8.1){
+      if(stock!=="wares"){
         const wing=house(w*.53,.28,1.46,h*.77);
         home.add(wing);
       }
       box(home,"#bd9e74",-.24,.24,1.56,1.95,.22,.85);
     }
-    if(z===-8.1 || z===8.1 || z===14.4){
-      shopAwning(home,w*.88,z===8.1?"#537b93":z===14.4?"#9e5344":"#729889",true);
+    if(stock){
+      shopAwning(home,w*.88,stock==="cloth"?"#537b93":stock==="wine"?"#9e5344":"#729889",true);
       box(home,dark,0,.84,1.03,w*.78,1.02,.08);
       box(home,"#ab7952",0,.54,1.56,w*.89,.65,.70);
-      if(z===8.1 || z===14.4){
-        if(z===8.1)clothDisplay(home);else wineDisplay(home);
+      if(stock!=="wares"){
+        if(stock==="cloth")clothDisplay(home);else wineDisplay(home);
       }else for(let i=0;i<6;i++){
         const px=(i-2.5)*w*.13;
         cyl(home,i%2?"#ba8753":"#7e9b8d",px,1.0,1.57,.08,.13,.25,7);
