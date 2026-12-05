@@ -657,7 +657,56 @@ function addCityWalls(env:T.Group, daylightPeople:T.Group) {
     }
   }
 }
-function civilian(color:string,hat:boolean,variant:number) {
+// Work bays flank the west gate lane, inside the riverside footpath.
+const woodcutters=[
+  {x:-26.6,z:4.3,yaw:-1.1,coat:"#a25543"},
+  {x:-25.65,z:6.0,yaw:.74,coat:"#667b75"},
+  {x:-26.1,z:11.2,yaw:-1.55,coat:"#916146"}
+];
+const logPile={x:-26.8,z:13.1};
+function makeWoodlot(daylight:T.Group, scene:T.Scene, walking:TownWalking){
+  const props=new T.Group();
+  const swings=woodcutters.map(({x,z,yaw,coat},i)=>{
+    const worker=civilian(coat,false,i,true);
+    const arms=new T.Group();
+    for(const side of [-1,1]){
+      const grip=.40+side*.10;
+      beam(arms,coat,[side*.16,0,0],[side*.17,-.11,.19],.13);
+      beam(arms,"#ce9e76",[side*.17,-.11,.19],[.01,-.025,grip],.095);
+      rock(arms,"#ce9e76",.01,-.025,grip,.065,.065,.075);
+    }
+    beam(arms,wood,[0,-.04,.17],[0,.035,.91],.078);
+    box(arms,"#555959",0,.035,.84,.095,.19,.20);
+    box(arms,"#a3aaa0",0,-.072,.87,.08,.09,.24);
+    const swing=batch(arms);swing.name="woodsman-swing";
+    swing.position.set(0,.72,.02);worker.add(swing);
+    worker.position.set(x,.04,z);worker.rotation.y=yaw;
+    worker.name="west-gate-woodsman";daylight.add(worker);
+    const sx=x+.90*Math.sin(yaw),sz=z+.90*Math.cos(yaw);
+    cyl(props,"#785139",sx,.24,sz,.285,.40,.44,9);
+    cyl(props,"#d8ab70",sx,.47,sz,.278,.28,.026,9);
+    cyl(props,"#b68553",sx,.489,sz,.16,.16,.014,9);
+    for(let k=0;k<4;k++){
+      const chip=box(props,"#c99c66",sx+.44*Math.cos(i+2*k),.053,sz+.55*Math.sin(i+2*k),.13,.045,.066);
+      chip.rotation.y=k+i;
+    }
+    walking.block(Math.min(x,sx)-.32,Math.min(z,sz)-.32,Math.max(x,sx)+.32,Math.max(z,sz)+.32);
+    return swing;
+  });
+  for(const [dx,y] of [[-.37,.23],[0,.23],[.37,.23],[-.19,.55],[.19,.55],[0,.87]]){
+    const x=logPile.x+dx,z=logPile.z+dx*.4;
+    cyl(props,"#80563b",x,y,z,.19,.21,1.95,9).rotation.x=Math.PI/2;
+    for(const end of [-1,1])cyl(props,"#d6aa77",x,y,z+end*.98,.17,.17,.018,9).rotation.x=Math.PI/2;
+  }
+  walking.block(logPile.x-.62,logPile.z-1.25,logPile.x+.62,logPile.z+1.25);
+  const timber=batch(props);timber.name="west-gate-timber";scene.add(timber);
+  return (time:number)=>swings.forEach((arm,i)=>{
+    const t=(time*(.54+.055*i)+i*.31)%1;
+    // Lift steadily, strike quickly, then rest the blade on the block.
+    arm.rotation.x=.25-1.93*(T.MathUtils.smoothstep(t,.12,.70)-T.MathUtils.smoothstep(t,.72,.89));
+  });
+}
+function civilian(color:string,hat:boolean,variant:number,workingArms=false) {
   const g=new T.Group();
   cyl(g,color,0,.48,0,.16,.225,.45,9);
   rock(g,color,0,.67,0,.19,.16,.14);
@@ -670,6 +719,7 @@ function civilian(color:string,hat:boolean,variant:number) {
     cyl(g,"#c3a06a",0,1.08,0,.045,.26,.14,12);
   } else rock(g,"#534438",0,1.13,-.065,.084,.091,.085);
   for(const side of [-1,1]) {
+    if(workingArms)continue;
     rock(g,color,side*.18,.61,.02,.074,.125,.08);
     rock(g,skin,side*.19,.49,.045,.062,.068,.065);
   }
@@ -1221,7 +1271,8 @@ export function makeTown() {
   const mountains=makeTownMountains(nightAmount,waterClock,weights);
   scene.add(mountains.group);
   for(const {x,y,z,size,kind} of mountainTreeSites()){
-    if(onSummitWalk(x,z,.90))continue;
+    if(onSummitWalk(x,z,.90) || woodcutters.some(w=>Math.hypot(x-w.x,z-w.z)<1.9)
+      || Math.hypot(x-logPile.x,z-logPile.z)<1.8)continue;
     const onSpur=x>-16 && x<15.1 && z< -25 && z> -42.5;
     plantTree(x,z,size,kind,onSpur?Math.max(y,mountains.groundAt(x,z)):y);
   }
@@ -1261,6 +1312,7 @@ export function makeTown() {
   scene.add(seasonWeather(treeSites,weights,nightAmount,mountains.groundAt));
   const daylightPeople=new T.Group();
   daylightPeople.name="town-daylight-people";scene.add(daylightPeople);
+  const chopWood=makeWoodlot(daylightPeople,scene,walking);
   const workers = ([
     [-45.45,14.1,"#a7614e",.6],[-43.6,16.25,"#72835c",-.95],[-46.2,22.4,"#ad894f",.1],
     [-30.2,9.48,"#647c72",2.0],[-27.9,19.9,"#a78655",.35],[-20.45,32.75,"#9e5945",1.2],
@@ -1635,6 +1687,7 @@ export function makeTown() {
     millWheel.rotation.z+=dt*.42;
     waterClock.value+=dt;
     mountains.update();
+    if(daylightPeople.visible)chopWood(waterClock.value);
     if(daylightPeople.visible)workers.forEach((person,i)=>person.rotation.x=.065*Math.sin(waterClock.value*2.6+i*2.4));
     birds.update(waterClock.value);
     for(const update of windUpdates)update(waterClock.value);
