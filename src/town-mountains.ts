@@ -7,6 +7,7 @@ import { makeSummitSteps, summitSpur } from "./town-summit";
 import { dressMountainLandscape, waterfallPool } from "./town-landscape-detail";
 
 export const eastGateZ = .2, townTileHalf = 25.8;
+export const westGateZ = 8.2, westRoadJunctionX = -29.2;
 export const mountainBounds={minX:-53,maxX:55,minZ:-53,maxZ:35};
 const meadowY=.018, waterY=-.27;
 const sourceZ=-37.4;
@@ -148,9 +149,9 @@ const roads:{w:number;points:XZ[]}[]=[
   {w:1.26,points:[[34.5,1.2],[35.4,6.9],[34.05,14.0],[34.1,20.8],[35.2,27.1],[39,31.05]]},
   {w:1.03,points:[[34.1,20.8],[40,20.6],[46,20.72],[51,19.6]]},
   {w:1.13,points:[[39.2,3.6],[43.8,7],[47.5,9.85],[51.1,10.4]]},
-  {w:1.2,points:[[-27.4,-14.1],[-27.9,-7.0],[-28.8,1.5],[-29.2,8.2],[-29.4,14.6],[-29,21.3],[-28.8,25.3],[-26.75,28.2],[-23.1,29.3]]},
-  {w:.99,points:[[-29.2,8.2],[-32,8.2],[mountainRiverX(8.2)+mountainRiverHalf(8.2)+.7,8.2]]},
-  {w:1.15,points:[[mountainRiverX(8.2)-mountainRiverHalf(8.2)-.66,8.2],[-41,8.55],[-46.5,10.48],[-47.6,14.2],[-45.7,20.1]]},
+  {w:1.2,points:[[-27.4,-14.1],[-27.9,-7.0],[-28.8,1.5],[westRoadJunctionX,westGateZ],[-29.4,14.6],[-29,21.3],[-28.8,25.3],[-26.75,28.2],[-23.1,29.3]]},
+  {w:.99,points:[[westRoadJunctionX,westGateZ],[-32,westGateZ],[mountainRiverX(westGateZ)+mountainRiverHalf(westGateZ)+.7,westGateZ]]},
+  {w:1.15,points:[[mountainRiverX(westGateZ)-mountainRiverHalf(westGateZ)-.66,westGateZ],[-41,8.55],[-46.5,10.48],[-47.6,14.2],[-45.7,20.1]]},
   {w:1.0,points:[[.2,27.6],[.1,31],[-5,32.1],[-10.3,31.25],[-17.9,30.65],[-23.1,29.3]]},
   {w:1.25,points:[[.1,31],[6.4,31.2],[14.9,29.4],[24.6,30.1],[29.3,27.55],[35.2,27.1]]},
 ];
@@ -221,7 +222,7 @@ function dressing() {
   trails.receiveShadow=true;terrainDetails.add(trails);
   for(const [x,z,a,t] of mountainFields)addTownCropBed(g,x,z,t,a);
   const mining=new T.Group();mining.position.set(27.0,0,3.85);addValleyMine(mining);g.add(mining);
-  const cross=8.2, mid=mountainRiverX(cross), span=mountainRiverHalf(cross)+.75;
+  const cross=westGateZ, mid=mountainRiverX(cross), span=mountainRiverHalf(cross)+.75;
   const rise=(x:number)=>.16+.74*(1-(x/span)**2);
   for(let i=0;i<24;i++){
     const x=-span+(i+.5)*span/12,y=rise(x);

@@ -1,6 +1,6 @@
 import { onSummitWalk, summitArch, summitDoorX, summitPavilion } from "./town-summit";
 import { riverSurface } from "./town-water";
-import { eastGateZ, townTileHalf, makeTownMountains, mountainRiverX, mountainRiverHalf, mountainTower, mountainTreeSites } from "./town-mountains";
+import { eastGateZ, westGateZ, westRoadJunctionX, townTileHalf, makeTownMountains, mountainRiverX, mountainRiverHalf, mountainTower, mountainTreeSites } from "./town-mountains";
 import { addTownCropBed } from "./town-crops";
 import { TownWalking } from "./town-walking";
 import { harborBirds } from "./frontier-scenery";
@@ -464,16 +464,21 @@ function riverBoat(covered:boolean) {
   beam(g,wood,[-.88,.53,.15],[-1.33,.08,.56],.043);
   return batch(g);
 }
-export function makeEastGate(){
+function makeSideGate(side:"east"|"west"){
   const gate=new T.Group();
-  gate.name="east-gate";
+  gate.name=side+"-gate";
   addSouthGate(gate,false,true);
   gate.scale.set(1.10,1.07,1.08);
+  if(side==="west"){
+    for(const sign of [-1,1])lantern(gate,sign*1.66,3.64,1.22);
+  }
   const banner=flagCloth(.58,.9,true);
   banner.position.set(.99,5.8,.05);gate.add(banner);
   beam(gate,wood,[.99,5.23,.05],[.99,5.97,.05],.056);
   return gate;
 }
+
+export function makeEastGate(){return makeSideGate("east");}
 
 function addCityWalls(env:T.Group) {
   const span=wallSpan, clay="#bbab99", coping="#9a9286";
@@ -563,23 +568,25 @@ function addCityWalls(env:T.Group) {
       roof(sluice,4.91,2.86,3.79,.79,roofColors);
       continue;
     }
-    if(side===1){
-      const gate=makeEastGate(), center=-eastGateZ, halfOpening=2.82;
-      wall(line,-span+towerEdge,center-halfOpening);
+    if(side===1||side===3){
+      const west=side===3,center=west?westGateZ:-eastGateZ,halfOpening=2.82;
+      const gate=west?makeSideGate("west"):makeEastGate();
+      if(west){
+        // Leave the mid-wall watchtower in its existing bay north of the gate.
+        wall(line,-span+towerEdge,-towerEdge);
+        wall(line,towerEdge,center-halfOpening);
+      }else{
+        wall(line,-span+towerEdge,center-halfOpening);
+      }
       wall(line,center+halfOpening,span-towerEdge);
-      gate.position.x=center;
-      line.add(gate);
+      gate.position.x=center;line.add(gate);
       continue;
     }
-    const opening=side===0?3.13:towerEdge;
-    if(side===0){
-      const mouth=canalX(span),width=2.85;
-      wall(line,-span+towerEdge,mouth-width);wall(line,mouth+width,-opening);
-      const sluice=new T.Group();sluice.position.x=mouth;line.add(sluice);
-      addSouthGate(sluice,false,true);
-    }else wall(line,-span+towerEdge,-opening);
+    const opening=3.13,mouth=canalX(span),width=2.85;
+    wall(line,-span+towerEdge,mouth-width);wall(line,mouth+width,-opening);
+    const sluice=new T.Group();sluice.position.x=mouth;line.add(sluice);
+    addSouthGate(sluice,false,true);
     wall(line,opening,span-towerEdge);
-    if(side!==0)continue;
     const center=0;
     const gate=new T.Group();gate.position.x=center;line.add(gate);
     addSouthGate(gate);
@@ -1066,7 +1073,7 @@ export function makeTown() {
     plantTree(x,z,scale);
   }
   for(const x of [-7.75,7.75])plantTree(x,-15.7,1.05,"blossom");
-  for(const [x,z] of [[-21,-20],[-18.4,-12.1],[-19,-1],[-18.7,8.5],[-19.6,19.5],[-7,11.8],
+  for(const [x,z] of [[-21,-20],[-18.4,-12.1],[-19,-1],[-19.15,10.24],[-19.6,19.5],[-7,11.8],
     [8.7,11.6],[12,-18.8],[18.8,-13],[12.5,-9],[20.9,-8.4],[13.2,-.6],[20,1.7],[12.6,13],[10,20.3]]){
     plantTree(x,z,.80+.24*Math.abs(Math.sin(x*z)));
   }
@@ -1213,7 +1220,7 @@ export function makeTown() {
   mountains.group.add(batch(cottages));
   const workers = ([
     [-45.45,14.1,"#a7614e",.6],[-43.6,16.25,"#72835c",-.95],[-46.2,22.4,"#ad894f",.1],
-    [-30.2,8.4,"#647c72",2.0],[-27.9,19.9,"#a78655",.35],[-20.45,32.75,"#9e5945",1.2],
+    [-30.2,9.48,"#647c72",2.0],[-27.9,19.9,"#a78655",.35],[-20.45,32.75,"#9e5945",1.2],
     [42.95,-8.1,"#99694d",2.3],[47.85,-7.4,"#6b827a",-1.4],[50.4,-4.0,"#a7614e",.3],
     [36.1,12.05,"#9e5945",.50],[40.75,15.95,"#647c72",2.25],[44.1,22.0,"#a78655",.35],
     [35.3,18.65,"#72835c",.37],[44.9,10.35,"#6e7793",1.7]
@@ -1252,7 +1259,14 @@ export function makeTown() {
     banner.position.set(s*3.82,2.88,24.16);env.add(banner);
     box(env,"#a99575",s*3.82,2.9,24.13,.87,.08,.09);
   }
-  // The east gate now leads straight onto the valley floor.
+  // The west gate opens onto the bridge approach. Join the paved lane to the
+  // existing bank-side trail and support the exposed stones beyond the wall.
+  const quayStreetX=-17.5,westLaneWidth=2.04;
+  lane((westRoadJunctionX+quayStreetX)/2,westGateZ,quayStreetX-westRoadJunctionX,westLaneWidth);
+  const apronLength=-wallSpan-westRoadJunctionX;
+  box(env,"#a69c83",westRoadJunctionX+apronLength/2,.061,westGateZ,
+    apronLength,.144,westLaneWidth-.02);
+  // The east gate leads straight onto the valley floor.
   const eastPavingEnd=townTileHalf+1.36;
   lane((19.4+eastPavingEnd)/2,eastGateZ,eastPavingEnd-19.4,2.18);
   scene.add(stonePaving(streets));
