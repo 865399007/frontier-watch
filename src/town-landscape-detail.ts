@@ -1,3 +1,4 @@
+import { plungeFoam } from "./town-water";
 import * as T from "three";
 import { batch, beam, boulder, box, cyl } from "./art";
 
@@ -135,21 +136,7 @@ export function makeSummitSteps(groundAt:(x:number,z:number)=>number, x:number,y
 }
 
 export function waterfallPool(clock:{value:number},night:{value:number},x:number) {
-  const v=new T.Mesh(new T.PlaneGeometry(9.2,9.7),new T.ShaderMaterial({
-    transparent:true, depthWrite:false, uniforms:{clock,night},
-    vertexShader:`varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec2 p;uniform float clock;uniform float night;
-    void main(){
-      vec2 q=vec2(p.x*1.28,(p.y+.04)*1.75);
-      float d=length(q), ang=atan(q.y,q.x);
-      float glow=(1.-smoothstep(.09,.83,d))*.43;
-      float rep=sin(d*35.-clock*3.63+sin(ang*7.)*.66)*.5+.5;
-      float ring=smoothstep(.68,.97,rep)*smoothstep(.04,.22,d)*(1.-smoothstep(.50,.94,d));
-      vec3 tint=mix(vec3(.78,.89,.81),vec3(.33,.47,.54),night);
-      gl_FragColor=vec4(tint,clamp(glow+ring*.57,0.,.7));
-      #include <colorspace_fragment>
-    }`
-  }));
+  const v=new T.Mesh(new T.PlaneGeometry(9.2,9.7),plungeFoam(clock,night));
   v.name="waterfall-pool-ripples";v.position.set(x,-.249,-36.34);v.rotation.x=-Math.PI/2;
   v.renderOrder=2;
   return v;

@@ -1,3 +1,4 @@
+import { riverSurface } from "./town-water";
 import { eastGateZ, townTileHalf, makeTownMountains, mountainRiverX, mountainRiverHalf, mountainTower, mountainTreeSites } from "./town-mountains";
 import { addTownCropBed } from "./town-crops";
 import { TownWalking } from "./town-walking";
@@ -318,10 +319,12 @@ function bridgeHeight(x:number,z:number) {
   return Math.max(0,1-offset*offset)*1.46;
 }
 function addRiver(env:T.Group, scene:T.Scene, night:{value:number}) {
-  const vertices:number[]=[];
+  const vertices:number[]=[],uv:number[]=[];
+  const strip=(a:number,b:number)=>uv.push(0,a,0,b,1,a,1,a,0,b,1,b);
   for(let z=-20;z<23;z+=.5){
     const next=z+.5, l=canalX(z)-canalWidth(z), r=canalX(z)+canalWidth(z);
     const nl=canalX(next)-canalWidth(next), nr=canalX(next)+canalWidth(next);
+    strip(z,next);
     vertices.push(l,.18,z,nl,.18,next,r,.18,z,r,.18,z,nl,.18,next,nr,.18,next);
     beam(env,"#c5b89c",[l,.31,z],[nl,.31,next],.38);
     beam(env,"#c5b89c",[r,.31,z],[nr,.31,next],.38);
@@ -336,8 +339,13 @@ function addRiver(env:T.Group, scene:T.Scene, night:{value:number}) {
   ]);
   let lastLeft=new T.Vector3(mouth-canalWidth(wallSpan),.18,wallSpan);
   let lastRight=new T.Vector3(mouth+canalWidth(wallSpan),.18,wallSpan);
+  let downstream=wallSpan;
+  let previous=outlet.getPoint(0);
   for(let i=1;i<=44;i++){
     const t=i/44,center=outlet.getPoint(t),dir=outlet.getTangent(t);
+    const next=downstream+center.distanceTo(previous);
+    strip(downstream,next);
+    downstream=next;previous=center;
     const offset=new T.Vector3(dir.z,0,-dir.x).normalize().multiplyScalar(1.9+.25*Math.sin(t*7));
     const left=center.clone().sub(offset),right=center.clone().add(offset);
     for(const p of [left,right]){
@@ -355,25 +363,8 @@ function addRiver(env:T.Group, scene:T.Scene, night:{value:number}) {
   const water=new T.BufferGeometry();
   water.setAttribute("position",new T.Float32BufferAttribute(vertices,3));water.computeVertexNormals();
   const clock={value:0};
-  const waterMaterial=new T.ShaderMaterial({
-    uniforms:{clock,night},
-    vertexShader:`varying vec2 river; void main(){river=position.xz;
-      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-    fragmentShader:`varying vec2 river; uniform float clock; uniform float night;
-      void main(){
-        float bank=-12.7+1.65*sin((river.y-2.0)*.115);
-        float width=2.0+1.34*exp(-pow(abs(river.y+15.0),2.0)/18.0);
-        float margin=smoothstep(.48,1.0,abs(river.x-bank)/width);
-        float wave=sin(river.y*9.0+sin(river.x*3.1+clock*.28)*1.7-clock*.82);
-        float flicker=smoothstep(.84,.98,wave)*smoothstep(.3,.85,sin(river.x*7.0+river.y*2.1));
-        vec3 col=mix(vec3(.11,.43,.50),vec3(.31,.62,.57),margin*.8);
-        col=mix(col,vec3(.065,.40,.45),smoothstep(23.,31.,river.y));
-        col=mix(col,vec3(.019,.061,.095)+margin*.018,night);
-        gl_FragColor=vec4(col+flicker*mix(.11,.045,night),1.);
-        #include <colorspace_fragment>
-      }`
-  });
-  scene.add(new T.Mesh(water,waterMaterial));
+  water.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+  scene.add(new T.Mesh(water,riverSurface(clock,night)));
   for(const z of crossings){
     const mid=canalX(z), span=canalWidth(z)+.68, step=span/8;
     for(let i=0;i<16;i++){

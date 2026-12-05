@@ -1,3 +1,4 @@
+import { riverSurface, cascadeSurface } from "./town-water";
 import * as T from "three";
 import { batch, beam, boulder, box } from "./art";
 import { addTownCropBed, type CropStage } from "./town-crops";
@@ -269,29 +270,6 @@ function dressing() {
   return terrainDetails;
 }
 
-function waterMaterial(clock:Clock,night:Clock,fall:boolean) {
-  return new T.ShaderMaterial({uniforms:{clock,night},side:T.DoubleSide,
-    vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:fall?`varying vec2 v;uniform float clock;uniform float night;
-      void main(){
-        float stream=sin(v.x*26.7+sin(v.y*7.0-clock*.8)*1.14)*.5+.5;
-        float veil=smoothstep(.14,.91,stream);
-        float foam=sin(v.y*38.-clock*9.+sin(v.x*13.1)*1.4)*.5+.5;
-        vec3 col=mix(vec3(.31,.58,.61),vec3(.78,.89,.86),veil*.37+foam*.37);
-        col=mix(col,col*vec3(.25,.42,.57),night*.81);
-        gl_FragColor=vec4(col,1.);
-        #include <colorspace_fragment>
-      }`:`varying vec2 v;uniform float clock;uniform float night;
-      void main(){
-        float bank=smoothstep(.50,1.,abs(v.x-.5)*2.);
-        float wake=sin(v.y*5.2-clock*1.55+sin(v.x*17.)*2.2);
-        float gleam=smoothstep(.83,.98,wake)*smoothstep(.46,.92,sin(v.x*29.+v.y*.88));
-        vec3 day=mix(vec3(.033,.35,.42),vec3(.25,.61,.52),bank*.82);
-        vec3 dusk=vec3(.023,.071,.103)+bank*.019;
-        gl_FragColor=vec4(mix(day,dusk,night)+gleam*mix(.084,.033,night),1.);
-        #include <colorspace_fragment>
-      }`});
-}
 function waterfalls(clock:Clock,night:Clock,cliffs:T.Group) {
   const g=new T.Group(),props=new T.Group();g.name="mountain-waterfalls";
   const lower=mountainRiverX(sourceZ+1.0);
@@ -309,7 +287,7 @@ function waterfalls(clock:Clock,night:Clock,cliffs:T.Group) {
     [-32.15,1.15,-38.50,2.05,1.25,2.35,0]]){
     const r=boulder(props,colors[t],x,y,z,w,h,d);r.rotation.y=x*.59;
   }
-  const material=waterMaterial(clock,night,true);
+  const material=cascadeSurface(clock,night);
   const ray=new T.Raycaster(undefined,new T.Vector3(0,0,-1),0,26);
   const channel=new T.Group();channel.add(cliffs.clone(),props.clone());channel.updateMatrixWorld(true);
   for(const {width,points} of lines){
@@ -374,7 +352,7 @@ export function makeTownMountains(night:Clock,clock:Clock){
   const surfaces=terrain();
   const floor=new T.Mesh(surfaces.ground,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1}));
   floor.name="continuous-town-terrain";floor.receiveShadow=true;group.add(floor);
-  const river=new T.Mesh(surfaces.water,waterMaterial(clock,night,false));
+  const river=new T.Mesh(surfaces.water,riverSurface(clock,night));
   river.name="mountain-river";group.add(river);
   const hills=new T.Group(),mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1});
   for(const p of ridges)hills.add(new T.Mesh(ridgeStart(p),mat));
