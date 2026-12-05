@@ -6,7 +6,7 @@ import {
 import { armoryImage, type ArmoryArt } from "./armory-art";
 import { towers, type Branch, type TowerId } from "./data";
 import { attackInterval, attackMultiplier, guardHP, range, splashRadius, type Tower } from "./game";
-import { readResearch } from "./research";
+import { readResearch, researchKey } from "./research";
 import { stages, stats } from "./tower-stats";
 import "./armory.css";
 
@@ -45,7 +45,7 @@ const fmt=(n:number)=>Number(n.toFixed(3)).toString();
 const label=(k:GemKey)=>gems[gemType(k)].name+" "+gradeName[gemGrade(k)];
 const families=Object.keys(towers) as TowerId[];
 const marketTabs=[{name:"宝石",art:"power"},{name:"战备道具",art:"bag"}] as const;
-const stationTabs=[{name:"宝石镶嵌",art:"socket"},{name:"科技研习",art:"forge"}] as const;
+const stationTabs=[{name:"宝石镶嵌",art:"socket"},{name:"科技树",art:"forge"}] as const;
 function towerImage(icons:Record<string,string>,tower:TowerId){
   const image=new Image();
   image.src=icons[tower];image.alt="";image.className="armory-tower-image";image.draggable=false;
@@ -108,12 +108,16 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
       "墨玉购买指定 I 级宝石或战备，3 张寻宝签抽一次。",
       "宝石寻宝掉落 I–III 级。连续未抽到时，第 6 抽保底 II 级以上，第 20 抽保底 III 级。",
       "库存里的战备可加入携带栏，每局最多携带两种。",
+    ] : station===1 ? [
+      "每个塔系有两条独立路线。每级消耗 1 点，先点亮同路线前一级。",
+      "开局有 3 点，每新增一颗关卡最佳星再得 1 点。四个塔系共用。",
+      "点已研究的末级可免费退点。进关时使用当前研究配置。",
     ] : [
       "选择塔系，再点镶嵌孔。第二孔累计 12 颗关卡最佳星开启。",
       "镶嵌对该塔系的全部防御塔和进阶生效，出战后锁定。",
       "选择背包里的宝石可看详情。同名同级两颗未镶嵌宝石可以合成。",
     ];
-    detail(kind==="market"?"珍宝阁 · 图例":"军器监 · 图例",lines.map(x=>element("p",x)));
+    detail(kind==="market"?"珍宝阁 · 图例":station===1?"科技树 · 图例":"军器监 · 图例",lines.map(x=>element("p",x)));
   }
   function tileArt(name:string,art:ArmoryArt,onClick:()=>void,grade?:number,count?:number){
     const b=iconButton(name,art,onClick,{className:"armory-tile-art"});
@@ -276,5 +280,5 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
     if(station===0)equip.replaceChildren(towerTray(),altar(a),backpack(a));
   }
   render();
-  window.addEventListener("storage",e=>{if(e.key===armoryKey)render();});
+  window.addEventListener("storage",e=>{if(e.key===armoryKey || e.key===researchKey)render();});
 }

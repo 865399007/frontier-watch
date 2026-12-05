@@ -3,6 +3,8 @@ import { mission, missions } from "./missions";
 import type { PlatformAdapter } from "./platform";
 
 export type Training = { power: number; specialty: number };
+export type ResearchTrack = keyof Training;
+export type ResearchAction = "learn" | "refund";
 export type Research = Partial<Record<TowerId, Training>>;
 export const maxRank = 5;
 export const researchKey = "frontier.tower-research";
@@ -22,10 +24,10 @@ export function researchBudget(platform: PlatformAdapter) {
 export function spentPoints(ranks: Research) {
   return Object.values(ranks).reduce((sum, t) => sum + t.power + t.specialty, 0);
 }
-export function readResearch(budget: number): Research {
+export function readResearch(budget: number, store?: Pick<Storage,"getItem">): Research {
   const result: Research = {};
   try {
-    const saved = JSON.parse(localStorage.getItem(researchKey) || "{}");
+    const saved = JSON.parse((store??localStorage).getItem(researchKey) || "{}");
     for (const id of Object.keys(towers) as TowerId[]) {
       const training = {power: 0, specialty: 0};
       for (const stat of ["power", "specialty"] as const) {
@@ -37,4 +39,30 @@ export function readResearch(budget: number): Research {
     }
   } catch {}
   return result;
+}
+
+export type ResearchNodeState = "locked"|"ready"|"learned"|"funds";
+export function researchNodeState(ranks:Research,budget:number,tower:TowerId,track:ResearchTrack,level:number):ResearchNodeState {
+  if(!Number.isInteger(level) || level<1 || level>maxRank)return "locked";
+  const rank=ranks[tower]?.[track]??0;
+  if(level<=rank)return "learned";
+  if(level!==rank+1)return "locked";
+  return spentPoints(ranks)<budget?"ready":"funds";
+}
+
+export function selectResearchRank(ranks:Research,budget:number,tower:TowerId,track:ResearchTrack,level:number,action:ResearchAction):Research|false {
+  const current=ranks[tower]??{power:0,specialty:0};
+  const state=researchNodeState(ranks,budget,tower,track,level);
+  if(action==="learn" ? state!=="ready" : state!=="learned" || level!==current[track])return false;
+  return {...ranks,[tower]:{...current,[track]:current[track]+(action==="learn"?1:-1)}};
+}
+
+export function saveResearchRank(budget:number,tower:TowerId,track:ResearchTrack,level:number,action:ResearchAction,store?:Pick<Storage,"getItem"|"setItem">){
+  try {
+    store??=localStorage;
+    const next=selectResearchRank(readResearch(budget,store),budget,tower,track,level,action);
+    if(!next)return false;
+    store.setItem(researchKey,JSON.stringify(next));
+    return true;
+  } catch {return false;}
 }
