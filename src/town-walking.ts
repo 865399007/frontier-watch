@@ -59,7 +59,7 @@ export class TownWalking {
     if (best < 0) throw new Error("No walkable town street");
     return best;
   }
-  private search(start: number, goal: number, avoidPeople: boolean, previous = -1) {
+  private search(start: number, goal: number, avoidPeople: boolean, previous = -1, allowed?: (cell:number)=>boolean) {
     this.parent.fill(-1);
     this.parent[start] = start;
     this.queue[0] = start;
@@ -68,7 +68,7 @@ export class TownWalking {
       const cell = this.queue[read++];
       if (cell === goal) break;
       for (const n of this.links[cell]) {
-        if (this.parent[n] !== -1 || (avoidPeople && this.occupied[n])) continue;
+        if (this.parent[n] !== -1 || (avoidPeople && this.occupied[n]) || (allowed && !allowed(n))) continue;
         if (cell === start && n === previous) continue;
         this.parent[n] = cell;
         this.queue[write++] = n;
@@ -97,9 +97,9 @@ export class TownWalking {
   }
   // Store a whole detour. A pedestrian leaving a queue must finish passing
   // it before reconsidering the original, shorter way through the queue.
-  plan(start: number, goal: number, previous: number, seed: number) {
-    let count = this.search(start,goal,true,previous);
-    if (count === 1 && previous >= 0) count = this.search(start,goal,true);
+  plan(start: number, goal: number, previous: number, seed: number, allowed?: (cell:number)=>boolean) {
+    let count = this.search(start,goal,true,previous,allowed);
+    if (count === 1 && previous >= 0) count = this.search(start,goal,true,-1,allowed);
     let end = goal;
     if (this.parent[end] < 0) {
       // The destination is occupied or cut off. Walk to a reachable side

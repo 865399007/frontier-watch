@@ -394,6 +394,11 @@ test("市民选择完整绕行路线，保留占位并在死巷中让行", () =>
   assert.equal(streets.reserve(blocker),false);
   const exit = route[0];
   assert.equal(streets.plan(start,goal,exit,0).at(-1),exit);
+  // A resident confined to the first street must wait if the only detour leaves it.
+  const inside=(cell:number)=>streets.z(cell)===0;
+  assert.deepEqual(streets.plan(start,goal,exit,0,inside),[]);
+  streets.release(blocker);
+  assert.equal(streets.plan(start,goal,blocker,0,inside)[0],goal);
 });
 
 test("八个进阶的十八项技能分别购买三级，全部计入出售",()=>{

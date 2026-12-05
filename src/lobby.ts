@@ -3,6 +3,7 @@ import { heroes, heroIds, selectedHero } from "./heroes";
 import { mission, missions } from "./missions";
 import { branches, towers, type TowerId } from "./data";
 import { PlatformAdapter } from "./platform";
+import { svg } from "./icons";
 
 export function setupLobby(platform: PlatformAdapter, icons: Record<string, string>) {
   const home = document.querySelector<HTMLElement>("#mission-home")!;
@@ -44,21 +45,27 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
     row.append(details);
     return row;
   }
-  home.querySelector("#shop-page .page-content")!.append(...towerIds.map(id =>
-    card(towers[id].name, towers[id].desc + " · 建造 " + towers[id].cost + " 金币", icons[id])));
+  home.querySelector("#shop-page .page-content")!.append(...towerIds.map(id => {
+    const tower=towers[id];
+    const entry=card(tower.name,tower.desc,icons[id]);
+    const cost=document.createElement("div");
+    cost.className="build-cost";
+    cost.innerHTML=svg("coin")+"建造 <strong>"+tower.cost+"</strong> 金币";
+    entry.lastElementChild!.append(cost);
+    return entry;
+  }));
   const tech = home.querySelector<HTMLElement>("#tech-page .page-content")!;
   const budget = researchBudget(platform);
   function showResearch() {
     const ranks = readResearch(budget);
     const available = budget - spentPoints(ranks);
     const summary = document.createElement("header");
-    summary.innerHTML = '<strong aria-live="polite">可用科技点　' + available +
-      '</strong><span>初始 3 点，每新增一颗关卡最佳星再得 1 点。每级消耗 1 点，可免费退点。</span>';
+    summary.innerHTML = '<strong aria-live="polite">可用科技点 <b>' + available +
+      '</b></strong><span>初始 3 点，每新增一颗关卡最佳星再得 1 点。每级消耗 1 点，可免费退点。</span>';
     tech.replaceChildren(summary);
     for (const id of towerIds) {
       const training = ranks[id] ?? {power:0, specialty:0};
       const entry = card(towers[id].name, branches[id].map(b => b.name).join(" / "), icons[id]);
-      const detail = entry.lastElementChild!;
       for (const stat of ["power","specialty"] as const) {
         const rank = training[stat];
         const line = document.createElement("div");
@@ -91,7 +98,7 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
             line.append(value);
           }
         }
-        detail.append(line);
+        entry.append(line);
       }
       tech.append(entry);
     }

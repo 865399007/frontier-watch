@@ -513,7 +513,7 @@ function makeSideGate(side:"east"|"west"){
 
 export function makeEastGate(){return makeSideGate("east");}
 
-function addCityWalls(env:T.Group) {
+function addCityWalls(env:T.Group, daylightPeople:T.Group) {
   const span=wallSpan, clay="#bbab99", coping="#9a9286";
   function wall(parent:T.Group,start:number,end:number,firstCourse=0) {
     const length=end-start,mid=(start+end)/2;
@@ -622,8 +622,14 @@ function addCityWalls(env:T.Group) {
     wall(line,opening,span-towerEdge);
     const center=0;
     const gate=new T.Group();gate.position.x=center;line.add(gate);
-    addSouthGate(gate);
+    addSouthGate(gate,false);
     gate.scale.set(1.19,1.1,1.08);
+    const guards=new T.Group();
+    guards.add(gateGuard(-1),gateGuard(1));
+    const sentries=batch(guards);
+    sentries.name="south-gate-sentries";
+    gate.add(sentries);
+    daylightPeople.attach(sentries);
   }
   for(const x of [-span,span])for(const z of [-span,0,span]){
     if(x===span && z===0)continue; // The east gate takes the place of the old central bastion.
@@ -1251,6 +1257,8 @@ export function makeTown() {
   for(const {x,z} of treeSites)walking.block(x-.18,z-.18,x+.18,z+.18);
   mountains.group.add(seasonBatch(batch(cottages),"roof",weights));
   scene.add(seasonWeather(treeSites,weights,nightAmount,mountains.groundAt));
+  const daylightPeople=new T.Group();
+  daylightPeople.name="town-daylight-people";scene.add(daylightPeople);
   const workers = ([
     [-45.45,14.1,"#a7614e",.6],[-43.6,16.25,"#72835c",-.95],[-46.2,22.4,"#ad894f",.1],
     [-30.2,9.48,"#647c72",2.0],[-27.9,19.9,"#a78655",.35],[-20.45,32.75,"#9e5945",1.2],
@@ -1262,7 +1270,7 @@ export function makeTown() {
     walking.block(x-.20,z-.20,x+.20,z+.20);
     person.position.set(x,.12,z);
     person.rotation.y=angle;
-    mountains.group.add(person);
+    daylightPeople.add(person);
     return person;
   });
   const birds=harborBirds(13,7,.23);
@@ -1308,7 +1316,7 @@ export function makeTown() {
   const southSpan=southGateBridge(paving.material),eastSpan=gateBridge(eastBridge);
   southSpan.name="south-gate-moat-bridge";eastSpan.name="east-gate-moat-bridge";
   scene.add(paving,southSpan,eastSpan);
-  addCityWalls(env);
+  addCityWalls(env,daylightPeople);
   const portal = new T.Group();
   portal.name="south-bank-portal";
   portal.position.set(southBridge.x,.22,(outerBridgeEnd+entranceEnd)/2);
@@ -1340,6 +1348,8 @@ export function makeTown() {
   }
   const portalPoint = new T.Vector3();
   const portalButton = document.getElementById("town-portal")!;
+  const townPage=document.getElementById("town-page")!;
+  let markerZoom=0;
   const loader=new GLTFLoader();
   const shrubsPerBed=6;
   loader.loadAsync(new URL("./shrubs/Rounded.glb",import.meta.url).href).then(({scene:model})=>{
@@ -1482,10 +1492,11 @@ export function makeTown() {
     [[-8.7,-10.2],[summitDoorX,-23.4],[-7.54,-29.37],[.02,-32.0],[3.96,-36.6],[-4.65,-40.1],[-7.54,-29.37],[-8.7,-10.2]]
   ];
   walking.keepConnected(0,12);
+  const insideWalls=(cell:number)=>Math.abs(walking.x(cell))<wallSpan-1 && Math.abs(walking.z(cell))<wallSpan-1;
   const walkers=Array.from({length:50},(_,i)=>{
     const model=models[i%models.length].clone();
-    (i<40?scene:nightLights).add(model);
-    const outdoors=i%10>=6;
+    const outdoors=i<40 && i%10>=6;
+    (outdoors?daylightPeople:i<40?scene:nightLights).add(model);
     const region=(Math.floor(i/10)+i%10-6)%excursions.length;
     const route=(outdoors?excursions[region]:routes[i%routes.length]).slice();
     model.name=outdoors?"town-traveller":"town-resident";
@@ -1496,7 +1507,7 @@ export function makeTown() {
     model.position.set(walking.x(cell),walking.height(cell),walking.z(cell));
     const active=i<40;
     if(!active)walking.release(cell);
-    return {model,goals,active,index:(index+1)%goals.length,cell,next:cell,path:[] as number[],previous:-1,plans:i,yielding:false,wait:0,speed:.77+(i%4)*.11,phase:i*1.7};
+    return {model,goals,active,allowed:outdoors?undefined:insideWalls,index:(index+1)%goals.length,cell,next:cell,path:[] as number[],previous:-1,plans:i,yielding:false,wait:0,speed:.77+(i%4)*.11,phase:i*1.7};
   });
   const nightButton=document.querySelector<HTMLButtonElement>("#town-night")!;
   const mapElement=document.getElementById("map")!;
@@ -1527,6 +1538,7 @@ export function makeTown() {
   function paintTime(t:number){
     const lamps=T.MathUtils.smoothstep(t,.20,.92);
     nightAmount.value=t;nightLights.visible=lamps>0;
+    daylightPeople.visible=t<.65;
     paperMaterial.color.copy(unlitPaper).multiplyScalar(1-lamps);
     paperMaterial.emissiveIntensity=lamps;
     rim.opacity=1-.45*t;
@@ -1559,7 +1571,7 @@ export function makeTown() {
   function moveResidents(dt:number){
     for(const w of walkers){
       const p=w.model.position;
-      if(w.model.parent===nightLights && !nightLights.visible){
+      if(!w.model.parent!.visible){
         if(w.active){
           walking.release(w.cell);walking.release(w.next);w.active=false;
         }
@@ -1575,7 +1587,7 @@ export function makeTown() {
         if(w.wait<=0){
           if(!w.path.length){
             w.plans++;
-            w.path=walking.plan(w.cell,w.goals[w.index],w.previous,Math.imul(w.plans,2654435761)>>>0);
+            w.path=walking.plan(w.cell,w.goals[w.index],w.previous,Math.imul(w.plans,2654435761)>>>0,w.allowed);
           }
           const target=w.path[w.path.length-1];
           if(target!==undefined && walking.reserve(target)){
@@ -1622,7 +1634,7 @@ export function makeTown() {
     millWheel.rotation.z+=dt*.42;
     waterClock.value+=dt;
     mountains.update();
-    workers.forEach((person,i)=>person.rotation.x=.065*Math.sin(waterClock.value*2.6+i*2.4));
+    if(daylightPeople.visible)workers.forEach((person,i)=>person.rotation.x=.065*Math.sin(waterClock.value*2.6+i*2.4));
     birds.update(waterClock.value);
     for(const update of windUpdates)update(waterClock.value);
     voyage+=dt*.071;
@@ -1648,6 +1660,10 @@ export function makeTown() {
     camera.setViewOffset(w,h,offsetX,offsetY,w,h);
     camera.updateProjectionMatrix();
     renderer.render(scene,camera);
+    if(markerZoom!==camera.zoom){
+      markerZoom=camera.zoom;
+      townPage.style.setProperty("--marker-scale",String(Math.min(markerZoom,1.65)));
+    }
     for (const {button,anchor} of facilities) {
       portalPoint.copy(anchor).project(camera);
       button.style.left = ((1 + portalPoint.x) * w / 2) + "px";
@@ -1656,7 +1672,8 @@ export function makeTown() {
     portalPoint.copy(portal.position).project(camera);
     portalButton.style.left = ((1 + portalPoint.x) * w / 2) + "px";
     portalButton.style.top = ((1 - portalPoint.y) * h / 2) + "px";
-    portalButton.style.setProperty("--portal-hit-size", Math.max(44, portal.scale.x * w * camera.zoom / half) + "px");
+    const portalRadius=portal.scale.x*w*camera.zoom/(2*half);
+    portalButton.style.setProperty("--portal-radius",portalRadius+"px");
   };
   const targets = facilities.map(f => f.model.children[0]);
   return {render, pick: (ray:T.Raycaster) => ray.intersectObjects(targets,false)[0]?.object.name};
