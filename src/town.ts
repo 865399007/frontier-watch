@@ -657,13 +657,13 @@ function addCityWalls(env:T.Group, daylightPeople:T.Group) {
     }
   }
 }
-// Work bays flank the west gate lane, inside the riverside footpath.
+// A clearing in the forest across the main river, north of the wooden bridge.
 const woodcutters=[
-  {x:-26.6,z:4.3,yaw:-1.1,coat:"#a25543"},
-  {x:-25.65,z:6.0,yaw:.74,coat:"#667b75"},
-  {x:-26.1,z:11.2,yaw:-1.55,coat:"#916146"}
+  {x:-46.2,z:-.5,yaw:-1.1,coat:"#a25543"},
+  {x:-43.85,z:1.45,yaw:.74,coat:"#667b75"},
+  {x:-47.65,z:3.6,yaw:-1.55,coat:"#916146"}
 ];
-const logPile={x:-26.8,z:13.1};
+const logPile={x:-44.65,z:4.6};
 function makeWoodlot(daylight:T.Group, scene:T.Scene, walking:TownWalking){
   const props=new T.Group();
   const swings=woodcutters.map(({x,z,yaw,coat},i)=>{
