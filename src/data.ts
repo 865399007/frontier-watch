@@ -77,9 +77,9 @@ export const branches = {
   cannon:paths("cannon","重型雷石，大范围爆炸","碎石散射，覆盖多个地面落点")
 };
 export const enemyTypes = {
-  goblin: { name: "哥布林", hp: 55, speed: 1.35, armor: 0, reward: 8, leak: 1 },
+  goblin: { name: "山魈", hp: 55, speed: 1.35, armor: 0, reward: 8, leak: 1 },
   wolf: {
-    name: "狼骑兵",
+    name: "荒狼骑",
     hp: 77,
     speed: 2.15,
     armor: 0.06,
@@ -87,16 +87,16 @@ export const enemyTypes = {
     leak: 1,
   },
   orc: {
-    name: "盾牌兽人",
+    name: "藤盾山傀",
     hp: 155,
     speed: 1.08,
     armor: 0.65,
     reward: 14,
     leak: 2,
   },
-  bat: { name: "飞行蝙蝠", hp: 65, speed: 1.9, armor: 0, reward: 9, leak: 1 },
+  bat: { name: "暮翼蝠", hp: 65, speed: 1.9, armor: 0, reward: 9, leak: 1 },
   stone: {
-    name: "石巨人",
+    name: "碑石精",
     hp: 430,
     speed: 0.84,
     armor: 0.36,
@@ -104,7 +104,7 @@ export const enemyTypes = {
     leak: 3,
   },
   king: {
-    name: "腐化树王",
+    name: "老槐妖王",
     hp: 2300,
     speed: 0.73,
     armor: 0.38,

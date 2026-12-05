@@ -19,6 +19,8 @@ if(!output) throw new Error("Specify the GLB output directory.");
 await mkdir(output,{recursive:true});
 const exporter=new GLTFExporter();
 const loader=new GLTFLoader();
+const filenames={goblin:"shanxiao",wolf:"wolf-rider",orc:"rattan-puppet",
+  bat:"dusk-bat",stone:"waystone-spirit",king:"locust-tree-king"};
 for(const id of enemyModelIds){
   const model=makeEnemyModel(id);
   const isBat=id==="bat";
@@ -51,7 +53,7 @@ for(const id of enemyModelIds){
   const mixer=new T.AnimationMixer(scene);
   mixer.clipAction(animations[0]).play();
   mixer.update(duration*.23);
-  const path=join(output,id+".glb");
+  const path=join(output,filenames[id]+".glb");
   await writeFile(path,new Uint8Array(glb));
   let draws=0,triangles=0;
   model.traverse(o=>{if(o.isMesh){draws++;triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});
