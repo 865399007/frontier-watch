@@ -76,16 +76,14 @@ function distanceToFlight(f:Flight,x:number,z:number){
 }
 const treadCount=(f:Flight)=>Math.max(Math.ceil(f.length/.49),Math.ceil((f.b.y-f.a.y)/.24));
 
-// Return the top of the actual tread or landing. Keep feet inside the rails
-// and leave the pavilion footprint clear on the broad viewing terrace.
+// Each visible flight has one continuous walking plane joining its two landings.
 export function summitWalkHeight(x:number,z:number):number|undefined{
   if(z < -40.55 || z > -23.72 || x < -12 || x > 4.4)return;
   for(const f of flights){
     const along=(x-f.a.x)*f.dx+(z-f.a.z)*f.dz;
     const across=(x-f.a.x)*f.dz-(z-f.a.z)*f.dx;
     if(along<0 || along>f.length || Math.abs(across)>f.half-.28)continue;
-    const n=treadCount(f),t=Math.min(n,Math.floor(along/f.length*n)+1)/n;
-    return T.MathUtils.lerp(f.a.y,f.b.y,t);
+    return T.MathUtils.lerp(f.a.y,f.b.y,along/f.length);
   }
   if(edgeDistance(x,z,foot)===0)return foot[0].y;
   for(const court of courts)if(edgeDistance(x,z,court)===0)return court[0].y;

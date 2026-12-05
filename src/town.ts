@@ -2,6 +2,7 @@ import { townSeasonControl, seasonMaterial, seasonBatch, type SeasonWeights } fr
 import { seasonWeather } from "./town-season-weather";
 import { onSummitWalk, summitWalkHeight, summitArch, summitDoorX, summitPavilion } from "./town-summit";
 import { southBridge, eastBridge, gateBridge, moatWater } from "./town-moat";
+import { southGateBridge, townBrickColors, townPavingRepeat } from "./town-masonry";
 import { riverSurface } from "./town-water";
 import { eastGateZ, westGateZ, westRoadJunctionX, townTileHalf, makeTownMountains, valleyWalkHeight, mountainRiverX, mountainRiverHalf, mountainTower, mountainTreeSites } from "./town-mountains";
 import { addTownCropBed } from "./town-crops";
@@ -795,10 +796,9 @@ function stonePaving(areas:number[][]){
   ctx.fillStyle="#838782";ctx.fillRect(0,0,512,512);
   let seed=923;
   const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-  const stone=["#aeb3af","#b5b8b4","#a8afac","#b2b5af","#aab1b0"];
   for(let row=0;row<8;row++)for(let col=0;col<4;col++){
     const x=col*128+(row%2)*64,y=row*64,chip=1+random()*4;
-    const color=stone[Math.floor(random()*stone.length)];
+    const color=townBrickColors[Math.floor(random()*townBrickColors.length)];
     for(const left of x>384?[x,x-512]:[x]){
       ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(left+2+chip,y+2);
       ctx.lineTo(left+125,y+2);ctx.lineTo(left+126,y+60);
@@ -818,7 +818,7 @@ function stonePaving(areas:number[][]){
       const x=spans[j][0];let endX=spans[j][2];
       while(j+1<spans.length && spans[j+1][0]<=endX)endX=Math.max(endX,spans[++j][2]);
       for(const [px,pz] of [[x,z],[x,endZ],[endX,z],[endX,z],[x,endZ],[endX,endZ]]){
-        vertices.push(px,.143,pz);uv.push(px/4.4,pz/4.4);
+        vertices.push(px,.143,pz);uv.push(px/townPavingRepeat,pz/townPavingRepeat);
       }
     }
   }
@@ -1302,12 +1302,13 @@ export function makeTown() {
   box(env,"#a69c83",westRoadJunctionX+apronLength/2,.061,westGateZ,
     apronLength,.144,westLaneWidth-.02);
   // The east gate leads straight onto the valley floor.
-  const southSpan=gateBridge(southBridge),eastSpan=gateBridge(eastBridge);
-  southSpan.name="south-gate-moat-bridge";eastSpan.name="east-gate-moat-bridge";
-  scene.add(southSpan,eastSpan);
   const eastPavingEnd=eastBridge.x-eastBridge.halfSpan;
   lane((19.4+eastPavingEnd)/2,eastGateZ,eastPavingEnd-19.4,2.18);
-  scene.add(stonePaving(streets));
+  const paving=stonePaving(streets);
+  paving.name="town-street-paving";
+  const southSpan=southGateBridge(paving.material),eastSpan=gateBridge(eastBridge);
+  southSpan.name="south-gate-moat-bridge";eastSpan.name="east-gate-moat-bridge";
+  scene.add(paving,southSpan,eastSpan);
   addCityWalls(env);
   const portal = new T.Group();
   portal.position.set(0, .22, landingZ);
@@ -1601,8 +1602,8 @@ export function makeTown() {
       }
       const remaining=Math.max(0,distance-travel);
       const deck=T.MathUtils.lerp(walking.height(w.next),walking.height(w.cell),remaining/townWalkSpacing);
-      const ground=p.z< -23.72 ? summitWalkHeight(p.x,p.z)??deck : deck;
-      p.y=ground+(travel>0?.025*Math.abs(Math.sin(w.phase)):0);
+      const gaitLift=travel>0?.025*Math.abs(Math.sin(w.phase))*T.MathUtils.smoothstep(p.z,-23.72,-22.72):0;
+      p.y=deck+gaitLift;
       const stride=travel>0?Math.sin(w.phase)*.46:0;
       w.model.children[1].rotation.x=stride;w.model.children[2].rotation.x=-stride;
     }

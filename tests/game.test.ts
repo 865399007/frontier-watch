@@ -517,20 +517,41 @@ test("换季中途改选时从当前画面过渡，损坏的设置回到春季",
 
 test("正门和东门的石桥跨过两岸，拱洞留出水面净空", async () => {
   const { gateBridge, nearMoat, southBridge, eastBridge } = await import("../src/town-moat");
-  const { Raycaster, Vector3 } = await import("three");
+  const { southGateBridge, townPavingRepeat } = await import("../src/town-masonry");
+  const { Mesh, MeshStandardMaterial, Raycaster, Vector3 } = await import("three");
+  const paving=new MeshStandardMaterial();
   for(const site of [southBridge,eastBridge]){
-    const bridge=gateBridge(site);
+    const bridge=site===southBridge?southGateBridge(paving):gateBridge(site);
     bridge.updateMatrixWorld(true);
     for(const offset of [-site.halfSpan+.02,0,site.halfSpan-.02]){
       const x=site.x+Math.sin(site.yaw)*offset,z=site.z+Math.cos(site.yaw)*offset;
       const down=new Raycaster(new Vector3(x,4,z),new Vector3(0,-1,0));
-      const surface=down.intersectObject(bridge)[0]?.point.y;
+      const hit=down.intersectObject(bridge)[0],surface=hit?.point.y;
       assert.equal(nearMoat(x,z,0),offset===0);
       assert.ok(surface!==undefined && (offset===0?surface>1:Math.abs(surface-.15)<.09));
+      if(site===southBridge){
+        assert.ok(hit.object instanceof Mesh);
+        assert.equal(hit.object.material,paving);
+        assert.ok(hit.uv && Math.abs(hit.uv.x-x/townPavingRepeat)<1e-5 && Math.abs(hit.uv.y-z/townPavingRepeat)<1e-5);
+      }
     }
     const flow=new Vector3(Math.cos(site.yaw),0,-Math.sin(site.yaw));
     const origin=new Vector3(site.x,.48,site.z).addScaledVector(flow,-site.width);
     assert.equal(new Raycaster(origin,flow,0,site.width*2).intersectObject(bridge).length,0);
+  }
+});
+
+test("山梯行走面连接上下平台，同一梯段内高度连续", async()=>{
+  const {summitWalkHeight}=await import("../src/town-summit");
+  for(const [start,end] of [
+    [[-9.75,-25.04,.20],[-7.96,-28.91,2.62]],
+    [[3.87,-38.78,10.02],[-3.11,-37.85,14.90]]
+  ]){
+    for(let i=0;i<=100;i++){
+      const t=i/100,[x,z,y]=start.map((v,k)=>v+(end[k]-v)*t);
+      const floor=summitWalkHeight(x,z);
+      assert.ok(floor!==undefined && Math.abs(floor-y)<1e-6);
+    }
   }
 });
 
