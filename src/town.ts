@@ -1274,10 +1274,9 @@ export function makeTown() {
     const boat=riverBoat(false);boat.position.set(canalX(z)+canalWidth(z)-.72,.33,z);
     boat.rotation.y=-1.32;scene.add(boat);
   }
-  // The central paved promenade extends under the original south-gate portal.
-  const landingZ=wallSpan+1.82;
+  const outerBridgeEnd=southBridge.z+southBridge.halfSpan;
   const entranceEnd=34.3;
-  for(const [from,to] of [[23.5,southBridge.z-southBridge.halfSpan],[southBridge.z+southBridge.halfSpan,entranceEnd]]){
+  for(const [from,to] of [[23.5,southBridge.z-southBridge.halfSpan],[outerBridgeEnd,entranceEnd]]){
     box(env,"#b5a58a",0,.065,(from+to)/2,4.95,.13,to-from);
     lane(0,(from+to)/2,4.53,to-from);
   }
@@ -1311,7 +1310,8 @@ export function makeTown() {
   scene.add(paving,southSpan,eastSpan);
   addCityWalls(env);
   const portal = new T.Group();
-  portal.position.set(0, .22, landingZ);
+  portal.name="south-bank-portal";
+  portal.position.set(southBridge.x,.22,(outerBridgeEnd+entranceEnd)/2);
   portal.scale.setScalar(1.25);
   portal.renderOrder = 20;
   portal.rotation.x = -Math.PI / 2;
@@ -1635,8 +1635,8 @@ export function makeTown() {
     // Frame the gate, palace and pagoda along one axis, with the valley behind them.
     const distance=154, pitch=.56, radius=distance*Math.cos(pitch);
     const targetX=0, targetY=5.8, targetZ=-9.5;
-    // Include the outer landing of the south bridge in the reset view.
-    const half=Math.max(57,w/pageHeight*35.0);
+    // Leave room for the portal's 44px touch target on the outer landing.
+    const half=Math.max(57,w/Math.max(1,pageHeight-48)*34);
     const vertical=half*h/w, yaw=angle;
     camera.position.set(targetX+radius*Math.sin(yaw),targetY+distance*Math.sin(pitch),targetZ+radius*Math.cos(yaw));
     camera.lookAt(targetX,targetY,targetZ);
