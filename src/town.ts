@@ -921,13 +921,8 @@ function addAnglers(daylight:T.Group,walking:TownWalking){
     angler.name=i?"east-moat-angler":"west-river-angler";
     angler.position.set(x,.055,z);angler.rotation.y=facing*Math.PI/2;
     daylight.add(angler);
-    const tackle=new T.Group();
-    box(tackle,"#967448",0,.16,-.065,.54,.09,.39);
-    for(const dx of [-.19,.19])for(const dz of [-.21,.07])
-      box(tackle,"#715537",dx,.070,dz,.080,.14,.080);
-    const creel=anglersCreel();
-    creel.position.set(facing*.69,0,-.62);tackle.add(creel);
-    angler.add(batch(tackle));
+    const creel=batch(anglersCreel());
+    creel.position.set(facing*.69,0,-.62);angler.add(creel);
     // Mirrored placement keeps both creels on the north side of their seats.
     walking.block(x-.40,z-.36,x+.40,z+.36);
     const basketX=x-facing*.62;
@@ -944,7 +939,7 @@ function addAnglers(daylight:T.Group,walking:TownWalking){
     beam(rig,"#c7a566",[.035,.23,.98],[.035,.37,1.70],.046);
     const tip=new T.Vector3(.035,.37,2.16);
     beam(rig,"#c7ac77",[.035,.37,1.70],[tip.x,tip.y,tip.z],.031);
-    const rod=batch(rig);rod.position.y=.63;angler.add(rod);
+    const rod=batch(rig);rod.position.set(0,.55,-.05);angler.add(rod);
     const cork=new T.Group();cyl(cork,"#e7dbc2",0,0,0,.046,.036,.13,7);
     cyl(cork,"#ba593d",0,.084,0,.032,.046,.06,7);
     const float=batch(cork);angler.add(float);
@@ -986,13 +981,17 @@ function civilian(color:string,hat:boolean,variant:number,workingArms=false,seat
   }
   const rig=new T.Group();
   if(seated){
-    const torso=batch(g);torso.position.set(0,-.06,-.05);rig.add(torso);
+    const torso=batch(g);torso.position.set(0,-.14,-.05);rig.add(torso);
     const legs=new T.Group();
     for(const side of [-1,1]){
-      const hip=side*.11,knee=side*.16;
-      beam(legs,"#625440",[hip,.245,-.045],[knee,.235,.255],.14);
-      beam(legs,"#625440",[knee,.235,.255],[knee,.077,.275],.115);
-      rock(legs,"#473f36",knee,.059,.326,.082,.060,.126);
+      // Knees open outward, with each shin folded back toward the opposite ankle.
+      const hip=side*.085,knee=side*.235,ankle=-side*.093;
+      const ankleZ=side>0?.248:.183;
+      beam(legs,"#655541",[hip,.16,-.028],[knee,.105,.126],.14);
+      rock(legs,"#655541",knee,.103,.126,.09,.083,.09);
+      beam(legs,"#594c3d",[knee,.101,.126],[ankle,.065,ankleZ],.112);
+      const shoe=rock(legs,"#473f36",ankle-side*.04,.054,ankleZ,.097,.052,.063);
+      shoe.rotation.y=side*.23;
     }
     rig.add(batch(legs));return rig;
   }
