@@ -111,7 +111,7 @@
   border: 0;
   background: transparent;
   color: #493727;
-  font: 700 clamp(14px, 2.05dvh, 24px)/1 "Town Sign Song", SimSun, serif;
+  font: 700 clamp(14px, 1.72dvh, 19px)/1 "Town Sign Song", SimSun, serif;
   letter-spacing: .07em;
   filter: drop-shadow(0 1px 1px #392b244d);
 }
@@ -208,7 +208,7 @@
 #town-night[aria-pressed="true"] .sun { display: inline }
 #map.town-open {
   background: radial-gradient(ellipse at 50% 47%,
-    color-mix(in srgb, #37465b var(--town-dusk, 0%), #f3f0d9),
-    color-mix(in srgb, #1b283d var(--town-dusk, 0%), #dce5cf) 61%,
+    color-mix(in srgb, #37465b var(--town-dusk, 0%), #f4f0db),
+    color-mix(in srgb, #1b283d var(--town-dusk, 0%), #e2e9d5) 61%,
     color-mix(in srgb, #101a2c var(--town-dusk, 0%), #a5bda5));
 }

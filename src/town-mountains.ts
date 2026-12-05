@@ -2,6 +2,7 @@ import * as T from "three";
 import { batch, beam, boulder, box } from "./art";
 import { addTownCropBed, type CropStage } from "./town-crops";
 import { addValleyMine } from "./town-mine";
+import { dressMountainLandscape, makeSummitSteps, waterfallPool } from "./town-landscape-detail";
 
 export const eastGateZ = .2, townTileHalf = 25.8;
 export const mountainBounds={minX:-53,maxX:55,minZ:-53,maxZ:35};
@@ -15,7 +16,7 @@ export function mountainRiverX(z:number){
   return -36 + 3.45*Math.sin((z+31)*.111)+1.1*Math.sin(z*.248);
 }
 export function mountainRiverHalf(z:number){
-  return 1.95+2.25*Math.exp(-((z-sourceZ)**2)/14)+.38*Math.sin(z*.27)**2;
+  return 2.18+2.74*Math.exp(-((z-sourceZ)**2)/14)+.38*Math.sin(z*.27)**2;
 }
 function sides(z:number) {
   const back=Math.max(0,mountainBounds.minZ+2.9-z);
@@ -31,8 +32,8 @@ function meshData(vertices:number[],colors?:number[],uv?:number[]) {
 }
 function terrain() {
   const ground:number[]=[],cols:number[]=[],water:number[]=[],uv:number[]=[];
-  const greens=["#b9bf87","#b2bc83","#bdc18b","#aab678","#c2c492"].map(x=>new T.Color(x));
-  const bank=new T.Color("#b3a884"),edge=new T.Color("#a89b77"),dirt=new T.Color("#8c795a");
+  const greens=["#a8b66c","#a1ae66","#b0bd77","#99ad61","#b7be82"].map(x=>new T.Color(x));
+  const bank=new T.Color("#af9d70"),edge=new T.Color("#a9a076"),dirt=new T.Color("#8e7653");
   const quad=(buf:number[],a:P,b:P,c:P,d:P)=>buf.push(...a,...b,...c,...a,...c,...d);
   function face(a:P,b:P,c:P,d:P,top:T.Color,low=top){
     quad(ground,a,b,c,d);
@@ -102,9 +103,9 @@ const ridges:Ridge[]=[
   {x:-47.0,z:-16,w:6.1,d:11.35,h:7.85,lean:-.85,s:6,palette:1},
 ];
 const rockTones=[
-  ["#716e61","#827d6a","#878474","#8f8976","#959481","#848973","#6b7667","#8b9178"],
-  ["#777f71","#858d7b","#8b8f7b","#979888","#979982","#89947a","#7f896f","#9da282"],
-  ["#7a8474","#859080","#8b9180","#979c88","#9d9f89","#909d7b","#8b9675","#a3a682"]
+  ["#7b7969","#918771","#938d76","#ada18a","#b6ac8f","#839058","#6e7a57","#969d67"],
+  ["#788271","#8e927c","#96967e","#ada58b","#afa78a","#84925a","#768e57","#a0aa67"],
+  ["#818c73","#8a957a","#9c9b81","#aaa48b","#aea98a","#91a36a","#7c905c","#a4ae68"]
 ].map(list=>list.map(c=>new T.Color(c)));
 
 function ridgeStart(p:Ridge) {
@@ -126,12 +127,15 @@ function ridgeStart(p:Ridge) {
   function tri(a:P,b:P,c:P,t:T.Color){verts.push(...a,...b,...c);for(let j=0;j<3;j++)colors.push(t.r,t.g,t.b)}
   for(let k=1;k<rings.length;k++)for(let i=0;i<n;i++){
     const j=(i+1)%n;
-    const shade=(Math.floor(p.s+i*2.92)+(k>=rings.length-2?5:(i%3)))%tones.length;
+    const rock=(Math.floor(p.s+i*2.92)+(i%3))%5;
+    const greenery=!p.outside && (k===1 || (k>=rings.length-2 && ((i+Math.floor(p.s))%4!==0)) ||
+      (k===3 && (i*3+Math.floor(p.s))%7<2));
+    const shade=greenery?5+(i+k)%3:rock;
     tri(rings[k-1][i],rings[k][i],rings[k-1][j],tones[shade]);
-    tri(rings[k-1][j],rings[k][i],rings[k][j],tones[(shade+(i%3?0:1))%tones.length]);
+    tri(rings[k-1][j],rings[k][i],rings[k][j],tones[greenery?5+(i+1)%3:Math.min(4,rock+(i%3?0:1))]);
   }
   const top=rings[rings.length-1];
-  for(let i=0;i<n;i++)tri(top[(i+1)%n],top[i],[p.x+p.lean,p.h+.034,p.z-.95],tones[p.plateau?5:6]);
+  for(let i=0;i<n;i++)tri(top[(i+1)%n],top[i],[p.x+p.lean,p.h+.034,p.z-.95],tones[p.plateau?7:6]);
   return meshData(verts,colors);
 }
 
@@ -272,7 +276,7 @@ function waterMaterial(clock:Clock,night:Clock,fall:boolean) {
         float stream=sin(v.x*26.7+sin(v.y*7.0-clock*.8)*1.14)*.5+.5;
         float veil=smoothstep(.14,.91,stream);
         float foam=sin(v.y*38.-clock*9.+sin(v.x*13.1)*1.4)*.5+.5;
-        vec3 col=mix(vec3(.31,.58,.61),vec3(.75,.86,.83),veil*.64+foam*.21);
+        vec3 col=mix(vec3(.31,.58,.61),vec3(.78,.89,.86),veil*.37+foam*.37);
         col=mix(col,col*vec3(.25,.42,.57),night*.81);
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
@@ -281,7 +285,7 @@ function waterMaterial(clock:Clock,night:Clock,fall:boolean) {
         float bank=smoothstep(.50,1.,abs(v.x-.5)*2.);
         float wake=sin(v.y*5.2-clock*1.55+sin(v.x*17.)*2.2);
         float gleam=smoothstep(.83,.98,wake)*smoothstep(.46,.92,sin(v.x*29.+v.y*.88));
-        vec3 day=mix(vec3(.104,.39,.43),vec3(.33,.61,.54),bank*.82);
+        vec3 day=mix(vec3(.073,.45,.48),vec3(.31,.66,.58),bank*.82);
         vec3 dusk=vec3(.023,.071,.103)+bank*.019;
         gl_FragColor=vec4(mix(day,dusk,night)+gleam*mix(.084,.033,night),1.);
         #include <colorspace_fragment>
@@ -291,10 +295,10 @@ function waterfalls(clock:Clock,night:Clock) {
   const g=new T.Group(),props=new T.Group();g.name="mountain-waterfalls";
   const lower=mountainRiverX(sourceZ+1.0);
   const lines=[
-    {width:2.05,points:[[-35.94,17.0,-43.65],[-35.92,16.73,-42.93],[-35.66,15.5,-42.49],
+    {width:3.05,points:[[-35.94,17.0,-43.65],[-35.92,16.73,-42.93],[-35.66,15.5,-42.49],
       [-35.53,12.6,-42.11],[-35.62,9.8,-41.83],[-35.24,6.45,-41.36],[-35.1,5.7,-40.64],[-35.06,5.63,-40.01],
       [-34.9,4.90,-39.45],[-34.70,2.20,-38.64],[lower,-.226,-37.4]] as P[]},
-    {width:.72,points:[[-37.45,16.85,-43.45],[-37.28,16.0,-42.75],[-37.48,12.89,-42.21],
+    {width:.92,points:[[-37.45,16.85,-43.45],[-37.28,16.0,-42.75],[-37.48,12.89,-42.21],
       [-37.12,9.4,-41.85],[-36.80,6.10,-41.04],[-36.56,5.62,-40.36],[-36.45,5.56,-39.93]] as P[]}
   ];
   const colors=["#908774","#8e8b78","#817f6d","#7e826f","#777c6c"];
@@ -360,15 +364,29 @@ export function makeTownMountains(night:Clock,clock:Clock){
   const hills=new T.Group(),mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1});
   for(const p of ridges)hills.add(new T.Mesh(ridgeStart(p),mat));
   const mountains=batch(hills);mountains.name="mountain-ridges";group.add(mountains);
-  group.add(waterfalls(clock,night),dressing());
+  const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,48);
+  mountains.updateMatrixWorld(true);
+  const groundAt=(x:number,z:number)=>{
+    ray.ray.origin.set(x,43,z);
+    return ray.intersectObject(mountains,true)[0]?.point.y ?? meadowY;
+  };
+  const stream=waterfalls(clock,night);
+  group.add(stream,dressing(),
+    dressMountainLandscape(groundAt,mountainRiverX,mountainRiverHalf),
+    makeSummitSteps(groundAt,mountainTower.x,mountainTower.y,mountainTower.z),
+    waterfallPool(clock,night,mountainRiverX(-36.34)));
+  const deepBackdrop=new T.Group();
   const distances=new T.Group();
   const distanceColors=["#95aba2","#a0b4a9","#8fa79f","#9cafa7"].map(c=>new T.Color(c));
   for(const [x,z,w,d,h,seed] of [[3,63,15,7,9,1],[19,66,17,8,12,4],[35,70,19,9,11.4,6],
     [48,65.8,15,10,8.5,4],[63,70,20,9,13,5],[73,59,14,10,9.2,2],
     [61,56,14,9,7,3],[77,81,17,8,15,5],[90,69,19,9,10.5,1],[37,87,21,8,12.6,9],
     [68,20,10,14,8.1,3],[81,17,15,13,11,4],[99,32,18,14,14,7],
-    [105,62,16,15,12,5],[10,85,19,9,12,6],[-4,68,14,8,10,4]]){
-    const g=ridgeStart({x,z,w,d,h,lean:1.3,s:seed,palette:2,outside:true});
+    [105,62,16,15,12,5],[10,85,19,9,12,6],[-4,68,14,8,10,4],
+    [-65,-82,16,12,32,1],[-46,-85,16,11,37,2],[-23,-80,16,11,31,3],
+    [1,-88,15,14,39,4],[20,-82,15,10,29,5],[39,-87,18,10,36,6],
+    [62,-79,12,12,31,7],[75,-76,14,12,24,4],[-5,-107,27,14,38,5],[44,-108,24,11,41,6]]){
+    const g=ridgeStart({x,z:z<0?z*.77:z,w:z<0?w*.83:w,d,h:z<0?h*.60:h,lean:1.3,s:seed,palette:2,outside:true});
     g.translate(0,-5.5,0);
     const c=distanceColors[seed%4].clone();
     const m=new T.Mesh(g,new T.ShaderMaterial({
@@ -379,13 +397,16 @@ export function makeTownMountains(night:Clock,clock:Clock){
         #include <colorspace_fragment>
       }`,side:T.DoubleSide,transparent:true,depthWrite:false
     }));
-    distances.add(m);
+    (z<0?deepBackdrop:distances).add(m);
   }
-  group.add(distances);
+  group.add(deepBackdrop,distances);
   const clouds=typeof document==="undefined"?[]:addMist(group);
-  return {group,update(focus=0){
+  return {group,groundAt,update(focus=0){
     const horizon=T.MathUtils.smoothstep(focus,.63,1);
     distances.visible=horizon>.01;
+    deepBackdrop.visible=focus<.94;
+    for(const c of deepBackdrop.children as T.Mesh<T.BufferGeometry,T.ShaderMaterial>[])
+      c.material.uniforms.amount.value=(1-horizon)*(.39-night.value*.18);
     for(const c of distances.children as T.Mesh<T.BufferGeometry,T.ShaderMaterial>[]){
       c.material.uniforms.amount.value=horizon*(.78-night.value*.41);
     }

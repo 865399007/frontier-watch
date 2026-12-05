@@ -28,8 +28,15 @@ export function addValleyMine(g:T.Group) {
   }
   box(g,wood,x,2.03,faceZ+.11,2.45,.32,.45);
   box(g,"#ae8960",x,2.235,faceZ+.1,1.98,.14,.43);
-  for(let i=0;i<11;i++)box(g,i%2?wood:bark,x,.205,faceZ+i*.34,1.37,.115,.14);
-  for(const s of [-1,1])box(g,"#737e76",x+s*.41,.29,faceZ+1.65,.09,.09,3.64);
+  box(g,"#754f31",x,2.36,faceZ+.26,1.12,.28,.10);
+  for(const side of [-1,1]){
+    box(g,"#76563b",x+1.39*side,1.58,faceZ+.32,.28,.078,.12);
+    box(g,"#d89d50",x+1.42*side,1.31,faceZ+.34,.16,.29,.15);
+    box(g,"#f4d384",x+1.42*side,1.34,faceZ+.421,.083,.16,.02);
+    box(g,"#87613d",x+1.42*side,1.15,faceZ+.34,.23,.065,.23);
+  }
+  for(let i=0;i<20;i++)box(g,i%2?wood:bark,x,.205,faceZ+i*.34,1.37,.115,.14);
+  for(const s of [-1,1])box(g,"#737e76",x+s*.41,.29,faceZ+3.12,.09,.09,6.75);
   function ore(px:number,pz:number,size:number) {
     const rock=boulder(g,"#8a8274",px,ground+size*.29,pz,size,size*.49,size*.70);
     rock.rotation.y=.53;
@@ -46,6 +53,11 @@ export function addValleyMine(g:T.Group) {
     box(g,"#76553a",x+s*.48,.75,cartZ,.11,.42,1.17);
     box(g,"#896445",x,.75,cartZ+s*.53,.92,.42,.12);
   }
-  ore(x,cartZ,.57);boulder(g,"#a6a592",x,.85,cartZ,.32,.24,.38);
+  for(const [dx,dz,h] of [[0,0,.21],[-.21,.22,.13],[.19,-.17,.14],[.15,.21,.13]]){
+    boulder(g,"#caae70",x+dx,.79+h*.4,cartZ+dz,.15+h,.14+h*.29,.18+h*.2);
+  }
+  for(const [dx,dz,h] of [[-3.44,4.32,.43],[3.67,4.94,.51],[3.12,4.9,.38]]){
+    box(g,"#96704e",x+dx,h/2,z+dz,.64,h,.51);
+    box(g,"#a98358",x+dx,h,z+dz,.70,.082,.56);
+  }
 }
-

@@ -42,3 +42,14 @@ test("East Gate keeps a clear archway through to the new continuous terrain",()=
   }
   assert.ok(new T.Raycaster(new T.Vector3(1.7,.75,4),downGate,0,8).intersectObject(gate,true).length);
 });
+
+test("authored stone stairs meet the summit and riverbank decoration stays in the town scene",()=>{
+  const {group}=makeTownMountains({value:0},{value:0});
+  const stair=group.getObjectByName("summit-stair-and-viewing-terraces")!;
+  const bounds=new T.Box3().setFromObject(stair);
+  assert.ok(bounds.min.y<1 && Math.abs(bounds.max.y-mountainTower.y)<.8);
+  assert.ok(bounds.max.z>=-31 && bounds.min.z<=-41);
+  const greenery=group.getObjectByName("riverbank-and-terrace-plantings")!;
+  assert.ok(greenery.children[0] instanceof T.Mesh);
+  assert.ok(group.getObjectByName("waterfall-pool-ripples"));
+});

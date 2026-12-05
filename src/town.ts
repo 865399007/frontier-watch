@@ -1,11 +1,11 @@
-import { eastGateZ, townTileHalf, makeTownMountains, mountainTower, mountainTreeSites } from "./town-mountains";
+import { eastGateZ, townTileHalf, makeTownMountains, mountainRiverX, mountainRiverHalf, mountainTower, mountainTreeSites } from "./town-mountains";
 import { addTownCropBed } from "./town-crops";
 import { TownWalking } from "./town-walking";
 import { harborBirds } from "./frontier-scenery";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { outline } from "./biomes";
 import * as T from "three";
-import { batch, beam, box, cyl, daylight, rock } from "./art";
+import { batch, beam, boulder, box, cyl, daylight, rock } from "./art";
 
 const wood = "#846044", dark = "#57473b", stone = "#ad9f80";
 const roofColors = ["#415b61", "#536d72", "#5c787b"];
@@ -77,6 +77,59 @@ function makeMountainTower(){
   beam(tower,"#8f7754",[0,5.5,0],[0,6.64,0],.084);
   for(const [y,r] of [[5.92,.32],[6.22,.21],[6.46,.13]])cyl(tower,"#b29564",0,y,0,r*.67,r,.14,7);
   return tower;
+}
+function riversidePavilion(x:number,y:number,z:number,angle:number,scale=1){
+  const g=new T.Group();g.position.set(x,y,z);g.rotation.y=angle;g.scale.setScalar(scale);
+  box(g,"#9d9680",0,.11,0,2.82,.29,2.58);
+  box(g,"#b4a78d",0,.28,0,2.66,.14,2.42);
+  for(const s of [-1,1])for(const t of [-1,1]){
+    box(g,vermilion,s*1.01,1.21,t*.90,.16,1.82,.16);
+    box(g,"#bda27b",s*1.01,.40,t*.90,.28,.14,.28);
+  }
+  for(const s of [-1,1]){
+    box(g,"#87664b",s*.97,.68,0,.12,.17,1.78);
+    for(let i=-2;i<=2;i++)
+      box(g,"#947151",s*.98,.54,i*.32,.085,.32,.075);
+    beam(g,"#93684d",[-1.12,2.03,s*.94],[1.12,2.03,s*.94],.174);
+  }
+  roof(g,3.16,2.99,2.12,.95,roofColors);
+  for(const [x,y] of [[-.21,3.17],[.21,3.17]]){
+    cyl(g,"#af9861",x,y,-.01,.04,.10,.22,7);
+  }
+  for(let i=0;i<3;i++)box(g,"#ac9c80",0,.075+i*.11,1.66-i*.17,1.37,.14,.27);
+  return g;
+}
+function stoneLion(x:number,z:number,side:number){
+  const g=new T.Group();g.position.set(x,.14,z);
+  g.rotation.y=side*.06;
+  box(g,"#9c9e8d",0,.16,0,.98,.31,1.13);
+  box(g,"#c5c4ab",0,.34,0,1.03,.13,1.17);
+  boulder(g,"#b2b39e",0,.70,-.11,.36,.46,.35,true);
+  boulder(g,"#c7c5ad",0,.87,.07,.36,.47,.32,true);
+  for(const sx of [-1,1]){
+    boulder(g,"#c7c6b1",sx*.17,.66,.14,.12,.25,.12,true);
+    boulder(g,"#d0ceb8",sx*.17,.49,.22,.14,.08,.22,true);
+    boulder(g,"#b5b7a3",sx*.20,1.36,.12,.11,.13,.11);
+  }
+  boulder(g,"#cbcab5",0,1.18,.13,.34,.30,.27,true);
+  boulder(g,"#d2ceba",0,1.12,.39,.21,.10,.12,true);
+  for(const sx of [-1,1]){
+    boulder(g,"#9a9d8b",sx*.12,1.22,.35,.048,.036,.022);
+    boulder(g,"#b6b6a4",sx*.092,1.29,.36,.102,.04,.054);
+  }
+  return g;
+}
+function marketLanternLine(g:T.Group,a:[number,number],b:[number,number]){
+  for(const [x,z] of [a,b]){
+    box(g,"#836148",x,1.67,z,.13,3.33,.13);
+    box(g,"#a68e6c",x,.22,z,.41,.42,.39);
+  }
+  function at(t:number){return [T.MathUtils.lerp(a[0],b[0],t),3.11-.51*Math.sin(Math.PI*t),T.MathUtils.lerp(a[1],b[1],t)]}
+  for(let i=0;i<12;i++)beam(g,"#735740",at(i/12),at((i+1)/12),.025);
+  for(const t of [.17,.36,.55,.74,.89]){
+    const [x,y,z]=at(t);
+    lantern(g,x,y-.08,z);
+  }
 }
 function lantern(g:T.Group,x:number,y:number,z:number) {
   const parts=new T.Group();
@@ -882,6 +935,8 @@ export function makeTown() {
     [3.9,3.15,"#678c95",3],[1.85,8.2,"#bf734c",1],[-8.2,-3.0,"#7c9d86",3]
   ] as const;
   for(const [x,z,color,goods] of booths)env.add(stall(x,z,color,goods));
+  marketLanternLine(env,[-3.6,-1.1],[4.8,-1.1]);
+  marketLanternLine(env,[-3.8,5.7],[4.15,5.7]);
 
   const treeSites: {x:number; y:number; z:number; size:number; kind:"spire"|"broadleaf"|"blossom"}[]=[];
   function plantTree(x:number,z:number,size:number,kind:typeof treeSites[number]["kind"] =
@@ -1014,6 +1069,18 @@ export function makeTown() {
     const cottage=house(x,z,w,h);
     cottage.rotation.y=angle; cottages.add(cottage);
   }
+  for(const [z,s,offset,angle] of [[-28.2,-1,1.83,.18],[-19.15,1,1.62,-.22],[-2.4,-1,1.58,.38],[27.4,-1,1.60,.10]]){
+    const x=mountainRiverX(z)+s*(mountainRiverHalf(z)+offset);
+    cottages.add(riversidePavilion(x,mountains.groundAt(x,z),z,angle,.79));
+  }
+  for(const [x,z,scale] of [[-9.0,-38.72,.74],[-21.8,-39.14,.71],[14.3,-34.23,.77],[-20.1,30.9,.70],[23.18,29.27,.72]]){
+    cottages.add(riversidePavilion(x,mountains.groundAt(x,z),z,-.10,scale));
+  }
+  for(const [x,z,scale] of [[-45,-28.4,1.45],[-28.1,-21.2,1.23],[-43.7,24.3,1.32],[-25.4,28.6,1.35],
+    [-7.8,27.7,1.13],[7.7,27.8,1.11],[21.5,28.9,1.23],[34.05,22.0,1.19],[36.1,-18.3,1.23],
+    [-20.9,-37.4,1.13],[-12,-40.23,.94],[-6.76,-38.58,1.03],[4.65,-34.72,1.11],[39.9,1.85,1.17]]){
+    plantTree(x,z,scale,"blossom",mountains.groundAt(x,z));
+  }
   mountains.group.add(batch(cottages));
   const workers = ([
     [-45.45,14.1,"#a7614e",.6],[-43.6,16.25,"#72835c",-.95],[-46.2,22.4,"#ad894f",.1],
@@ -1037,19 +1104,32 @@ export function makeTown() {
     const boat=riverBoat(false);boat.position.set(canalX(z)+canalWidth(z)-.72,.33,z);
     boat.rotation.y=-1.32;scene.add(boat);
   }
-  // Carry the paved approach beyond the island lip so the exit has its own landing.
+  // The central paved promenade extends under the original south-gate portal.
   const landingZ=wallSpan+3.0;
-  box(env,"#b6a78d",0,-.20,landingZ,3.02,.68,3.18);
-  for(let row=0;row<5;row++)for(let col=0;col<3;col++)
-    box(env,(row+col)%3?"#afb3ad":"#a3aaa7",col-.99,.18,landingZ+(row-2)*.62,.98,.12,.606);
-  lane(0,wallSpan+.78,2.92,1.62);
+  const entranceEnd=34.3;
+  box(env,"#b5a58a",0,.065,(entranceEnd+23.5)/2,4.95,.13,entranceEnd-23.5);
+  lane(0,(entranceEnd+23.5)/2,4.53,entranceEnd-23.5);
+  for(const s of [-1,1]){
+    box(env,"#b9ad92",s*2.42,.21,(entranceEnd+24)/2,.22,.22,entranceEnd-24);
+    env.add(stoneLion(s*3.13,26.85,s));
+    for(const z of [27.88,31.18]){
+      const x=s*2.63;
+      box(env,"#a99a7f",x,.24,z,.44,.43,.44);
+      box(env,vermilion,x,1.4,z,.13,2.72,.13);
+      beam(env,wood,[x,2.68,z],[x-s*.43,2.68,z],.073);
+      lantern(env,x-s*.43,2.67,z);
+    }
+    const banner=flagCloth(.59,2.08,false,true);
+    banner.position.set(s*3.82,2.88,24.16);env.add(banner);
+    box(env,"#a99575",s*3.82,2.9,24.13,.87,.08,.09);
+  }
   // The east gate now leads straight onto the valley floor.
   const eastPavingEnd=townTileHalf+1.36;
   lane((19.4+eastPavingEnd)/2,eastGateZ,eastPavingEnd-19.4,2.18);
   scene.add(stonePaving(streets));
   addCityWalls(env);
   const portal = new T.Group();
-  portal.position.set(0, .30, landingZ);
+  portal.position.set(0, .22, landingZ);
   portal.scale.setScalar(1.25);
   portal.renderOrder = 20;
   portal.rotation.x = -Math.PI / 2;
@@ -1351,13 +1431,13 @@ export function makeTown() {
     const pitch=T.MathUtils.lerp(Math.PI*.192,.375,valleyFocus);
     const radius=distance*Math.cos(pitch);
     const targetX=T.MathUtils.lerp(0,12.5,valleyFocus);
-    const targetY=T.MathUtils.lerp(6.5,6.3,valleyFocus);
+    const targetY=T.MathUtils.lerp(8.25,6.3,valleyFocus);
     const targetZ=T.MathUtils.lerp(-12.25,9.8,valleyFocus);
-    const overview=Math.max(63.1,w/pageHeight*40.8);
+    const overview=Math.max(63.5,w/pageHeight*43.0);
     const summit=Math.max(64.8,w/pageHeight*34.0);
     const half=T.MathUtils.lerp(overview,summit,valleyFocus);
     const vertical=half*h/w;
-    const yaw=angle+T.MathUtils.lerp(.086,-2.468,valleyFocus);
+    const yaw=angle+T.MathUtils.lerp(.065,-2.468,valleyFocus);
     camera.position.set(targetX+radius*Math.sin(yaw),targetY+distance*Math.sin(pitch),targetZ+radius*Math.cos(yaw));
     camera.lookAt(targetX,targetY,targetZ);
     camera.near=Math.max(1.0,distance-105);
