@@ -310,6 +310,59 @@ function wineDisplay(g:T.Group){
   }
 }
 
+function courtyardSchool(){
+  const yard=new T.Group();yard.position.set(15,0,14.1);
+  const plaster="#e2d9c1",cedar="#805d45",tile="#566662";
+  // Low lecture hall, flanked by stepped white gables with slate copings.
+  box(yard,"#acaa98",0,.20,0,5.18,.34,2.48);
+  box(yard,plaster,0,1.28,-.32,4.80,1.89,1.56);
+  roof(yard,5.04,2.65,2.35,.76,[tile,"#647570","#6b7970"]);
+  for(const side of [-1,1]){
+    const x=side*2.48;
+    for(const [z,h] of [[-1.02,2.70],[-.51,3.03],[0,3.34],[.51,3.03],[1.02,2.70]]){
+      box(yard,plaster,x,h/2,z,.20,h,.51);
+      box(yard,tile,x,h+.045,z,.33,.09,.54);
+    }
+    for(const post of [.80,2.13]){
+      box(yard,cedar,side*post,1.36,1.04,.13,2.14,.14);
+      box(yard,"#aaa594",side*post,.36,1.04,.22,.22,.23);
+    }
+    const wx=side*1.38;
+    const pane=new T.Object3D();pane.name="paper-window";
+    pane.position.set(wx,1.46,.483);pane.scale.set(1.08,.92,1);yard.add(pane);
+    for(const dx of [-.54,-.27,0,.27,.54])box(yard,cedar,wx+dx,1.46,.51,.043,.96,.055);
+    for(const y of [1.00,1.54,1.74,1.92])box(yard,cedar,wx,y,.54,1.12,.044,.055);
+  }
+  box(yard,dark,0,1.10,.49,.96,1.50,.08);
+  box(yard,cedar,0,2.12,1.04,4.44,.16,.17);
+  for(let i=0;i<2;i++)box(yard,"#b8b09a",0,.16+i*.095,1.54-i*.26,1.66,.15+i*.11,.35);
+  // The west gallery frames the open court; the east wall carries a round lattice window.
+  const gallery=new T.Group();gallery.position.set(-2.43,0,3.37);gallery.rotation.y=Math.PI/2;yard.add(gallery);
+  box(gallery,stone,0,.16,0,3.64,.25,1.07);
+  for(const x of [-1.52,0,1.52])for(const z of [-.38,.38])
+    box(gallery,cedar,x,1.02,z,.105,1.56,.105);
+  roof(gallery,3.85,1.34,1.83,.44,[tile,"#61736d","#718077"]);
+  const screen=new T.Shape();screen.moveTo(-1.5,0);screen.lineTo(1.5,0);screen.lineTo(1.5,1.63);screen.lineTo(-1.5,1.63);screen.closePath();
+  const opening=new T.Path();opening.absarc(0,.96,.45,0,Math.PI*2,true);screen.holes.push(opening);
+  const wall=new T.Mesh(new T.ExtrudeGeometry(screen,{depth:.17,bevelEnabled:false,curveSegments:18}),new T.MeshStandardMaterial({color:plaster}));
+  wall.rotation.y=Math.PI/2;wall.position.set(2.73,.12,3.49);yard.add(wall);
+  box(yard,tile,2.81,1.80,3.49,.34,.10,3.16);
+  for(const offset of [-.19,0,.19]){
+    const span=2*Math.sqrt(.45**2-offset**2);
+    box(yard,cedar,2.81,1.08,3.49+offset,.045,span,.035);
+    box(yard,cedar,2.81,1.08+offset,3.49,.045,.035,span);
+  }
+  for(const [x,z,h] of [[2.34,2.04,1.52],[2.12,2.22,1.28],[2.52,2.38,1.77]]){
+    cyl(yard,"#829467",x,h/2+.12,z,.036,.048,h,7);
+    for(let i=0;i<3;i++){
+      const side=i%2?1:-1;
+      const leaf=rock(yard,"#718754",x+side*.13,h-.38+i*.19,z,.20,.052,.11);
+      leaf.rotation.z=side*.55;
+    }
+  }
+  return yard;
+}
+
 function grainDepot(){
   const yard=new T.Group();yard.position.set(15.9,0,-15.7);
   for(const [x,z,r] of [[.6,-.1,1.10],[-1.73,.52,.82]]){
@@ -1323,17 +1376,19 @@ export function makeTown() {
   }
 
   // A village school faces the paved reading court and the southeast street.
-  const school=house(15,14.4,5.25,2.38);
+  const school=courtyardSchool();
   env.add(school);
   lane(15,17.85,6.55,3.72);
-  buildingSign(scene,"私 塾","school-sign",15,2.02,15.51);
-  for(const x of [13.1,16.9]){
+  buildingSign(scene,"私 塾","school-sign",15,2.12,15.24);
+  for(const x of [14.22,16.03]){
     for(const z of [16.9,18.2]){
       box(env,wood,x,.53,z,1.42,.12,.65);
       for(const dx of [-.51,.51])box(env,wood,x+dx,.27,z,.13,.47,.49);
       box(env,"#b99062",x,.24,z+.51,1.12,.16,.27);
       const book=box(env,"#e9d5ab",x-.13,.61,z,.45,.045,.31);
       book.rotation.y=.11;
+      box(env,"#677b7a",x-.14,.638,z,.43,.012,.29).rotation.y=.11;
+      box(env,"#454743",x+.39,.616,z-.06,.15,.05,.11);
     }
   }
   const cart=new T.Group();cart.position.set(18.6,0,10.9);cart.rotation.y=1.24;env.add(cart);
