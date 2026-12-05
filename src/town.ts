@@ -299,15 +299,29 @@ function clothDisplay(g:T.Group){
     box(rack,color,0,1.27,(i-1)*.29,.08,1.02,.255);
 }
 function wineDisplay(g:T.Group){
-  for(const [x,y,z,size] of [[-.96,.23,2.91,.49],[.83,.24,3.00,.51],
-    [-.51,.92,1.53,.27],[.03,.91,1.61,.25],[.49,.92,1.49,.29]]){
-    const jar=new T.Group();jar.position.set(x,y,z);jar.scale.setScalar(size);g.add(jar);
-    cyl(jar,"#8d5239",0,.17,0,.78,.56,.69,12);
-    cyl(jar,"#9e6649",0,.72,0,.42,.78,.42,12);
-    cyl(jar,"#673f32",0,.99,0,.43,.37,.19,12);
-    cyl(jar,"#ac4e3b",0,1.12,0,.38,.52,.15,10);
-    box(jar,"#d4b37e",0,.39,.70,.41,.38,.05).rotation.z=Math.PI/4;
+  // Keep the entire brewing bench within the frontage, including the pot bellies.
+  box(g,"#865c40",0,.48,1.58,2.62,.77,.81);
+  const stillX=.62;
+  cyl(g,"#986a47",stillX,1.22,1.60,.46,.38,.78,14);
+  for(const y of [.99,1.47])cyl(g,"#554b41",stillX,y,1.60,.46,.45,.075,14);
+  cyl(g,"#a96b41",stillX,1.77,1.60,.12,.47,.37,14);
+  beam(g,"#c99152",[stillX,1.99,1.60],[.02,1.91,1.60],.09);
+  beam(g,"#c99152",[.02,1.91,1.60],[-.13,1.43,1.60],.09);
+  for(const [x,size] of [[-.16,.40],[-.85,.67]]){
+    const jar=new T.Group();jar.position.set(x,.92,1.62);jar.scale.setScalar(size);g.add(jar);
+    cyl(jar,"#784939",0,.29,0,.63,.43,.58,12);
+    cyl(jar,"#965d44",0,.72,0,.33,.63,.28,12);
+    cyl(jar,"#ae4032",0,.89,0,.34,.44,.14,10);
+    cyl(jar,"#d4af77",0,.84,0,.40,.40,.05,10);
   }
+  // A short oxblood drying cloth also marks the kiln from the south approach.
+  box(g,"#973c32",-1.53,1.51,.18,.08,.92,.79);
+  box(g,"#cf955b",-1.58,1.18,.18,.04,.075,.79);
+  beam(g,wood,[-1.57,2.03,-.32],[-1.57,2.03,.68],.08);
+  // Kiln chimney forms a recognizable roof silhouette.
+  box(g,"#95674c",-1.03,2.22,-.38,.53,2.46,.53);
+  for(const y of [3.12,3.46])box(g,"#c19b75",-1.03,y,-.38,.62,.12,.62);
+  box(g,"#554338",-1.03,3.53,-.38,.38,.04,.38);
 }
 
 function courtyardSchool(){
@@ -949,14 +963,17 @@ function stall(x:number,z:number,tint:string,goods:number) {
   box(g,wood,0,.55,0,1.95,.74,.78);
   box(g,"#b48a59",0,.94,0,2.14,.12,.91);
   for(const side of [-1,1]) box(g,dark,side*.95,.98,-.28,.09,1.95,.09);
-  const corners=[[-1.14,-.72],[1.14,-.72],[1.14,.72],[-1.14,.72]];
+  // Food counters have a shallow rear canopy so the wares read from above.
+  const food=goods===4||goods===5;
+  const lip=food?-.12:.72;
+  const corners=[[-1.14,-.72],[1.14,-.72],[1.14,lip],[-1.14,lip]];
   for(let i=0;i<4;i++){
     const [x,z]=corners[i],[nx,nz]=corners[(i+1)%4];
     const vertices:number[]=[];
     for(let k=0;k<6;k++){
       const edge=(t:number)=>[x+(nx-x)*t,1.98-.16*Math.sin(Math.PI*t),z+(nz-z)*t];
       const a=edge(k/6), b=edge((k+1)/6);
-      vertices.push(0,2.36,-.08,...a,...b,...a,a[0],a[1]-.16,a[2],...b,
+      vertices.push(0,2.36,food?-.45:-.08,...a,...b,...a,a[0],a[1]-.16,a[2],...b,
         b[0],b[1]-.16,b[2],...b,a[0],a[1]-.16,a[2]);
     }
     const cloth=new T.BufferGeometry();
@@ -964,6 +981,36 @@ function stall(x:number,z:number,tint:string,goods:number) {
     g.add(new T.Mesh(cloth,new T.MeshStandardMaterial({color:tint,side:T.DoubleSide})));
     cyl(g,wood,x,1.05,z,.043,.056,2.05,7);
     cyl(g,"#cfab69",x,2.10,z,.052,.073,.16,7);
+  }
+  if(goods===4){
+    // Hanging haunches with bone ends, and a streaked belly cut on the block.
+    box(g,dark,0,2.01,.16,2.07,.09,.10);
+    for(const x of [-.88,.88])box(g,wood,x,1.51,.16,.08,1.0,.08);
+    for(const x of [-.64,-.08,.53]){
+      beam(g,"#716652",[x,2.0,.16],[x,1.84,.16],.04);
+      cyl(g,"#eed5ad",x,1.82,.16,.075,.045,.14,8);
+      rock(g,"#a64235",x,1.54,.18,.19,.27,.135);
+      rock(g,"#efba97",x,1.52,.278,.115,.16,.055);
+    }
+    box(g,"#b47e50",.31,1.04,.21,.94,.12,.44);
+    for(let i=0;i<4;i++)box(g,i%2?"#efc398":"#ad5042",.31,1.13+i*.04,.22,.61,.04,.33);
+    return g;
+  }
+  if(goods===5){
+    for(const [x,tiers] of [[-.52,3],[.49,1]]){
+      for(let i=0;i<tiers;i++){
+        const y=1.10+i*.17;
+        cyl(g,"#dcaf67",x,y,.05,.47,.44,.18,16);
+        cyl(g,"#9d7043",x,y-.065,.05,.452,.449,.035,16);
+      }
+      const top=1.19+(tiers-1)*.17;
+      cyl(g,"#af824d",x,top,.05,.40,.40,.025,16);
+      for(const [dx,dz] of [[-.19,-.13],[.17,-.14],[0,.20]]){
+        rock(g,"#fff2cf",x+dx,top+.095,.05+dz,.175,.14,.165);
+        cyl(g,"#f5deb2",x+dx,top+.22,.05+dz,.038,.087,.06,6);
+      }
+    }
+    return g;
   }
   for(let i=0;i<3;i++) {
     const dx=(i-1)*.62;
@@ -1337,12 +1384,14 @@ export function makeTown() {
       }
       box(home,"#bd9e74",-.24,.24,1.56,1.95,.22,.85);
     }
-    if(stock){
-      shopAwning(home,w*.88,stock==="cloth"?"#537b93":stock==="wine"?"#9e5344":"#729889",true);
+    if(stock==="wine"){
+      wineDisplay(home);
+    }else if(stock){
+      shopAwning(home,w*.88,stock==="cloth"?"#537b93":"#729889",true);
       box(home,dark,0,.84,1.03,w*.78,1.02,.08);
       box(home,"#ab7952",0,.54,1.56,w*.89,.65,.70);
       if(stock!=="wares"){
-        if(stock==="cloth")clothDisplay(home);else wineDisplay(home);
+        clothDisplay(home);
       }else for(let i=0;i<6;i++){
         const px=(i-2.5)*w*.13;
         cyl(home,i%2?"#ba8753":"#7e9b8d",px,1.0,1.57,.08,.13,.25,7);
@@ -1360,7 +1409,7 @@ export function makeTown() {
   const booths = [
     [-2.5,-4.6,"#cf7350",0],[1.2,-4.5,"#cba34d",1],[4.3,-4.2,"#638f96",2],
     [-4.35,2.9,"#739472",1],[-4.3,5.4,"#c78a4e",0],[4.6,.6,"#aa6447",2],
-    [3.9,3.15,"#678c95",3],[1.85,8.2,"#bf734c",1],[-8.2,-3.0,"#7c9d86",3]
+    [3.9,3.15,"#974e42",4],[1.85,8.2,"#568986",5],[-8.2,-3.0,"#7c9d86",3]
   ] as const;
   for(const [x,z,color,goods] of booths)env.add(stall(x,z,color,goods));
   marketLanternLine(env,[-3.6,-1.1],[4.8,-1.1]);
