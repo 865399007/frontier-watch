@@ -1006,8 +1006,8 @@ function stall(x:number,z:number,tint:string,goods:number) {
       const top=1.19+(tiers-1)*.17;
       cyl(g,"#af824d",x,top,.05,.40,.40,.025,16);
       for(const [dx,dz] of [[-.19,-.13],[.17,-.14],[0,.20]]){
-        rock(g,"#fff2cf",x+dx,top+.095,.05+dz,.175,.14,.165);
-        cyl(g,"#f5deb2",x+dx,top+.22,.05+dz,.038,.087,.06,6);
+        rock(g,"#fff2cf",x+dx,top+.064,.05+dz,.117,.094,.110);
+        cyl(g,"#f5deb2",x+dx,top+.147,.05+dz,.025,.058,.040,6);
       }
     }
     return g;
