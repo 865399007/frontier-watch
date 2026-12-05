@@ -104,7 +104,7 @@
   color: var(--sign-ink); cursor: pointer; touch-action: none;
   font: 700 calc(clamp(14px, 1.74dvh, 20px) * var(--marker-scale, 1))/1 "Town Sign Song", SimSun, serif;
 }
-#town-page { --plaque-size: .49 }
+#town-page { --plaque-size: .637 }
 #mission-home .town-sign span {
   box-sizing: border-box;
   width: 1.5em;
