@@ -491,6 +491,43 @@ test("瀑布水纹在立面和岩台上保持相同尺度", async () => {
   }
 });
 
+test("主城起伏的地块与底面闭合，桥头、农田和山脚都有承托",async()=>{
+  const {makeValleyTerrain,mountainRiverX,onValleyGround}=await import("../src/town-valley");
+  const {mountainFields,mountainRiverHalf}=await import("../src/town-mountains");
+  const {ridgeGeometry,ridges}=await import("../src/town-ridges");
+  const {ground,water}=makeValleyTerrain();
+  const p=ground.getAttribute("position"),edges=new Map<string,number>();
+  for(let i=0;i<p.count;i+=3){
+    const keys=[i,i+1,i+2].map(j=>[p.getX(j),p.getY(j),p.getZ(j)].join(","));
+    if(new Set(keys).size<3)continue;
+    for(let k=0;k<3;k++){
+      const edge=[keys[k],keys[(k+1)%3]].sort().join("/");
+      edges.set(edge,(edges.get(edge)??0)+1);
+    }
+  }
+  assert.ok([...edges.values()].every(n=>n===2));
+  assert.ok(onValleyGround(0,33.1,1.25));
+  assert.ok(onValleyGround(-12,36,.25));
+  assert.equal(onValleyGround(15,36,.25),false);
+  for(const [x,z] of mountainFields)assert.ok(onValleyGround(x,z,2.7));
+  for(const ridge of ridges){
+    const g=ridgeGeometry(ridge),points=g.getAttribute("position");
+    for(let i=0;i<points.count;i++)if(points.getY(i)<.20)
+      assert.ok(onValleyGround(points.getX(i),points.getZ(i),.12));
+    g.dispose();
+  }
+  const w=water.getAttribute("position"),uv=water.getAttribute("uv");
+  for(let i=0;i<w.count;i++){
+    const z=w.getZ(i);
+    assert.equal(uv.getY(i),z);
+    if(z>23){
+      const bank=mountainRiverX(z)+(2*uv.getX(i)-1)*mountainRiverHalf(z);
+      assert.ok(Math.abs(w.getX(i)-bank)<.00001);
+    }
+  }
+  ground.dispose();water.dispose();
+});
+
 test("主城四季依次轮换，手选季节在刷新后保持",()=>{
   const start=1_800_000_000_000;
   const calendar=new TownCalendar({},start);

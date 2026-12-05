@@ -1,3 +1,4 @@
+import { onValleyGround } from "./town-valley";
 import { nearMoat } from "./town-moat";
 import { onSummitWalk } from "./town-summit";
 import { plungeFoam } from "./town-water";
@@ -122,7 +123,7 @@ export function dressMountainLandscape(
     [52,23.3,2.05,5],[43.4,32.5,3.4,8],[-6,-29.5,5.0,11],[14.2,-29.4,5.2,12]]){
     for(let i=0;i<s;i++){
       const a=i*2.3999+x,d=r*(.25+.73*Math.sqrt((i+.4)/s)),px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d*.73;
-      if(nearMoat(px,pz,.68)||onSummitWalk(px,pz,1.0)||Math.abs(px-riverX(pz))<streamHalf(pz)+.57||px<-51.8||px>54||pz>34.35||
+      if(nearMoat(px,pz,.68)||onSummitWalk(px,pz,1.0)||Math.abs(px-riverX(pz))<streamHalf(pz)+.57||!onValleyGround(px,pz,.65)||
         (Math.abs(px)<25.63&&Math.abs(pz)<25.8))continue;
       const y=groundAt(px,pz);
       bush(g,px,Math.max(.022,y-.035),pz,.63+.28*Math.sin(a*19.3)**2,i%5);

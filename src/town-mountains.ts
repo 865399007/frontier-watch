@@ -1,33 +1,26 @@
 import { seasonMaterial, seasonBatch, type SeasonWeights } from "./town-seasons";
 import { nearMoat, eastBridge, gateDeckHeight, southBridge } from "./town-moat";
 import { mountainMist } from "./town-mist";
-import { riverSurface, cascadeSurface, mountainRiverHalf, valleySourceZ } from "./town-water";
+import { riverSurface, cascadeSurface, mountainRiverHalf } from "./town-water";
 export { mountainRiverHalf } from "./town-water";
 import * as T from "three";
 import { batch, beam, boulder, box } from "./art";
 import { addTownCropBed, type CropStage } from "./town-crops";
 import { addValleyMine } from "./town-mine";
-import { mountainBounds, ridges, ridgeGeometry, rockSpurs, waterfallLedge } from "./town-ridges";
+import { ridges, ridgeGeometry, rockSpurs, waterfallLedge } from "./town-ridges";
 export { mountainBounds } from "./town-ridges";
+import { makeValleyTerrain, mountainRiverX, onValleyGround, valleyGrassY } from "./town-valley";
+export { mountainRiverX } from "./town-valley";
 import { makeSummitSteps, summitSpur } from "./town-summit";
 import { dressMountainLandscape, waterfallPool } from "./town-landscape-detail";
 
 export const eastGateZ = .2, townTileHalf = 25.8;
 export const westGateZ = 8.2, westRoadJunctionX = -29.2;
 
-const meadowY=.018, waterY=-.27;
 type P=[number,number,number];
 type XZ=[number,number];
 type Clock={value:number};
 
-export function mountainRiverX(z:number){
-  return -36 + 3.45*Math.sin((z+31)*.111)+1.1*Math.sin(z*.248);
-}
-function sides(z:number) {
-  const back=Math.max(0,mountainBounds.minZ+2.9-z);
-  const front=Math.max(0,z-mountainBounds.maxZ+2.65);
-  return [mountainBounds.minX+.94*(back+front),mountainBounds.maxX-.81*(back+front)];
-}
 function meshData(vertices:number[],colors?:number[],uv?:number[]) {
   const g=new T.BufferGeometry();
   g.setAttribute("position",new T.Float32BufferAttribute(vertices,3));
@@ -35,61 +28,6 @@ function meshData(vertices:number[],colors?:number[],uv?:number[]) {
   if(uv)g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
   g.computeVertexNormals();return g;
 }
-function terrain() {
-  const ground:number[]=[],cols:number[]=[],water:number[]=[],uv:number[]=[];
-  const greens=["#a8b66c","#a1ae66","#b0bd77","#99ad61","#b7be82"].map(x=>new T.Color(x));
-  const bank=new T.Color("#af9d70"),edge=new T.Color("#a9a076"),dirt=new T.Color("#8e7653");
-  const quad=(buf:number[],a:P,b:P,c:P,d:P)=>buf.push(...a,...b,...c,...a,...c,...d);
-  function face(a:P,b:P,c:P,d:P,top:T.Color,low=top){
-    quad(ground,a,b,c,d);
-    for(const v of [top,top,low,top,low,low])cols.push(v.r,v.g,v.b);
-  }
-  function nodes(z:number) {
-    const [l,r]=sides(z);
-    const taper=T.MathUtils.smoothstep(z,valleySourceZ-3,valleySourceZ+1);
-    const mid=mountainRiverX(z), w=mountainRiverHalf(z)*taper;
-    return {l,r,min:mid-w,max:mid+w,taper};
-  }
-  const marks=[mountainBounds.minZ];
-  for(let z=mountainBounds.minZ+.57;z< mountainBounds.maxZ;z+=.57)marks.push(z);
-  marks.push(mountainBounds.maxZ);
-  for(let i=1;i<marks.length;i++){
-    const z=marks[i-1],n=marks[i],p=nodes(z),q=nodes(n);
-    for(const dir of [-1,1]){
-      const outer=dir<0?p.l:p.r, on=dir<0?q.l:q.r;
-      const a=dir<0?p.min:p.max,b=dir<0?q.min:q.max;
-      const lip=a+dir*.52*p.taper, bn=b+dir*.52*q.taper;
-      for(let j=0;j<15;j++){
-        const u=j/15,v=(j+1)/15;
-        const color=greens[Math.floor(T.MathUtils.clamp(2.1+1.25*Math.sin(i*.095+j*.77)+.87*Math.cos(i*.061-j*.79),0,4.999))];
-        face([T.MathUtils.lerp(lip,outer,u),meadowY,z],[T.MathUtils.lerp(bn,on,u),meadowY,n],
-          [T.MathUtils.lerp(bn,on,v),meadowY,n],[T.MathUtils.lerp(lip,outer,v),meadowY,z],color);
-      }
-      if(p.taper>0||q.taper>0){
-        const y=T.MathUtils.lerp(meadowY,waterY,p.taper),ny=T.MathUtils.lerp(meadowY,waterY,q.taper);
-        face([lip,meadowY,z],[bn,meadowY,n],[b,ny,n],[a,y,z],bank,edge);
-      }
-      face([outer,meadowY,z],[on,meadowY,n],[on-dir*.30,-.20,n],[outer-dir*.30,-.20,z],edge);
-      face([outer-dir*.30,-.20,z],[on-dir*.30,-.20,n],[on-dir*.66,-1.77,n],[outer-dir*.66,-1.77,z],dirt);
-    }
-    if(p.taper>0||q.taper>0){
-      const y=T.MathUtils.lerp(meadowY,waterY+.011,p.taper),ny=T.MathUtils.lerp(meadowY,waterY+.011,q.taper);
-      quad(water,[p.min,y,z],[q.min,ny,n],[q.max,ny,n],[p.max,y,z]);
-      uv.push(0,z,0,n,1,n,0,z,1,n,1,z);
-    }
-  }
-  for(const z of [mountainBounds.minZ,mountainBounds.maxZ]){
-    const {l,r,min,max,taper}=nodes(z);
-    const a=min-.52*taper,b=max+.52*taper,y=T.MathUtils.lerp(meadowY,waterY,taper);
-    for(const [x1,y1,x2,y2] of [[l,meadowY,a,meadowY],[a,meadowY,min,y],[min,y,max,y],[max,y,b,meadowY],[b,meadowY,r,meadowY]]){
-      face([x1,y1,z],[x2,y2,z],[x2,-1.77,z],[x1,-1.77,z],edge,dirt);
-    }
-  }
-  face([mountainBounds.minX+2,-1.77,mountainBounds.minZ],[mountainBounds.minX+2,-1.77,mountainBounds.maxZ],
-    [mountainBounds.maxX-2,-1.77,mountainBounds.maxZ],[mountainBounds.maxX-2,-1.77,mountainBounds.minZ],dirt);
-  return {ground:meshData(ground,cols),water:meshData(water,undefined,uv)};
-}
-
 const cityWall=25.15;
 const roads:{w:number;points:XZ[]}[]=[
   {w:1.8,points:[[eastBridge.x+eastBridge.halfSpan,eastGateZ],[34.5,1.2],[39.2,3.6],[43.2,2.2],[45.3,-2.75],[45.8,-8.2]]},
@@ -154,8 +92,8 @@ export function mountainTreeSites() {
     [52,6,2.3,6.3,18],[28.7,16.6,3.05,10.6,24],[30.4,29.8,6.1,3.65,22],[8.3,29.3,5.7,3,15]]){
     for(let i=0;i<count;i++){
       const a=i*2.399963+cx,d=Math.sqrt((i+.55)/count);
-      const x=cx+Math.cos(a)*d*rx,z=cz+Math.sin(a)*d*rz,[l,r]=sides(z);
-      if(x<l+1.2||x>r-1.2||z<mountainBounds.minZ+1.3||z>mountainBounds.maxZ-1.30 ||
+      const x=cx+Math.cos(a)*d*rx,z=cz+Math.sin(a)*d*rz;
+      if(!onValleyGround(x,z,1.2) ||
         (Math.abs(x)<cityWall+1.4 && z>-cityWall-1.4 && z<cityWall+1.9) ||
         Math.abs(x-mountainRiverX(z))<mountainRiverHalf(z)+1.2||roadEdges(x,z)<1.05||nearMoat(x,z,1.0)||
         reserved.some(([a,b,r])=>Math.hypot(a-x,b-z)<r)||
@@ -307,7 +245,7 @@ function waterfalls(clock:Clock,night:Clock,cliffs:T.Group,weights:SeasonWeights
 
 export function makeTownMountains(night:Clock,clock:Clock,weights:SeasonWeights={value:new T.Vector4(1,0,0,0)}){
   const group=new T.Group();group.name="mountain-town";
-  const surfaces=terrain();
+  const surfaces=makeValleyTerrain();
   const floor=new T.Mesh(surfaces.ground,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1}));
   floor.material=seasonMaterial(floor.material,"terrain",weights);
   floor.name="continuous-town-terrain";floor.receiveShadow=true;group.add(floor);
@@ -337,7 +275,7 @@ export function makeTownMountains(night:Clock,clock:Clock,weights:SeasonWeights=
   // Keep the individual bounding volumes for the many terrain probes along the stairs.
   const groundAt=(x:number,z:number)=>{
     ray.ray.origin.set(x,43,z);
-    return Math.max(meadowY,ray.intersectObjects(hills.children,false)[0]?.point.y ?? meadowY);
+    return Math.max(valleyGrassY,ray.intersectObjects(hills.children,false)[0]?.point.y ?? valleyGrassY);
   };
   hills.add(new T.Mesh(waterfallLedge(),mat));
   for(const geometry of rockSpurs(groundAt))hills.add(new T.Mesh(geometry,mat));
