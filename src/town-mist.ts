@@ -45,11 +45,11 @@ export function mountainMist(clock:{value:number},night:{value:number}){
     [47.9,3.3,-21.1,16,5.6,9,-.77,.43],
     [-48.4,2.4,23.0,12,3.8,6,.61,.29],[50.4,2.7,24.2,13,4.1,6.3,-.53,.28],
   ];
-  const count=24;
+  const count=24, densityScale=.24;
   const layers=banks.flatMap(([x,y,z,width,height,depth,angle,extinction],i)=>
     Array.from({length:count},(_,j)=>{
       const v=(j+.5)/count;
-      return {x,y:y+(v-.5)*height,z,width,depth,angle,v,step:extinction*height/count,i};
+      return {x,y:y+(v-.5)*height,z,width,depth,angle,v,step:densityScale*extinction*height/count,i};
     }));
   // The town camera is above all banks. Draw upwards through them so each slice
   // is occluded by nearer opaque rock, trees and roofs through the normal depth test.
@@ -61,14 +61,14 @@ export function mountainMist(clock:{value:number},night:{value:number}){
       const dx=(u-.5)*width,dz=(s-.5)*depth;
       positions.push(x+cs*dx-sn*dz,y,z+sn*dx+cs*dz);
       uvw.push(i%2?1-u:u,v,i%3?s:1-s);
-      params.push(step,i*2.39996);
+      params.push(step,i*2.39996,Math.min(width/26,1.2));
     }
     indices.push(base,base+1,base+2,base,base+2,base+3);
   }
   const geo=new T.BufferGeometry();
   geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));
   geo.setAttribute("mistUVW",new T.Float32BufferAttribute(uvw,3));
-  geo.setAttribute("mistParams",new T.Float32BufferAttribute(params,2));
+  geo.setAttribute("mistParams",new T.Float32BufferAttribute(params,3));
   geo.setIndex(indices);
   const material=new T.ShaderMaterial({
     uniforms:{field:{value:mistField()},clock,night,
@@ -78,28 +78,36 @@ export function mountainMist(clock:{value:number},night:{value:number}){
     vertexShader:`
       uniform float clock;
       attribute vec3 mistUVW;
-      attribute vec2 mistParams;
+      attribute vec3 mistParams;
       varying vec3 fieldPoint;
       varying vec3 worldPoint;
       varying float opticalStep;
+      varying float gustPhase;
       void main(){
-        float phase=mistParams.y;
-        vec3 p=position+vec3(1.55*sin(clock*.085+phase),0.,.48*cos(clock*.11+phase));
+        gustPhase=mistParams.y;
+        float wind=clock*.185+gustPhase*.43;
+        vec3 drift=vec3(3.4*sin(wind)+.65*sin(clock*.32+gustPhase),0.,1.65*cos(wind));
+        vec3 p=position+mistParams.z*drift;
         fieldPoint=mistUVW;
-        fieldPoint.y+=.023*sin(5.*mistUVW.x+clock*.14+phase);
         opticalStep=mistParams.x;
         worldPoint=(modelMatrix*vec4(p,1.)).xyz;
         gl_Position=projectionMatrix*viewMatrix*vec4(worldPoint,1.);
       }`,
     fragmentShader:`
       uniform highp sampler3D field;
+      uniform float clock;
       uniform float night;
       uniform vec3 sunlit,shade,moonlit,moonshade;
       varying vec3 fieldPoint;
       varying vec3 worldPoint;
       varying float opticalStep;
+      varying float gustPhase;
       void main(){
-        vec2 fog=texture(field,fieldPoint).rg;
+        vec3 q=fieldPoint;
+        float billow=8.*q.x+3.*q.z-.56*clock+gustPhase;
+        q.y+=.045*sin(billow)+.018*sin(1.73*billow-5.*q.z);
+        q.z+=.035*cos(5.*q.x-.39*clock+gustPhase);
+        vec2 fog=texture(field,q).rg;
         if(fog.r<.004)discard;
         float viewY=max(.20,normalize(cameraPosition-worldPoint).y);
         float alpha=1.-exp(-opticalStep*fog.r*mix(1.,.64,night)/viewY);

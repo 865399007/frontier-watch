@@ -330,6 +330,10 @@ export function makeTownMountains(night:Clock,clock:Clock){
   group.add(stream.group,spray.group,dressing(),
     dressMountainLandscape(groundAt,mountainRiverX,mountainRiverHalf),
     makeSummitSteps(groundAt));
-  group.add(mountainMist(clock,night));
-  return {group,groundAt,update:spray.update};
+  const windClock={value:0},windStart=performance.now();
+  group.add(mountainMist(windClock,night));
+  return {group,groundAt,update(){
+    windClock.value=(performance.now()-windStart)*.001;
+    spray.update();
+  }};
 }
