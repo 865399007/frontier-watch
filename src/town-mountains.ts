@@ -85,21 +85,25 @@ function roadEdges(x:number,z:number) {
 }
 export function mountainTreeSites() {
   const trees:{x:number;y:number;z:number;size:number;kind:"spire"|"broadleaf"}[]=[];
-  for(const [cx,cz,rx,rz,count] of [[-45,-4,4.8,9.4,40],[-46,18.5,4.8,12.1,37],
+  for(const [cx,cz,rx,rz,count,spacing=1.77] of [[-45,-4,4.8,9.4,40],[-46,18.5,4.8,12.1,37],
     [-42,30,5.5,3.9,19],[-29.7,-18,2.35,8.5,21],[-29,11,2.3,10,22],
     [-16.0,-29.5,8,2.9,23],[-2.7,-31.2,6.2,4.8,23],[16.4,-31,10.0,5.1,37],
     [35.2,-30,8,5.1,31],[45,-23,7,4.6,26],[30.8,-8.9,3.5,10,29],
-    [52,6,2.3,6.3,18],[28.7,16.6,3.05,10.6,24],[30.4,29.8,6.1,3.65,22],[8.3,29.3,5.7,3,15]]){
+    [52,6,2.3,6.3,18],[28.7,16.6,3.05,10.6,24],[30.4,29.8,6.1,3.65,22],[8.3,29.3,5.7,3,15],
+    // Fill the west-bank woods behind the clearing and along the bridge approach.
+    [-48.8,-2.6,5.5,7.4,58,1.45],[-50.0,5.3,3.7,4.1,23,1.48],
+    [-43.7,-4.1,3.0,5.6,27,1.50]]){
     for(let i=0;i<count;i++){
       const a=i*2.399963+cx,d=Math.sqrt((i+.55)/count);
       const x=cx+Math.cos(a)*d*rx,z=cz+Math.sin(a)*d*rz;
+      if(spacing<1.77 && Math.hypot(x-(mountainRiverX(-2.4)-mountainRiverHalf(-2.4)-1.58),z+2.4)<2.2)continue;
       if(!onValleyGround(x,z,1.2) ||
         (Math.abs(x)<cityWall+1.4 && z>-cityWall-1.4 && z<cityWall+1.9) ||
         Math.abs(x-mountainRiverX(z))<mountainRiverHalf(z)+1.2||roadEdges(x,z)<1.05||nearMoat(x,z,1.0)||
         reserved.some(([a,b,r])=>Math.hypot(a-x,b-z)<r)||
         ridges.some(p=>((x-p.x)/(p.w+.25))**2+((z-p.z)/(p.d+.25))**2<1)||
         mountainFields.some(([a,b])=>Math.abs(a-x)<2.65&&Math.abs(b-z)<2.65)||
-        trees.some(t=>Math.hypot(t.x-x,t.z-z)<1.77))continue;
+        trees.some(t=>Math.hypot(t.x-x,t.z-z)<spacing))continue;
       const v=.5+.5*Math.sin(x*3.19+z*5.12);
       trees.push({x,z,y:.026,size:.74+v*.34,kind:v>.29?"spire":"broadleaf"});
     }
