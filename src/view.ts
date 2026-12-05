@@ -6,6 +6,10 @@ import { CatapultAnimation, catapultHandoff } from "./catapult-animation";
 import { buildSite } from "./build-site";
 import {towerModel,guardModel,towerFootprint,disposeTowerRig} from "./tower-models";
 import { makeTown } from "./town";
+import arrowIcon from "./tower-icons/arrow.png";
+import barracksIcon from "./tower-icons/barracks.png";
+import mageIcon from "./tower-icons/mage.png";
+import cannonIcon from "./tower-icons/cannon.png";
 import { heroIds, isHeroId } from "./heroes";
 import { towerScale, towerShotHeight, foundationHeight } from "./data";
 import { cliffDepth } from "./biomes";
@@ -30,6 +34,7 @@ import {
 import { makeMap } from "./map";
 const initialYaw = Math.atan2(30, 15);
 const battleYaw = -.012;
+const lobbyTowerIcons = { arrow: arrowIcon, barracks: barracksIcon, mage: mageIcon, cannon: cannonIcon } satisfies Record<TowerId, string>;
 
 // Keep the cap radius circular as the fill width and camera scale change.
 function healthBarPart(geometry: T.PlaneGeometry, color: number, depthTest: boolean) {
@@ -153,8 +158,10 @@ export class View {
     daylight(iconScene);
     const cam = new T.OrthographicCamera(-1.7, 1.7, 1.7, -1.7, 0.1, 40);
     r.setSize(156, 156, false);
+    // Lobby cards reuse renders of the level-one towers, no GLB parsing needed.
+    if (openingPicker) Object.assign(this.icons, lobbyTowerIcons);
     for (const key of [
-      ...Object.keys(towers),
+      ...(openingPicker ? [] : Object.keys(towers)),
       ...heroIds,
       "goblin",
       "wolf",

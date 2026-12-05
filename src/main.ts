@@ -12,11 +12,16 @@ import { svg } from "./icons";
 import { BrowserAdapter, PlatformAdapter } from "./platform";
 import {preloadTowerModels} from "./tower-models";
 declare function showStartupError(): void;
-preloadTowerModels().then(start).catch(error=>{
+const openingPicker = new URLSearchParams(location.search).get("level") !== mission.id;
+start().catch(error=>{
   console.error(error);
   showStartupError();
 });
 async function start(){
+if (!openingPicker) {
+  document.getElementById("startup-message")!.textContent = "正在加载战场模型…";
+  await preloadTowerModels();
+}
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 document
@@ -29,7 +34,6 @@ let game = new Game(selectedHero(), readResearch(researchBudget(platform))),
   aim = -1,
   modal = "",
   saved = false;
-const openingPicker = new URLSearchParams(location.search).get("level") !== mission.id;
 const view = new View($("map"), openingPicker),
   dialog = $<HTMLDialogElement>("dialog");
 const menu = new TowerMenu($("wheel"), $("catalog"), view.icons);
