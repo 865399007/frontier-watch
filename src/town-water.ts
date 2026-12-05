@@ -1,5 +1,7 @@
 import * as T from "three";
 
+import type { SeasonWeights } from "./town-seasons";
+
 type Uniform = {value:number};
 
 // The river uses normalized width and downstream distance. The waterfall uses
@@ -26,10 +28,11 @@ const paint = `
     return mix(c,c*vec3(.16,.24,.34)+vec3(.001,.007,.012),night);
   }`;
 
-export function riverSurface(clock:Uniform,night:Uniform,valley=false){
-  return new T.ShaderMaterial({side:T.DoubleSide, uniforms:{clock,night,valley:{value:valley}},vertexShader,
+export function riverSurface(clock:Uniform,night:Uniform,seasons:SeasonWeights,valley=false){
+  return new T.ShaderMaterial({side:T.DoubleSide, uniforms:{clock,night,seasons,valley:{value:valley}},vertexShader,
     fragmentShader:`${paint}
     uniform bool valley;
+    uniform vec4 seasons;
     float glint(vec2 p,float span,float thickness){
       float x=p.x/span;
       float taper=max(0.,1.-x*x);
@@ -57,13 +60,17 @@ export function riverSurface(clock:Uniform,night:Uniform,valley=false){
       color=mix(color,vec3(.51,.81,.72),streak*step(.48,pick));
       float scallop=inside(abs(edge-.038)-.012);
       color=mix(color,vec3(.53,.76,.63),scallop*smoothstep(.53,.85,sin(flow*.9+u*6.)));
-      gl_FragColor=vec4(inMoonlight(color),1.);
+      vec3 winterWater=color*vec3(.61,.58,.72)+vec3(.054,.052,.087);
+      float rimWidth=.030+.020*sin(v*1.15)+.012*cos(v*3.2);
+      float bankIce=1.-smoothstep(rimWidth,rimWidth+.014,edge);
+      winterWater=mix(winterWater,vec3(.47,.65,.70),bankIce*.82);
+      gl_FragColor=vec4(inMoonlight(mix(color,winterWater,seasons.w)),1.);
       #include <colorspace_fragment>
     }`});
 }
 
-export function cascadeSurface(clock:Uniform,night:Uniform){
-  return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{clock,night},
+export function cascadeSurface(clock:Uniform,night:Uniform,seasons:SeasonWeights){
+  return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{clock,night,seasons},
     vertexShader:`
       varying vec2 river;
       varying float drop;
@@ -74,6 +81,7 @@ export function cascadeSurface(clock:Uniform,night:Uniform){
       }`,
     fragmentShader:`${paint}
     varying float drop;
+    uniform vec4 seasons;
     float wash(vec2 p){
       vec2 i=floor(p),f=fract(p);
       f=f*f*(3.-2.*f);
@@ -115,7 +123,8 @@ export function cascadeSurface(clock:Uniform,night:Uniform){
       c=mix(c,vec3(.83,.94,.90),foam*smoothstep(.38,.61,pick));
       float shelf=(1.-smoothstep(.32,.83,drop))*inside(.50-tone);
       c=mix(c,vec3(.69,.90,.88),shelf*.51);
-      gl_FragColor=vec4(inMoonlight(c),1.);
+      vec3 frostWater=c*vec3(.69,.78,.85)+vec3(.22,.16,.14);
+      gl_FragColor=vec4(inMoonlight(mix(c,frostWater,seasons.w)),1.);
       #include <colorspace_fragment>
     }`});
 }

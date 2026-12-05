@@ -1,3 +1,4 @@
+import { seasonMaterial, seasonBatch, type SeasonWeights } from "./town-seasons";
 import { mountainMist } from "./town-mist";
 import { riverSurface, cascadeSurface } from "./town-water";
 import * as T from "three";
@@ -147,7 +148,7 @@ export function mountainTreeSites() {
 }
 export const mountainTower={x:-4.65,y:15.984,z:-42.8};
 
-function dressing() {
+function dressing(weights:SeasonWeights) {
   const g=new T.Group(), terrainDetails=new T.Group();
   const verts:number[]=[],uv:number[]=[];
   roads.forEach(({points,w},route)=>{
@@ -164,7 +165,9 @@ function dressing() {
   });
   const trails=new T.Mesh(meshData(verts,undefined,uv),new T.MeshStandardMaterial({color:"#b4a679",side:T.DoubleSide}));
   trails.receiveShadow=true;terrainDetails.add(trails);
-  for(const [x,z,a,t] of mountainFields)addTownCropBed(g,x,z,t,a);
+  const crops=new T.Group();
+  for(const [x,z,a,t] of mountainFields)addTownCropBed(crops,x,z,t,a);
+  terrainDetails.add(seasonBatch(batch(crops),"crop",weights));
   const mining=new T.Group();mining.position.set(27.0,0,3.85);addValleyMine(mining);g.add(mining);
   const cross=westGateZ, mid=mountainRiverX(cross), span=mountainRiverHalf(cross)+.75;
   const rise=(x:number)=>.16+.74*(1-(x/span)**2);
@@ -217,7 +220,7 @@ function dressing() {
   return terrainDetails;
 }
 
-function waterfalls(clock:Clock,night:Clock,cliffs:T.Group) {
+function waterfalls(clock:Clock,night:Clock,cliffs:T.Group,weights:SeasonWeights) {
   const g=new T.Group(),props=new T.Group();g.name="mountain-waterfalls";
   const points:P[]=[
     [-38.87,17.12,-46.5],[-38.24,17.10,-45.17],[-37.27,17.08,-43.8],
@@ -232,7 +235,7 @@ function waterfalls(clock:Clock,night:Clock,cliffs:T.Group) {
     [-32.15,1.15,-38.50,2.05,1.25,2.35,0]]){
     const r=boulder(props,colors[t],x,y,z,w,h,d);r.rotation.y=x*.59;
   }
-  const material=cascadeSurface(clock,night);
+  const material=cascadeSurface(clock,night,weights);
   const ray=new T.Raycaster(undefined,new T.Vector3(0,0,-1),0,26);
   const channel=new T.Group();channel.add(cliffs.clone(),props.clone());channel.updateMatrixWorld(true);
   const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
@@ -282,12 +285,13 @@ function waterfalls(clock:Clock,night:Clock,cliffs:T.Group) {
   return {group:g,landing};
 }
 
-export function makeTownMountains(night:Clock,clock:Clock){
+export function makeTownMountains(night:Clock,clock:Clock,weights:SeasonWeights={value:new T.Vector4(1,0,0,0)}){
   const group=new T.Group();group.name="mountain-town";
   const surfaces=terrain();
   const floor=new T.Mesh(surfaces.ground,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1}));
+  floor.material=seasonMaterial(floor.material,"terrain",weights);
   floor.name="continuous-town-terrain";floor.receiveShadow=true;group.add(floor);
-  const river=new T.Mesh(surfaces.water,riverSurface(clock,night,true));
+  const river=new T.Mesh(surfaces.water,riverSurface(clock,night,weights,true));
   river.name="mountain-river";group.add(river);
   const hills=new T.Group(),mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1});
   // Sparse vertical joints give the larger exposed rock faces a sense of scale.
@@ -320,15 +324,16 @@ export function makeTownMountains(night:Clock,clock:Clock){
   const mountains=batch(hills);
   mountains.name="mountain-ridges";
   mat.shadowSide=T.BackSide;
-  for(const child of mountains.children)if(child instanceof T.Mesh)child.material=mat;
-  const spur=new T.Mesh(summitSpur(groundAt),mat);
+  const seasonalRock=seasonMaterial(mat,"ridge",weights);
+  for(const child of mountains.children)if(child instanceof T.Mesh)child.material=seasonalRock;
+  const spur=new T.Mesh(summitSpur(groundAt),seasonalRock);
   spur.name="summit-terraced-spur";spur.castShadow=true;spur.receiveShadow=true;
   hills.add(spur.clone());
   mountains.add(spur);group.add(mountains);
-  const stream=waterfalls(clock,night,mountains);
+  const stream=waterfalls(clock,night,mountains,weights);
   const spray=waterfallPool(clock,night,stream.landing);
-  group.add(stream.group,spray.group,dressing(),
-    dressMountainLandscape(groundAt,mountainRiverX,mountainRiverHalf),
+  group.add(stream.group,spray.group,dressing(weights),
+    seasonBatch(dressMountainLandscape(groundAt,mountainRiverX,mountainRiverHalf),"grove",weights),
     makeSummitSteps(groundAt));
   const windClock={value:0},windStart=performance.now();
   group.add(mountainMist(windClock,night));

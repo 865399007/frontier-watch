@@ -171,7 +171,7 @@
 .research-line button:disabled { background: #e4e4d6; color: #8a9583 }
 .lobby-subpage.town-open > #battlefield { visibility: visible }
 #town-page { background: transparent; pointer-events: none; padding: var(--top) var(--left) }
-#home-sound, #town-night, #town-reset {
+#home-sound, #town-night, #town-reset, #town-season {
   position: absolute; top: var(--top); right: var(--right);
   width: 38px; height: 38px; display: grid; place-items: center;
   background: var(--panel); color: #f9efcf; border: 1px solid var(--gold);
@@ -200,14 +200,21 @@
 #town-portal span { transition: background-color 2s, color 2s, border-color 2s }
 #town-portal:focus-visible { outline: 2px solid #fff1aa }
 
+#town-season {
+  right: calc(var(--right) + 135px); width: auto; min-width: 78px; display: block;
+  padding: 0 5px; pointer-events: auto; cursor: pointer; color-scheme: dark;
+  font: 600 13px/1.2 Georgia, SimSun, serif;
+}
+#town-season option { background: #304a3c; color: #faf0d8 }
+#town-season:focus-visible { outline: 2px solid #ffdb8c; outline-offset: 2px }
 #town-reset { right: calc(var(--right) + 90px) }
 #town-night { right: calc(var(--right) + 45px) }
 #town-night .sun, #town-night[aria-pressed="true"] .moon { display: none }
 #town-night[aria-pressed="true"] .sun { display: inline }
 #map.town-open {
   background: linear-gradient(to bottom,
-    color-mix(in srgb, #152940 var(--town-dusk, 0%), #92bce6),
-    color-mix(in srgb, #293b51 var(--town-dusk, 0%), #dee9e7) 37%,
-    color-mix(in srgb, #1e2d42 var(--town-dusk, 0%), #e8e1d2) 85%);
+    color-mix(in srgb, #152940 var(--town-dusk, 0%), var(--town-sky-top,#92bce6)),
+    color-mix(in srgb, #293b51 var(--town-dusk, 0%), var(--town-sky-mid,#dee9e7)) 37%,
+    color-mix(in srgb, #1e2d42 var(--town-dusk, 0%), var(--town-sky-low,#e8e1d2)) 85%);
 }
 #map.town-open::before { background-image: none }

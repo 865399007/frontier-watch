@@ -1,3 +1,5 @@
+import { townSeasonControl, seasonMaterial, seasonBatch, type SeasonWeights } from "./town-seasons";
+import { seasonWeather } from "./town-season-weather";
 import { onSummitWalk, summitArch, summitDoorX, summitPavilion } from "./town-summit";
 import { riverSurface } from "./town-water";
 import { eastGateZ, westGateZ, westRoadJunctionX, townTileHalf, makeTownMountains, mountainRiverX, mountainRiverHalf, mountainTower, mountainTreeSites } from "./town-mountains";
@@ -328,7 +330,7 @@ function bridgeHeight(x:number,z:number) {
   const offset = (x-canalX(z))/(canalWidth(z)+.68);
   return Math.max(0,1-offset*offset)*1.46;
 }
-function addRiver(env:T.Group, scene:T.Scene, night:{value:number}) {
+function addRiver(env:T.Group, scene:T.Scene, night:{value:number},seasons:SeasonWeights) {
   const vertices:number[]=[],uv:number[]=[];
   const strip=(a:number,b:number)=>uv.push(0,a,0,b,1,a,1,a,0,b,1,b);
   // Build from the valley into the city. Match the existing quay at the last
@@ -408,7 +410,7 @@ function addRiver(env:T.Group, scene:T.Scene, night:{value:number}) {
   water.setAttribute("position",new T.Float32BufferAttribute(vertices,3));water.computeVertexNormals();
   const clock={value:0};
   water.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
-  const canal=new T.Mesh(water,riverSurface(clock,night));
+  const canal=new T.Mesh(water,riverSurface(clock,night,seasons));
   canal.name="northwest-inlet-and-city-canal";scene.add(canal);
   for(const z of crossings){
     const mid=canalX(z), span=canalWidth(z)+.68, step=span/8;
@@ -798,6 +800,7 @@ function stonePaving(areas:number[][]){
 
 export function makeTown() {
   const scene=new T.Scene(),env=new T.Group();
+  const seasons=townSeasonControl(),weights=seasons.weights;
   const { sky, sun } = daylight(scene);
   sun.castShadow = true;
   Object.assign(sun.shadow.camera,{left:-80,right:80,top:82,bottom:-64,near:1,far:135});
@@ -808,7 +811,7 @@ export function makeTown() {
   for(const [color,depth,y] of [["#c1c58f",.16,-.14]] as const){
     const geo=new T.ExtrudeGeometry(outlineShape,{depth,bevelEnabled:true,bevelSize:.12,bevelThickness:.09,bevelSegments:1});
     const meadow=y>-.2;
-    const material=meadow ? meadowMaterial() : new T.MeshStandardMaterial({color});
+    const material=meadow ? seasonMaterial(meadowMaterial(),"meadow",weights) : new T.MeshStandardMaterial({color});
     const mesh=new T.Mesh(geo,material);
     mesh.rotation.x=-Math.PI/2;mesh.position.y=y;
     mesh.receiveShadow=true;
@@ -977,7 +980,7 @@ export function makeTown() {
     {route:"tech", group:arsenal, height:6.05},
   ].map(({route,group,height})=>{
     extractWindProps(group);
-    const model=batch(group);
+    const model=seasonBatch(batch(group),"roof",weights);
     model.children[0].name=route;
     scene.add(model);
     return {model, anchor: new T.Vector3(group.position.x,height,group.position.z),
@@ -1113,7 +1116,8 @@ export function makeTown() {
   }
 
   // Fenced wheat plots and a timber drying shed in the southeast corner.
-  for(const [x,z] of [[13.15,15.05],[16.9,15.05],[13.15,18.65],[16.9,18.65]])addTownCropBed(env,x,z);
+  const cropBeds=new T.Group();env.add(cropBeds);
+  for(const [x,z] of [[13.15,15.05],[16.9,15.05],[13.15,18.65],[16.9,18.65]])addTownCropBed(cropBeds,x,z);
   for(const z of [13.25,20.42]){
     box(env,wood,15,.60,z,7.8,.12,.11);
     for(let x=11.2;x<19.2;x+=1.5)box(env,wood,x,.42,z,.14,.84,.14);
@@ -1178,15 +1182,15 @@ export function makeTown() {
     });
   }
   for(const {x,z} of treeSites)walking.block(x-.18,z-.18,x+.18,z+.18);
-  const waterClock=addRiver(env,scene,nightAmount);
-  const mountains=makeTownMountains(nightAmount,waterClock);
+  const waterClock=addRiver(env,scene,nightAmount,weights);
+  const mountains=makeTownMountains(nightAmount,waterClock,weights);
   scene.add(mountains.group);
   for(const {x,y,z,size,kind} of mountainTreeSites()){
     if(onSummitWalk(x,z,.90))continue;
     const onSpur=x>-16 && x<15.1 && z< -25 && z> -42.5;
     plantTree(x,z,size,kind,onSpur?Math.max(y,mountains.groundAt(x,z)):y);
   }
-  scene.add(batch(makeMountainTower()));
+  scene.add(seasonBatch(batch(makeMountainTower()),"roof",weights));
   const cottages = new T.Group();
   for(const [x,z,w,h,angle] of [[-46.4,12.4,2.72,1.68,-.24],[-44.3,22.0,2.64,1.56,.20],
     [-28.75,-14.85,2.44,1.55,.18],[31.5,17.9,2.70,1.63,.23],[43.95,5.4,2.65,1.47,-.2],
@@ -1217,7 +1221,8 @@ export function makeTown() {
     [-20.9,-37.4,1.13],[-12,-40.23,.94],[-6.76,-38.58,1.03],[4.65,-34.72,1.11],[39.9,1.85,1.17]]){
     if(!onSummitWalk(x,z,.97))plantTree(x,z,scale,"blossom",mountains.groundAt(x,z));
   }
-  mountains.group.add(batch(cottages));
+  mountains.group.add(seasonBatch(batch(cottages),"roof",weights));
+  scene.add(seasonWeather(treeSites,weights,nightAmount,mountains.groundAt));
   const workers = ([
     [-45.45,14.1,"#a7614e",.6],[-43.6,16.25,"#72835c",-.95],[-46.2,22.4,"#ad894f",.1],
     [-30.2,9.48,"#647c72",2.0],[-27.9,19.9,"#a78655",.35],[-20.45,32.75,"#9e5945",1.2],
@@ -1305,7 +1310,7 @@ export function makeTown() {
   const shrubsPerBed=6;
   loader.loadAsync(new URL("./shrubs/Rounded.glb",import.meta.url).href).then(({scene:model})=>{
     const source=model.children[0] as T.Mesh;
-    const shrubs=new T.InstancedMesh(source.geometry,source.material,shrubBeds.length*shrubsPerBed);
+    const shrubs=new T.InstancedMesh(source.geometry,seasonMaterial(source.material as T.MeshStandardMaterial,"grove",weights),shrubBeds.length*shrubsPerBed);
     shrubs.name=source.name;
     shrubs.castShadow=shrubs.receiveShadow=true;
     const placement=new T.Object3D();
@@ -1344,7 +1349,7 @@ export function makeTown() {
             if(g>r)colors.setXYZ(i,r*tint.r,g*tint.g,colors.getZ(i)*tint.b);
           }
         }
-        const trees=new T.InstancedMesh(geometry,source.material,sites.length);
+        const trees=new T.InstancedMesh(geometry,seasonMaterial(source.material as T.MeshStandardMaterial,kind,weights),sites.length);
         trees.castShadow=trees.receiveShadow=true;
         trees.instanceMatrix.setUsage(T.DynamicDrawUsage);
         const pose=new T.Object3D();
@@ -1370,7 +1375,8 @@ export function makeTown() {
     }
   }).catch(error=>console.error("Town tree models could not be loaded",error));
   extractWindProps(env);
-  scene.add(batch(env));
+  env.remove(cropBeds);
+  scene.add(seasonBatch(batch(cropBeds),"crop",weights),seasonBatch(batch(env),"roof",weights));
   const unlitPaper=new T.Color(dark);
   const paperMaterial=new T.MeshStandardMaterial({color:unlitPaper,emissive:"#e8bc81",roughness:.96});
   const paper=new T.InstancedMesh(new T.PlaneGeometry(1,1),paperMaterial,windowFrames.length);
@@ -1505,10 +1511,16 @@ export function makeTown() {
     from=progress;started=now;target=1-target;reflectChoice();
     try { localStorage.setItem("frontier.town.night",String(target)); } catch {}
   };
+  const fields=scene.getObjectsByProperty("name","town-crop-beds");
   // A long viewing distance keeps the side walls nearly parallel in the overview.
   const render = (renderer:T.WebGLRenderer,dt:number,pageHeight:number,
     {angle,zoomCenter,camera}: {angle:number; zoomCenter:T.Vector2; camera:T.PerspectiveCamera})=>{
-    advanceTime(performance.now());
+    advanceTime(performance.now());seasons.update();
+    const {x:spring,y:summer,z:autumn,w:winter}=weights.value;
+    const height=.52*spring+.88*summer+autumn+.25*winter;
+    for(const field of fields){
+      field.scale.y=height;field.position.y=.10*(1-height);
+    }
     arcs.rotation.z += dt * .85;
     glow.opacity = .82 - .20*nightAmount.value + .065*Math.sin(arcs.rotation.z*2);
     millWheel.rotation.z+=dt*.42;

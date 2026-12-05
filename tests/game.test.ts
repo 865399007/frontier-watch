@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { TownCalendar, seasonDuration } from "../src/town-seasons";
 import { TownWalking } from "../src/town-walking";
 import { Game, damage, range } from "../src/game";
 import { stages,stats,skillsFor } from "../src/tower-stats";
@@ -483,4 +484,33 @@ test("瀑布水纹在立面和岩台上保持相同尺度", async () => {
       assert.ok(Math.abs(mapped-world) < .001*Math.max(1,world));
     }
   }
+});
+
+test("主城四季依次轮换，手选季节在刷新后保持",()=>{
+  const start=1_800_000_000_000;
+  const calendar=new TownCalendar({},start);
+  for(let i=0;i<=4;i++){
+    const t=start+i*seasonDuration;
+    calendar.update(t);calendar.update(t+1800);
+    assert.equal(calendar.current,i%4);assert.equal(calendar.weights.value.getComponent(i%4),1);
+  }
+  const now=start+5*seasonDuration;
+  calendar.select("winter",now);calendar.update(now+seasonDuration);
+  assert.equal(calendar.current,3);
+  const restored=new TownCalendar({mode:calendar.mode,epoch:calendar.epoch},now+seasonDuration);
+  assert.equal(restored.current,3);
+  restored.select("auto",now+seasonDuration);assert.equal(restored.current,3);
+  restored.update(now+2*seasonDuration);assert.equal(restored.current,0);
+});
+
+test("换季中途改选时从当前画面过渡，损坏的设置回到春季",()=>{
+  const now=1_800_000_000_000,calendar=new TownCalendar({mode:"other",epoch:-1},now);
+  assert.equal(calendar.mode,"auto");assert.equal(calendar.current,0);
+  calendar.select("winter",now);calendar.update(now+900);
+  const halfway=calendar.weights.value.clone();
+  assert.ok(halfway.x>0 && halfway.w>0);
+  calendar.select("autumn",now+900);
+  assert.ok(halfway.equals(calendar.weights.value));
+  calendar.update(now+2700);
+  assert.deepEqual(calendar.weights.value.toArray(),[0,0,1,0]);
 });
