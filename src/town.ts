@@ -3,6 +3,7 @@ import { seasonWeather } from "./town-season-weather";
 import { onSummitWalk, summitWalkHeight, summitArch, summitDoorX, summitPavilion } from "./town-summit";
 import { southBridge, eastBridge, gateBridge, moatWater } from "./town-moat";
 import { southGateBridge, townBrickColors, townPavingRepeat } from "./town-masonry";
+import { addTownFish } from "./town-fish";
 import { riverSurface } from "./town-water";
 import { eastGateZ, westGateZ, westRoadJunctionX, townTileHalf, makeTownMountains, valleyWalkHeight, mountainRiverX, mountainRiverHalf, mountainTower, mountainTreeSites } from "./town-mountains";
 import { TownWalking, townWalkSpacing } from "./town-walking";
@@ -1272,6 +1273,7 @@ export function makeTown() {
   }
   for(const root of [env,tavern,jewels,arsenal])blockBuilding(root);
   const waterClock=addRiver(env,scene,nightAmount,weights);
+  const swim=addTownFish(scene,mountainRiverX,canalX);
   const mountains=makeTownMountains(nightAmount,waterClock,weights);
   scene.add(mountains.group);
   for(const {x,y,z,size,kind} of mountainTreeSites()){
@@ -1333,7 +1335,11 @@ export function makeTown() {
   });
   const birds=harborBirds(13,7,.23);
   birds.model.position.set(-2,9,2);
-  scene.add(birds.model);
+  const ridgeBirds=harborBirds(8.6,3.2,.20,2);
+  ridgeBirds.model.name="mountain-flight";ridgeBirds.model.position.set(-19,15.5,-34);
+  const riverBirds=harborBirds(3.6,7.8,.26,2);
+  riverBirds.model.name="west-bank-flight";riverBirds.model.position.set(-39,5.8,6);
+  scene.add(birds.model,ridgeBirds.model,riverBirds.model);
   const cargoBoat=riverBoat(true);scene.add(cargoBoat);
   let voyage=-.83;
   for(const z of [7.6,12.0]){
@@ -1690,10 +1696,13 @@ export function makeTown() {
     glow.opacity = .82 - .20*nightAmount.value + .065*Math.sin(arcs.rotation.z*2);
     millWheel.rotation.z+=dt*.42;
     waterClock.value+=dt;
+    swim(waterClock.value);
     mountains.update();
     if(daylightPeople.visible)chopWood(waterClock.value);
     if(daylightPeople.visible)workers.forEach((person,i)=>person.rotation.x=.065*Math.sin(waterClock.value*2.6+i*2.4));
     birds.update(waterClock.value);
+    ridgeBirds.update(waterClock.value+5);
+    riverBirds.update(waterClock.value+12);
     for(const update of windUpdates)update(waterClock.value);
     voyage+=dt*.071;
     const bz=15.9*Math.sin(voyage), speed=15.9*Math.cos(voyage);

@@ -265,18 +265,23 @@ export function dressFrontier(g:T.Group,id:string,seed:number) {
   }
 }
 
-export function harborBirds(radiusX:number,radiusZ:number,speed:number){
+export function harborBirds(radiusX:number,radiusZ:number,speed:number,count=3){
   const model=new T.Group();
-  for(let i=0;i<3;i++){
+  for(let i=0;i<count;i++){
     const bird=new T.Group();
-    for(const side of [-1,1])beam(bird,"#f2ead7",[0,0,0],[side*.36,.14,-.08],.085);
+    for(const side of [-1,1]){
+      const wing=new T.Group();bird.add(wing);
+      beam(wing,"#f2ead7",[0,0,0],[side*.36,.14,-.08],.085);
+    }
     model.add(bird);
   }
   function update(time:number){
     model.children.forEach((bird,i)=>{
       const angle=time*speed+i*2.4;
       bird.position.set(radiusX*Math.cos(angle),.25*Math.sin(2*angle),radiusZ*Math.sin(angle));
-      bird.rotation.y=-angle;
+      bird.rotation.y=Math.atan2(-radiusX*Math.sin(angle),radiusZ*Math.cos(angle));
+      const flap=.42*Math.sin(time*6+i)*T.MathUtils.smoothstep(Math.sin(time*.87+i),-.4,.35);
+      bird.children[0].rotation.z=-flap;bird.children[1].rotation.z=flap;
       bird.rotation.z=.12*Math.sin(angle*4);
     });
   }
