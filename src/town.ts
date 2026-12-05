@@ -926,10 +926,12 @@ function addAnglers(daylight:T.Group,walking:TownWalking){
     for(const dx of [-.19,.19])for(const dz of [-.21,.07])
       box(tackle,"#715537",dx,.070,dz,.080,.14,.080);
     const creel=anglersCreel();
-    creel.position.set(facing*.60,0,-.08);tackle.add(creel);
+    creel.position.set(facing*.69,0,-.62);tackle.add(creel);
     angler.add(batch(tackle));
     // Mirrored placement keeps both creels on the north side of their seats.
-    walking.block(x-.40,z-.88,x+.40,z+.36);
+    walking.block(x-.40,z-.36,x+.40,z+.36);
+    const basketX=x-facing*.62;
+    walking.block(basketX-.26,z-.95,basketX+.26,z-.43);
     // Shoulder pivot carries both forearms, hands and the tapered bamboo rod.
     const rig=new T.Group();
     for(const side of [-1,1]){
