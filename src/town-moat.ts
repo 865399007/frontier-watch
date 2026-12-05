@@ -1,5 +1,6 @@
 import * as T from "three";
 import { batch, beam, boulder, box } from "./art";
+import { mountainRiverHalf } from "./town-water";
 
 export const southBridge={x:0,z:28.65,halfSpan:3.25,width:4.64,yaw:0};
 export const eastBridge={x:27.55,z:.2,halfSpan:3.05,width:2.86,yaw:Math.PI/2};
@@ -14,12 +15,12 @@ const course=new T.SplineCurve([
   [-5,28.65],[-8.35,28.24],[-12.2,27.72]
 ].map(([x,z])=>new T.Vector2(x,z)));
 const length=course.getLength();
-const widthAt=(d:number)=>1.65+.16*Math.sin(.10*d)+.10*Math.cos(.23*d);
 const steps=Math.ceil(length/.58);
 const rows=course.getSpacedPoints(steps);
+const halfWidths=rows.map(p=>mountainRiverHalf(p.y)*.5);
 
 export function nearMoat(x:number,z:number,margin:number){
-  return rows.some((p,i)=>p.distanceToSquared({x,y:z})<(widthAt(i*length/steps)+margin)**2);
+  return rows.some((p,i)=>p.distanceToSquared({x,y:z})<(halfWidths[i]+margin)**2);
 }
 
 export function moatWater(north:T.Vector3[],south:T.Vector3[],scenery:T.Group){
@@ -39,7 +40,7 @@ export function moatWater(north:T.Vector3[],south:T.Vector3[],scenery:T.Group){
   for(let i=1;i<=steps;i++){
     const end=i===steps,d=i*length/steps;
     if(!end && (d<3.25||length-d<3.45))continue;
-    const p=rows[i],t=course.getTangentAt(i/steps),w=widthAt(d);
+    const p=rows[i],t=course.getTangentAt(i/steps),w=halfWidths[i];
     const at=(offset:number,y:number)=>new T.Vector3(p.x+t.y*offset,y,p.y-t.x*offset);
     const row=end?south:Array.from({length:north.length},(_,j)=>at((1-2*j/(north.length-1))*w,.157));
     for(let j=0;j<row.length-1;j++){
@@ -52,8 +53,9 @@ export function moatWater(north:T.Vector3[],south:T.Vector3[],scenery:T.Group){
       const j=k===0?0:row.length-1,edge=row[j],ripple=.5+.5*Math.sin(d*.87+k*3.13);
       const lip=edge.clone(),foot=edge.clone();
       if(!end){
-        lip.x+=sign*t.y*.18;lip.z-=sign*t.x*.18;lip.y=.245+.035*ripple;
-        foot.x+=sign*t.y*(.48+.17*ripple);foot.z-=sign*t.x*(.48+.17*ripple);foot.y=.013;
+        const crest=w*.11,base=w*(.29+.10*ripple);
+        lip.x+=sign*t.y*crest;lip.z-=sign*t.x*crest;lip.y=.245+.035*ripple;
+        foot.x+=sign*t.y*base;foot.z-=sign*t.x*base;foot.y=.013;
       }
       bankFace(previous[j],edge,lip,lastLips[k]);
       bankFace(lastLips[k],lip,foot,lastFeet[k]);

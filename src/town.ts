@@ -353,7 +353,7 @@ function addRiver(env:T.Group, scene:T.Scene, night:{value:number},seasons:Seaso
   // cross-section and follow the height of the valley bank at the confluence.
   const length=intake.getLength(),sectionCount=intakeBanks.length-1;
   const northMouth:T.Vector3[]=[],southMouth:T.Vector3[]=[];
-  const northJoin=[41,47],southJoin=[9,15]; // Bank stations left open for the moat.
+  const northJoin=[42,46],southJoin=[10,14]; // Bank stations left open for the moat.
   const mouths=new T.Vector4();
   let prior:T.Vector3[]=[];
   for(const [i,center] of intakeBanks.entries()){

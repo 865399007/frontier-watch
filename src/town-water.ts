@@ -4,6 +4,11 @@ import type { SeasonWeights } from "./town-seasons";
 
 type Uniform = {value:number};
 
+export const valleySourceZ=-37.4;
+export function mountainRiverHalf(z:number){
+  return 2.18+2.74*Math.exp(-((z-valleySourceZ)**2)/14)+.38*Math.sin(z*.27)**2;
+}
+
 // The river uses normalized width and downstream distance. The waterfall uses
 // scene units on both axes so the same foam mark fits every part of the sheet.
 const vertexShader = `

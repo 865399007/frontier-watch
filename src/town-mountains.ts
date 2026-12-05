@@ -1,7 +1,8 @@
 import { seasonMaterial, seasonBatch, type SeasonWeights } from "./town-seasons";
 import { nearMoat, eastBridge, gateDeckHeight, southBridge } from "./town-moat";
 import { mountainMist } from "./town-mist";
-import { riverSurface, cascadeSurface } from "./town-water";
+import { riverSurface, cascadeSurface, mountainRiverHalf, valleySourceZ } from "./town-water";
+export { mountainRiverHalf } from "./town-water";
 import * as T from "three";
 import { batch, beam, boulder, box } from "./art";
 import { addTownCropBed, type CropStage } from "./town-crops";
@@ -15,16 +16,12 @@ export const eastGateZ = .2, townTileHalf = 25.8;
 export const westGateZ = 8.2, westRoadJunctionX = -29.2;
 
 const meadowY=.018, waterY=-.27;
-const sourceZ=-37.4;
 type P=[number,number,number];
 type XZ=[number,number];
 type Clock={value:number};
 
 export function mountainRiverX(z:number){
   return -36 + 3.45*Math.sin((z+31)*.111)+1.1*Math.sin(z*.248);
-}
-export function mountainRiverHalf(z:number){
-  return 2.18+2.74*Math.exp(-((z-sourceZ)**2)/14)+.38*Math.sin(z*.27)**2;
 }
 function sides(z:number) {
   const back=Math.max(0,mountainBounds.minZ+2.9-z);
@@ -49,7 +46,7 @@ function terrain() {
   }
   function nodes(z:number) {
     const [l,r]=sides(z);
-    const taper=T.MathUtils.smoothstep(z,sourceZ-3,sourceZ+1);
+    const taper=T.MathUtils.smoothstep(z,valleySourceZ-3,valleySourceZ+1);
     const mid=mountainRiverX(z), w=mountainRiverHalf(z)*taper;
     return {l,r,min:mid-w,max:mid+w,taper};
   }
