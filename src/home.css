@@ -104,7 +104,11 @@
   color: var(--sign-ink); cursor: pointer; touch-action: none;
   font: 700 calc(clamp(14px, 1.74dvh, 20px) * var(--marker-scale, 1))/1 "Town Sign Song", SimSun, serif;
 }
+#town-page { --plaque-size: .7 }
 #mission-home .town-sign span {
+  transform: scale(var(--plaque-size));
+  transform-origin: 50% 77%;
+  font-size: .8em;
   display: block; position: relative; isolation: isolate;
   white-space: nowrap; writing-mode: vertical-rl; text-orientation: upright;
   letter-spacing: .07em; padding: .66em .28em .6em;
@@ -125,7 +129,6 @@
 /* The map plaques retain the original parchment face and cut corners. */
 #mission-home .town-sign:is([data-town-route="shop"],[data-town-route="tech"]) span {
   --sign-face: #f4e9cd;
-  font-size: .8em;
   padding: .65em .25em .60em;
   filter: drop-shadow(0 1px 1px #392b244d);
 }
@@ -201,7 +204,7 @@
   touch-action: none;
 }
 #town-portal span {
-  position: absolute; left: calc(50% + var(--portal-radius, 15px)); top: 50%; transform: translateY(-50%) scale(calc(.8 * var(--marker-scale, 1))); transform-origin: left center;
+  position: absolute; left: calc(50% + var(--portal-radius, 15px)); top: 50%; transform: translateY(-50%) scale(calc(.8 * var(--plaque-size) * var(--marker-scale, 1))); transform-origin: left center;
   white-space: nowrap; padding: 2px 6px; border-radius: 3px;
   background: #f4e9cd; color: #493727; border: 1px solid #83684e;
   font: 700 clamp(12px, 1.7dvh, 16px)/1.3 SimSun, serif;
