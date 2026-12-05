@@ -1,4 +1,5 @@
 import { readResearch, researchBudget } from "./research";
+import { changeArmory, readArmory, rewardBattle, spendSupply, supplies, towerGems, type SupplyId } from "./armory";
 import { selectedHero } from "./heroes";
 import { mission, missions } from "./missions";
 import "./style.css";
@@ -30,7 +31,16 @@ document
 const platform =
   (window as Window & { frontierPlatform?: PlatformAdapter })
     .frontierPlatform ?? new BrowserAdapter();
-let game = new Game(selectedHero(), readResearch(researchBudget(platform))),
+let supplyAim = false, supplyNotice = "";
+let equipped:SupplyId[] = [], usedSupplies = new Set<SupplyId>();
+let reward: {jade:number;tickets:number}|false|undefined;
+function prepareGame(){
+  const budget=researchBudget(platform), a=readArmory();
+  equipped=a.loadout.filter(id=>(a.supplies[id]??0)>0).slice(0,2);
+  usedSupplies=new Set(); reward=undefined; supplyAim=false; supplyNotice="";
+  return new Game(selectedHero(),readResearch(budget),towerGems(a,budget-3));
+}
+let game = prepareGame(),
   aim = -1,
   modal = "",
   saved = false;
@@ -65,6 +75,8 @@ function bind() {
   game.onSound = (id) => platform.play(id);
 }
 function clear() {
+  supplyAim = false;
+  supplyNotice = "";
   view.heroSelected = false;
   menu.close();
   aim = -1;
@@ -122,7 +134,14 @@ function refresh() {
   view.selected = menu.index;
   view.rallySelected = game.slots[menu.index]?.type === "barracks";
   view.previewRange = menu.previewRange(game);
-  view.aim = aim >= 2;
+  view.aim = aim >= 2 || supplyAim;
+  view.aimRadius = supplyAim ? 2.5 : 3;
+  for(const button of Array.from($("war-supplies").querySelectorAll<HTMLButtonElement>("button"))){
+    const id=button.dataset.supply as SupplyId;
+    button.disabled=game.paused || game.phase!=="fight" || usedSupplies.has(id);
+    button.classList.toggle("pick",supplyAim && id==="slow");
+    button.setAttribute("aria-pressed",String(supplyAim && id==="slow"));
+  }
   for (const id of ["sound", "home-sound"]) {
     const control = $(id);
     control.innerHTML = svg(platform.sound ? "sound" : "mute");
@@ -165,15 +184,21 @@ function refresh() {
     "</span>";
   const tip = menu.render(game);
   $("map-tip").textContent =
-    tip ||
-    (aim >= 0
+    supplyNotice || tip ||
+    (supplyAim ? "选择迟滞符的目标区域" : aim >= 0
       ? "选择" + skills[aim] + "的目标位置"
       : view.heroSelected ? "点击道路或空地移动" + game.profile.name
       : "");
   $("map-tip").hidden = !$("map-tip").textContent;
   if (game.ended && !saved) {
     saved = true;
-    platform.save(game.stars);
+    if (!game.debugEnabled) {
+      if(game.stars) {
+        const previous=platform.bestFor?.(mission.id)??platform.best;
+        reward=changeArmory(a=>rewardBattle(a,mission.id,game.stars,previous));
+      }
+      platform.save(game.stars);
+    }
     show("result");
   }
 }
@@ -186,6 +211,8 @@ view.selectHero = () => {
 $("hero-select").onclick = view.selectHero;
 view.select = (i) => {
   if (game.ended || game.paused) return;
+  supplyAim = false;
+  supplyNotice = "";
   aim = -1;
   view.heroSelected = false;
   menu.select(i);
@@ -202,6 +229,7 @@ view.dismiss = () => {
   refresh();
 };
 view.ground = (p: Point) => {
+  if (supplyAim) { useBattleSupply("slow",p); return; }
   if (menu.index >= 0) {
     if (game.slots[menu.index]?.type === "barracks" && !game.rally(menu.index, p)) return;
     clear();
@@ -238,6 +266,8 @@ $("intel").onclick = () => {
 };
 function skill(i: number) {
   if (game.paused || game.ended || game.cd[i] > 0) return;
+  supplyAim = false;
+  supplyNotice = "";
   view.heroSelected = false;
   menu.close();
   if (i < 2) {
@@ -324,7 +354,10 @@ function show(id: string) {
       game.wave +
       " / 10　历史最佳 " +
       platform.best +
-      " 星</p>";
+      " 星</p>" +
+      (game.debugEnabled ? "<p>调试战斗不记战绩或发放珍宝阁奖励。</p>" :
+        reward ? `<p>珍宝阁奖励：墨玉 +${reward.jade} · 寻宝签 +${reward.tickets}</p>` :
+        game.stars && reward===false ? "<p>珍宝阁奖励未能写入，请检查浏览器存储。</p>" : "");
   } else if (id === "restart") {
     title = "重新驻防？";
     body = "<p>本局将结束，重新从 500 金币和第一波开始。</p>";
@@ -383,7 +416,8 @@ function resume() {
 function reset() {
   dialog.close();
   modal = "";
-  game = new Game(selectedHero(), readResearch(researchBudget(platform)));
+  game = prepareGame();
+  renderSupplies();
   saved = false;
   clear();
   bind();
@@ -440,7 +474,7 @@ document.onkeydown = (e) => {
   if ($("map").inert || openingPicker || e.repeat || modal) return;
   const k = e.key.toLowerCase();
   if (k === "escape") {
-    if (view.heroSelected || aim >= 0 || menu.index >= 0) {
+    if (view.heroSelected || aim >= 0 || supplyAim || menu.index >= 0) {
       clear();
       refresh();
     } else show("pause");
@@ -452,6 +486,42 @@ document.onkeydown = (e) => {
   const i = ["q", "w", "1", "2"].indexOf(k);
   if (i >= 0) skill(i);
 };
+function renderSupplies(){
+  const bar=$("war-supplies");
+  bar.hidden=!equipped.length;
+  bar.replaceChildren(...equipped.map(id=>{
+    const b=document.createElement("button");
+    b.type="button";
+    b.className="skill";
+    b.dataset.supply=id;
+    b.textContent=supplies[id].name;
+    b.title=supplies[id].detail;
+    b.onclick=()=>{
+      const repeat=id==="slow" && supplyAim;
+      clear();
+      if(repeat){refresh();return;}
+      if(id==="slow"){supplyAim=true;refresh();}
+      else useBattleSupply(id);
+    };
+    return b;
+  }));
+}
+function useBattleSupply(id:SupplyId,p?:Point){
+  if(!equipped.includes(id) || usedSupplies.has(id))return;
+  supplyAim=false;
+  let failedDebit=false;
+  const used=game.useSupply(id,()=>{
+    if(!game.debugEnabled && !changeArmory(a=>spendSupply(a,id))){failedDebit=true;return false;}
+    usedSupplies.add(id);
+    return true;
+  },p);
+  supplyNotice=used ? supplies[id].name+"已使用" : failedDebit
+    ? "未消耗：库存不足或存档不可写"
+    : id==="repair" ? "城镇生命已满，不消耗修缮包"
+    : id==="rally" ? "没有倒下的驻军，不消耗急援令" : "请选择战场上的区域";
+  refresh();
+}
+renderSupplies();
 $("hero-img").setAttribute("src", view.icons[game.heroId]);
 $("hero-img").setAttribute("alt", game.profile.name);
 $("hero-label").textContent = game.profile.name;

@@ -1,3 +1,4 @@
+import { setupArmory } from "./armory-ui";
 import { disciplines, maxRank, readResearch, researchBudget, researchKey, spentPoints } from "./research";
 import { heroes, heroIds, selectedHero } from "./heroes";
 import { mission, missions } from "./missions";
@@ -44,17 +45,19 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
     row.append(details);
     return row;
   }
-  home.querySelector("#shop-page .page-content")!.append(...towerIds.map(id =>
-    card(towers[id].name, towers[id].desc + " · 建造 " + towers[id].cost + " 金币", icons[id])));
   const tech = home.querySelector<HTMLElement>("#tech-page .page-content")!;
+  const shop = home.querySelector<HTMLElement>("#shop-page .page-content")!;
+  const research=document.createElement("div");
+  research.className="armory-research";
   const budget = researchBudget(platform);
+  setupArmory(shop,tech,research,icons,budget);
   function showResearch() {
     const ranks = readResearch(budget);
     const available = budget - spentPoints(ranks);
     const summary = document.createElement("header");
     summary.innerHTML = '<strong aria-live="polite">可用科技点　' + available +
       '</strong><span>初始 3 点，每新增一颗关卡最佳星再得 1 点。每级消耗 1 点，可免费退点。</span>';
-    tech.replaceChildren(summary);
+    research.replaceChildren(summary);
     for (const id of towerIds) {
       const training = ranks[id] ?? {power:0, specialty:0};
       const entry = card(towers[id].name, branches[id].map(b => b.name).join(" / "), icons[id]);
@@ -93,7 +96,7 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
         }
         detail.append(line);
       }
-      tech.append(entry);
+      research.append(entry);
     }
   }
   showResearch();

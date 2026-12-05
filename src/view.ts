@@ -1,7 +1,6 @@
 import { PuppetAnimation } from "./puppet-animation";
 import { FireAnimation, fireColors } from "./fire-animation";
 import { CrossbowAnimation, poseFlyingBolt, type BoltFlight } from "./crossbow-animation";
-import { stats } from "./tower-stats";
 import { CatapultAnimation, catapultHandoff } from "./catapult-animation";
 import { buildSite } from "./build-site";
 import {towerModel,guardModel,towerFootprint,disposeTowerRig} from "./tower-models";
@@ -16,7 +15,7 @@ import { cliffDepth } from "./biomes";
 import { CombatFeedback, unitScale, attackColor } from "./combat-feedback";
 import * as T from "three";
 import { batch, creature, cyl, daylight, flag, knight, poseKnight } from "./art";
-import { boltFlightTime, effectLifetime, Game, range, type FireMotion, type AttackCue, type ImpactCue } from "./game";
+import { boltFlightTime, effectLifetime, Game, range, attackInterval, type FireMotion, type AttackCue, type ImpactCue } from "./game";
 import {
   branches,
   approaches,
@@ -102,6 +101,7 @@ export class View {
   private counts = new Map<string, number>();
   private resources = new Map<string, T.Object3D>();
   private ring: T.Mesh;
+  private slowRing: T.Mesh;
   private environment: ReturnType<typeof makeMap>;
   private lastEnvironmentTime = -1;
   private ray = new T.Raycaster();
@@ -142,6 +142,7 @@ export class View {
   select = (_i: number) => {};
   hover: Point | null = null;
   aim = false;
+  aimRadius = 3;
   readonly feedback: CombatFeedback;
   constructor(private host: HTMLElement, openingPicker: boolean) {
     this.environment = makeMap(!openingPicker);
@@ -251,6 +252,11 @@ export class View {
     this.ring = new T.Mesh(new T.RingGeometry(0.978, 1, 80), ringMat);
     this.ring.rotation.x = -Math.PI / 2;
     this.scene.add(this.ring);
+    this.slowRing=new T.Mesh(new T.RingGeometry(2.43,2.5,64),
+      new T.MeshBasicMaterial({color:0x83e0f4,transparent:true,opacity:.82,depthWrite:false}));
+    this.slowRing.rotation.x=-Math.PI/2;
+    this.slowRing.visible=false;
+    this.scene.add(this.slowRing);
     for (const id of heroIds) this.resources.set(id, knight(true, "soldier", 1, undefined, id));
     const rallyFlag = new T.Group();
     flag(rallyFlag, 0, 0, 0, "#49869a");
@@ -769,7 +775,7 @@ export class View {
       }
       const fire = this.furnaceCues.get(i);
       if (fire) {
-        if (t?.type==="mage") this.furnaces[i]?.fire(fire.time,fire.motion,stats(t).interval);
+        if (t?.type==="mage") this.furnaces[i]?.fire(fire.time,fire.motion,attackInterval(t));
         this.furnaceCues.delete(i);
       }
       this.furnaces[i]?.update(g.time,!!t?.beam);
@@ -791,7 +797,7 @@ export class View {
       this.ring.position.set(loc.x, 0.12, loc.z);
       const t = g.slots[this.selected];
       this.ring.scale.setScalar(
-        this.aim ? 3 : t ? range(t) : this.previewRange || 1.2,
+        this.aim ? this.aimRadius : t ? range(t) : this.previewRange || 1.2,
       );
     }
     if (this.host.classList.contains("mission-home")) {
@@ -799,6 +805,8 @@ export class View {
       this.renderer.render(this.scene, this.camera);
       return;
     }
+    this.slowRing.visible=!!g.slowZone;
+    if(g.slowZone)this.slowRing.position.set(g.slowZone.p.x,.13,g.slowZone.p.z);
     for (const e of g.enemies) {
       const reaction = this.feedback.contact(e.id);
       const m = this.take(enemySkin(e.type,reaction));
@@ -909,7 +917,7 @@ export class View {
     for (const {shot,target,time} of this.crossbowCues) {
       const rig = this.crossbows[shot.slot];
       if (!rig || g.slots[shot.slot]!==shot.tower) continue;
-      const interval = stats(shot.tower).interval*(1-.05*(shot.tower.training?.specialty??0));
+      const interval = attackInterval(shot.tower);
       const volley = rig.fire(shot.barrel,target,time,interval,boltFlightTime);
       const muzzle = volley[0].origin;
       const flash:AttackCue = {kind:"arrow", source:muzzle, target, height:muzzle.y,
