@@ -417,6 +417,7 @@ export class View {
     };
     const isTown = () => this.host.classList.contains("town-open");
     const isPreview = () => this.host.classList.contains("mission-home") && !isTown();
+    const minMapZoom = 0.75;
     const controls = () => isTown() ? this.townControls : this.battleControls;
     const update = () => {
       if (!isTown()) this.updateCamera(this.host.clientWidth / this.host.clientHeight);
@@ -449,7 +450,7 @@ export class View {
         const previous = state.camera.zoom;
         const next = T.MathUtils.clamp(
           previous * Math.exp(-e.deltaY * unit * 0.0018),
-          0.6,
+          minMapZoom,
           3,
         );
         if (previous === next) return;
@@ -549,7 +550,7 @@ export class View {
         const [a, b] = [...touches.values()];
         state.angle = pinch.yaw + Math.atan2(b.z - a.z, b.x - a.x) - pinch.bearing;
         if (!isPreview()) {
-          state.camera.zoom = T.MathUtils.clamp(pinch.zoom * dist(a, b) / pinch.span, 0.6, 3);
+          state.camera.zoom = T.MathUtils.clamp(pinch.zoom * dist(a, b) / pinch.span, minMapZoom, 3);
           // Preserve the island origin's screen position while twisting and zooming.
           state.zoomCenter.copy(pinch.center).multiplyScalar(pinch.zoom / state.camera.zoom);
         }
