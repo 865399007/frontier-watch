@@ -491,7 +491,8 @@ test("瀑布水纹在立面和岩台上保持相同尺度", async () => {
   }
 });
 
-test("主城起伏的地块与底面闭合，桥头、农田和山脚都有承托",async()=>{
+test("主城沿用扩建前的地块轮廓，底面闭合并承托桥头、农田和山脚",async()=>{
+  const {outline}=await import("../src/biomes");
   const {makeValleyTerrain,mountainRiverX,onValleyGround}=await import("../src/town-valley");
   const {mountainFields,mountainRiverHalf}=await import("../src/town-mountains");
   const {ridgeGeometry,ridges}=await import("../src/town-ridges");
@@ -507,8 +508,11 @@ test("主城起伏的地块与底面闭合，桥头、农田和山脚都有承�
   }
   assert.ok([...edges.values()].every(n=>n===2));
   assert.ok(onValleyGround(0,33.1,1.25));
-  assert.ok(onValleyGround(-12,36,.25));
-  assert.equal(onValleyGround(15,36,.25),false);
+  for(const p of outline(25.8,.7)){
+    const dx=p.x*57.6/25.8,dz=p.z*47.15/25.8;
+    assert.ok(onValleyGround(.8+dx*.98,-11.25+dz*.98,0));
+    assert.equal(onValleyGround(.8+dx*1.02,-11.25+dz*1.02,0),false);
+  }
   for(const [x,z] of mountainFields)assert.ok(onValleyGround(x,z,2.7));
   for(const ridge of ridges){
     const g=ridgeGeometry(ridge),points=g.getAttribute("position");
