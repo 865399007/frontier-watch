@@ -1,3 +1,4 @@
+import { armoryImage } from "./armory-art";
 import { readResearch, researchBudget } from "./research";
 import { changeArmory, readArmory, rewardBattle, spendSupply, supplies, towerGems, type SupplyId } from "./armory";
 import { selectedHero } from "./heroes";
@@ -494,7 +495,8 @@ function renderSupplies(){
     b.type="button";
     b.className="skill";
     b.dataset.supply=id;
-    b.textContent=supplies[id].name;
+    b.setAttribute("aria-label",supplies[id].name);
+    b.append(armoryImage(id));
     b.title=supplies[id].detail;
     b.onclick=()=>{
       const repeat=id==="slow" && supplyAim;

@@ -1,31 +1,173 @@
-.armory-tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin:0 0 .55rem}
-.armory-tabs button,.armory-card button,#shop-page .page-content button,.armory-slots select,#tech-page select{
-  border:1px solid #998558;border-radius:5px;padding:6px 10px;background:#eee5c7;color:#2c4338;font:inherit;
+/* Painted inventory: forest lacquer, aged-brass trim and readable picture controls. */
+#shop-page,#tech-page{
+  --armory-gold:#c9ab72;
+  --armory-light:#f5dfad;
+  --armory-green:#203b33;
+  --armory-edge:#6c7953;
+  color:#f8e4b4;
+  background:
+    radial-gradient(ellipse at 52% -6%,#647b59 0,transparent 58%),
+    repeating-linear-gradient(135deg,#a1ad7412 0 1px,transparent 1px 9px),
+    radial-gradient(ellipse at 45% 38%,#3c5b49,#1c332a 85%);
+  padding:clamp(9px,2.6dvh,26px) max(6vw,var(--left)) 72px;
 }
-.armory-tabs button[aria-pressed="true"],#shop-page .page-content .armory-tabs button[aria-pressed="true"]{
-  background:#395849;color:#fff1cc;
+#shop-page h1,#tech-page h1{
+  color:#ffe6ac;text-shadow:0 2px 0 #152822,0 3px 10px #101f19;
+  margin-bottom:.28em;letter-spacing:.14em;
 }
-.armory-card button,#shop-page .armory-card button{margin-right:.35rem;margin-bottom:.3rem}
-.armory-card button:disabled,#shop-page button:disabled{opacity:.55;cursor:default}
-.armory-status:empty{display:none}
-.armory-status,.armory-funds{font-weight:700;color:#345742}
-.armory-note{font-size:.9em;line-height:1.55}
-.armory-slots{display:grid;gap:.45rem;margin:0 0 .7rem}
-.armory-slots label{display:flex;align-items:center;gap:.3rem}
-.armory-preview{font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;gap:.4rem 1.5rem;padding-left:1.3em}
+#shop-page .page-content,#tech-page .page-content{display:block}
+#shop-page .page-content img,#tech-page .page-content img,.armory-overlay img{
+  flex:none;object-fit:contain;user-select:none;-webkit-user-drag:none;
+}
+.armory-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.armory-head .armory-help{margin-left:auto}
+.armory-tabs,.armory-wallet{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.armory-button,.armory-tower-choice,.armory-levels button,.armory-stat{
+  appearance:none;color:#f8e4b4;cursor:pointer;position:relative;border:1px solid #9c875e;
+  border-radius:8px;background:linear-gradient(#436452,#294537);
+  box-shadow:inset 0 0 0 2px #142d26a3,0 2px 3px #111e19a0;
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  min-height:40px;padding:3px 7px;font:600 clamp(11px,2.9dvh,14px) Georgia,"Microsoft YaHei",serif;
+}
+.armory-button:hover:not(:disabled),.armory-tower-choice:hover,.armory-levels button:hover,.armory-stat:hover{
+  border-color:#f5d896;filter:brightness(1.12)
+}
+.armory-button:focus-visible,.armory-tower-choice:focus-visible,.armory-levels button:focus-visible,.armory-stat:focus-visible{
+  outline:2px solid #ffe183;outline-offset:2px;
+}
+.armory-button:disabled{opacity:.53;cursor:default}
+.armory-button[aria-pressed="true"],.armory-tower-choice[aria-pressed="true"],.armory-levels button[aria-pressed="true"],.armory-button.is-equipped{
+  color:#fff0c5;border-color:#f3d488;background:linear-gradient(#617454,#3f6049);
+  box-shadow:inset 0 0 0 2px #bc995a67,0 0 10px #e6be633b;
+}
+#shop-page .armory-button .armory-icon,#tech-page .armory-button .armory-icon,.armory-overlay .armory-button .armory-icon{
+  width:31px;height:31px;display:block;
+}
+.armory-tabs .armory-button{padding-right:10px}
+.armory-help{width:40px;min-height:40px;padding:2px}
+.armory-amount{display:inline-flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums}
+.armory-wallet .armory-amount{
+  min-width:47px;padding:2px 8px 2px 3px;min-height:30px;
+  border:1px solid #998254;border-radius:999px;background:#223c32;color:#ffe2a0;
+}
+body #shop-page .armory-amount img{width:26px;height:26px}
+.armory-draw{
+  min-height:72px;display:flex;align-items:center;gap:12px;position:relative;overflow:hidden;
+  background:radial-gradient(ellipse at 5% 60%,#b78e554b,transparent 48%),linear-gradient(105deg,#294a3b,#1b322a 70%,#3d5641);
+  border:1px solid #a38957;border-radius:12px;padding:5px 9px;margin:0 0 10px;
+  box-shadow:inset 0 0 0 3px #14291f66,0 4px 10px #101e19a0;
+}
+.armory-draw:after{
+  content:"";position:absolute;inset:5px;border:1px solid #caa9753d;border-radius:8px;pointer-events:none;
+}
+#shop-page .armory-draw-button{padding:0 7px 0 0;min-width:100px;color:#ffe8af;background:linear-gradient(#806542,#3d402c);min-height:56px}
+#shop-page .armory-draw-button > img{width:57px;height:55px}
+.armory-draw-sign{display:grid;gap:4px;text-shadow:0 2px 1px #172920}
+.armory-draw-sign strong{letter-spacing:.1em;font-size:clamp(15px,4.2dvh,22px)}
+.armory-draw-sign small{color:#e3cc97;font-size:.78rem}
+.armory-welcome{display:flex;align-items:center;gap:4px;margin-left:auto;font-size:.82rem;color:#f8dea5}
+body #shop-page .armory-welcome img{width:36px;height:36px}
+.armory-shelf,.armory-picker{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;
+}
+#shop-page .armory-shelf .armory-tile{
+  --tile-light:#8d7451;--tile-dim:#2c4c41;
+  min-width:0;padding:4px;display:grid;gap:3px;background:linear-gradient(#516453,#2a4337);
+  border:1px solid #a48f62;border-radius:10px;box-shadow:0 3px 5px #162920c7,inset 0 0 0 2px #233c32;
+}
+#shop-page .armory-tile.power{--tile-light:#a05d49}
+#shop-page .armory-tile.tempo{--tile-light:#4f967f}
+#shop-page .armory-tile.sight{--tile-light:#af8848}
+#shop-page .armory-tile.armor,#shop-page .armory-tile.slow{--tile-light:#607eab}
+#shop-page .armory-tile.flame{--tile-light:#8362aa}
+#shop-page .armory-tile.splash,#shop-page .armory-tile.repair{--tile-light:#a37659}
+#shop-page .armory-tile.rally{--tile-light:#608c6b}
+.armory-tile-art{
+  width:100%;min-width:0;padding:1px 2px;min-height:75px;aspect-ratio:1.12;
+  background:radial-gradient(ellipse at 50% 33%,var(--tile-light,#5c7758),var(--tile-dim,#233e34) 76%);
+  border-color:#b69a6259;border-radius:7px;
+}
+#shop-page .armory-tile-art .armory-icon,#tech-page .armory-tile-art .armory-icon,.armory-overlay .armory-tile-art .armory-icon{
+  width:100%;height:100%;max-height:98px;object-fit:contain;
+  filter:drop-shadow(0 2px 2px #1b252080);
+}
+.armory-grade,.armory-count{
+  position:absolute;bottom:3px;right:3px;color:#ffeac1;border:1px solid #cfb07770;border-radius:4px;
+  padding:0 4px;font-size:11px;background:#233a31e8;line-height:16px;
+}
+.armory-grade{right:auto;left:3px;color:#ffe4a6}
+.armory-count{min-width:17px}
+.armory-tile-actions{display:flex;justify-content:center;gap:3px}
+.armory-tile-actions .armory-button{min-height:34px;min-width:32px;padding:1px 2px;font-size:.8rem;flex:0 1 auto}
+#shop-page .armory-tile-actions .armory-icon{width:25px;height:27px}
+.armory-towers{display:flex;gap:7px;justify-content:center;margin:0 0 7px}
+.armory-tower-choice{min-width:52px;height:48px;padding:2px;flex:0 1 70px}
+#tech-page .armory-tower-choice .armory-tower-image{width:94%;height:100%}
+.armory-altar{
+  padding:7px 9px 9px;border:1px solid #ad9362;border-radius:13px;
+  background:radial-gradient(ellipse at 50% 43%,#647c54,#3b5642 56%,#223a2f);
+  box-shadow:inset 0 0 0 3px #1c3328,0 3px 6px #11261d8c;
+}
+.armory-assembly{display:flex;align-items:center;justify-content:center;gap:clamp(7px,3.4vw,30px)}
+.armory-altar-tower{
+  height:clamp(77px,20dvh,130px);width:clamp(104px,25dvh,154px);
+  padding:1px 9px;display:grid;place-items:center;
+  background:radial-gradient(ellipse at 50% 62%,#e4b86540 16%,#3b554143 62%,transparent 72%);
+}
+#tech-page .armory-altar-tower img{width:100%;height:100%;max-width:135px}
+#tech-page .armory-socket{
+  width:clamp(63px,13dvh,100px);height:clamp(64px,17dvh,103px);
+  border:1px solid #e1bb77;border-radius:12px;background:linear-gradient(#344e40,#1c332a);
+}
+#tech-page .armory-socket .armory-icon{width:91%;height:91%}
+.armory-socket small{position:absolute;bottom:3px;right:3px;color:#f6d68e;background:#263d32df;border-radius:4px;padding:0 3px;font-size:10px}
+.armory-socket.is-locked{border-style:dashed;opacity:.85}
+.armory-levels,.armory-stats{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+.armory-levels{margin:0 0 6px}
+.armory-levels button{min-width:34px;min-height:26px;padding:2px 5px;font-size:11px}
+.armory-stat{min-height:34px;color:#eed9aa;background:#243f32;padding:2px 5px;font-variant-numeric:tabular-nums}
+.armory-stat.is-boosted{color:#c4f0a6;border-color:#99bc76}
+#tech-page .armory-stat img{width:27px;height:27px}
+.armory-inventory{margin-top:8px}
+.armory-inventory-title{display:flex;align-items:center;gap:4px;padding-bottom:4px;font-size:13px!important;letter-spacing:.07em}
+#tech-page .armory-inventory-title img{width:24px;height:24px}
+.armory-picker{grid-template-columns:repeat(auto-fill,minmax(62px,1fr))}
+.armory-picker .armory-tile-art{min-height:58px;max-width:105px}
+.armory-picker .is-equip-only{opacity:.62}
+.armory-empty{color:#e5cd99;font-size:.82rem!important}
+.armory-overlay{
+  color:#fff0c8;background:radial-gradient(ellipse at top,#577052,#273e31 70%);
+  box-shadow:inset 0 0 0 3px #9a7f4d63,0 12px 40px #131a17;
+  border:1px solid #d7b777;border-radius:14px;padding:13px 15px 16px;
+  width:min(430px,85vw);max-height:82dvh;overflow:auto;text-align:center;
+}
+.armory-overlay::backdrop{background:#11271fd0}
+.armory-overlay .armory-close{position:absolute;right:6px;top:6px;width:36px;min-height:36px;padding:1px}
+.armory-overlay h2{margin:4px 32px 8px;font:700 19px Georgia,"Microsoft YaHei",serif}
+.armory-overlay p{color:#eed9ab;font-size:.9rem;line-height:1.55}
+.armory-detail-art{width:100px;height:100px;max-height:29dvh;object-fit:contain}
+.armory-toast{
+  position:absolute;z-index:20;bottom:max(var(--bottom),12px);left:50%;transform:translateX(-50%);
+  padding:6px 12px;border:1px solid #c9ab72;border-radius:7px;background:#223d33;color:#fff0be;
+  font-size:13px;text-align:center;max-width:65vw;pointer-events:none;
+}
+.armory-toast[hidden]{display:none}
+.armory-research{display:grid;gap:.6rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+.armory-equipment[hidden],.armory-research[hidden]{display:none}
+#tech-page .armory-research article{color:#294236}
+.armory-research .research-line .research-stat-icon{position:static!important;width:24px!important;height:24px!important;vertical-align:middle;margin-right:4px}
+#return-town .armory-back-image{display:none}
+.armory-route #return-town{width:43px;height:43px;padding:1px;border-radius:10px}
+.armory-route #return-town .armory-back-label{display:none}
+.armory-route #return-town .armory-back-image{display:block;width:100%;height:100%}
 #war-supplies{flex-wrap:wrap}
 #war-supplies[hidden]{display:none}
-#war-supplies .skill{min-width:43px}
-.armory-phase{display:flex;align-items:center;gap:.5rem}
-.armory-phase img{width:42px;height:42px;object-fit:contain}
-#shop-page,#tech-page{padding-bottom:76px}
-#shop-page .page-content,#tech-page .page-content{display:block}
-.armory-market,.armory-equipment,.armory-research{
-  display:grid;gap:.6rem;grid-template-columns:repeat(2,minmax(0,1fr));
+#war-supplies .skill{min-width:40px;padding:0 3px}
+#war-supplies .armory-icon{width:30px;height:30px;object-fit:contain}
+@media(max-width:665px){
+  .armory-shelf{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .armory-research{grid-template-columns:1fr}
 }
-.armory-equipment[hidden],.armory-research[hidden]{display:none}
-.armory-market > :not(article),.armory-equipment > :not(article){grid-column:1/-1}
-.armory-market > button,.armory-equipment > select{justify-self:start}
-@media(max-width:580px){
-  .armory-market,.armory-equipment,.armory-research{grid-template-columns:1fr}
-}
+@media(prefers-reduced-motion:reduce){.armory-button,.armory-tower-choice{transition:none}}
+.armory-shelf:has(article[data-supply]){grid-template-columns:repeat(3,minmax(0,1fr))}
+.armory-shelf article[data-supply] .armory-tile-art{height:clamp(75px,25dvh,132px);aspect-ratio:auto}

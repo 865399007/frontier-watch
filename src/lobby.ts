@@ -1,3 +1,4 @@
+import { armoryImage } from "./armory-art";
 import { setupArmory } from "./armory-ui";
 import { disciplines, maxRank, readResearch, researchBudget, researchKey, spentPoints } from "./research";
 import { heroes, heroIds, selectedHero } from "./heroes";
@@ -69,7 +70,10 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
         const name = disciplines[id][stat === "power" ? 0 : 1];
         const effect = stat === "power" ? "伤害 +10%" : disciplines[id][2];
         const label = document.createElement("div");
-        label.innerHTML = '<b>' + name + '</b><small>每级' + effect + '</small>';
+        const glyph=armoryImage(stat==="power"?"powerStat":"rangeStat","research-stat-icon");
+        const title=document.createElement("b"); title.textContent=name;
+        const change=document.createElement("small"); change.textContent="每级 "+effect;
+        label.append(glyph,title,change);
         line.append(label);
         for (const delta of [-1,1]) {
           const button = document.createElement("button");
@@ -131,12 +135,17 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
   showRoster();
   const pages = Array.from(home.querySelectorAll<HTMLElement>("#battle-page, .lobby-page"));
   const back = home.querySelector<HTMLButtonElement>("#return-town")!;
+  const backLabel=document.createElement("span");
+  backLabel.textContent="返回城镇";backLabel.className="armory-back-label";
+  back.setAttribute("aria-label","返回城镇");
+  back.replaceChildren(armoryImage("arrowBack","armory-back-image"),backLabel);
   back.onclick = () => { location.hash = "town"; };
   function displayRoute() {
     const route = location.hash.slice(1) || (new URLSearchParams(location.search).has("preview") ? "battle" : "town");
     const selected = pages.find(page => page.id === route + "-page")?.id ?? "town-page";
     for (const page of pages) page.hidden = page.id !== selected;
     back.hidden = selected === "town-page";
+    home.classList.toggle("armory-route",selected==="shop-page" || selected==="tech-page");
     home.parentElement!.classList.toggle("town-open", selected === "town-page");
     home.parentElement!.classList.toggle("lobby-subpage", selected !== "battle-page");
     const title = selected === "battle-page" ? "选择关卡" : home.querySelector("#" + selected + " h1")!.textContent;
