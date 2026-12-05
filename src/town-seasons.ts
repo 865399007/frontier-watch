@@ -57,26 +57,11 @@ export function townSeasonControl(){
     select.value=calendar.mode;
     map.dataset.season=seasonIds[calendar.current];
   }
-  const skies=[
-    ["#a9cce7","#f5e6d6","#e9e2c7"],["#83b6e4","#dbebe5","#e5dfbe"],
-    ["#a2bdcf","#f3d7b0","#ddc9a5"],["#a6bbce","#e4eaed","#d9e6e9"]
-  ].map(row=>row.map(c=>new T.Color(c)));
-  const tint=new T.Color();
-  function sky(){
-    ["--town-sky-top","--town-sky-mid","--town-sky-low"].forEach((prop,c)=>{
-      tint.setRGB(0,0,0);
-      for(let i=0;i<4;i++){
-        const w=calendar.weights.value.getComponent(i),color=skies[i][c];
-        tint.r+=color.r*w;tint.g+=color.g*w;tint.b+=color.b*w;
-      }
-      map.style.setProperty(prop,"#"+tint.getHexString());
-    });
-  }
   select.onchange=()=>{if(isMode(select.value)){calendar.select(select.value,Date.now());save();reflect();}};
-  save();reflect();sky();
+  save();reflect();
   return {weights:calendar.weights,update(){
     const last=calendar.current;
-    if(calendar.update(Date.now()))sky();
+    calendar.update(Date.now());
     if(last!==calendar.current)reflect();
   }};
 }

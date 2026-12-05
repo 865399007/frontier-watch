@@ -212,9 +212,8 @@
 #town-night .sun, #town-night[aria-pressed="true"] .moon { display: none }
 #town-night[aria-pressed="true"] .sun { display: inline }
 #map.town-open {
-  background: linear-gradient(to bottom,
-    color-mix(in srgb, #152940 var(--town-dusk, 0%), var(--town-sky-top,#92bce6)),
-    color-mix(in srgb, #293b51 var(--town-dusk, 0%), var(--town-sky-mid,#dee9e7)) 37%,
-    color-mix(in srgb, #1e2d42 var(--town-dusk, 0%), var(--town-sky-low,#e8e1d2)) 85%);
+  background: radial-gradient(ellipse at 50% 47%,
+    color-mix(in srgb, #37465b var(--town-dusk, 0%), #f3f0d9),
+    color-mix(in srgb, #1b283d var(--town-dusk, 0%), #dce5cf) 61%,
+    color-mix(in srgb, #101a2c var(--town-dusk, 0%), #a5bda5));
 }
-#map.town-open::before { background-image: none }
