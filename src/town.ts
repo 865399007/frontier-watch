@@ -317,6 +317,7 @@ export function addSouthGate(g:T.Group, withGuards = true, openLeaves = false) {
 const wallSpan = 23;
 const canalX = (z:number) => -12.7 + 1.65*Math.sin((z-2)*.115);
 const canalWidth = (z:number) => (2.00 + 1.34*Math.exp(-((z+15)**2)/18)) * .80;
+const intakeArchRadius = 1.48;
 const intakeX = canalX(-20)-.64;
 const intake = new T.CatmullRomCurve3([
   new T.Vector3(mountainRiverX(-32)+mountainRiverHalf(-32)-1.1,.18,-32),
@@ -360,8 +361,11 @@ function addRiver(env:T.Group, scene:T.Scene, night:{value:number},seasons:Seaso
     const t=i/sectionCount,direction=intake.getTangentAt(t);
     const normal=new T.Vector3(direction.z,0,-direction.x).normalize();
     if(i===sectionCount)normal.set(1,0,0);
-    const width=1.57+.35*(1-T.MathUtils.smoothstep(t,.12,.64))
+    const channelWidth=1.57+.35*(1-T.MathUtils.smoothstep(t,.12,.64))
       +(canalWidth(-20)-1.57)*T.MathUtils.smoothstep(t,.90,1);
+    // Ease the stream through the narrower throat, matching the original banks at both ends.
+    const width=T.MathUtils.lerp(intakeArchRadius-.26,channelWidth,
+      T.MathUtils.smoothstep(Math.abs(center.z+wallSpan),1.12,2.75));
     const row=Array.from({length:7},(_,j)=>{
       const p=center.clone().addScaledVector(normal,(j/3-1)*width);
       const bank=mountainRiverX(p.z)+mountainRiverHalf(p.z);
@@ -578,7 +582,7 @@ function addCityWalls(env:T.Group, daylightPeople:T.Group) {
     line.rotation.y=side*Math.PI/2;
     line.position.set(span*Math.sin(line.rotation.y),0,span*Math.cos(line.rotation.y));env.add(line);
     if(side===2){
-      const center=-intakeX,half=2.9,radius=1.86,spring=.79;
+      const center=-intakeX,half=2.33,radius=intakeArchRadius,spring=.65;
       const door=-summitDoorX,edge=1.32;
       wall(line,-span+towerEdge,door-edge);
       wall(line,door-edge,door+edge,6);
@@ -593,11 +597,11 @@ function addCityWalls(env:T.Group, daylightPeople:T.Group) {
         box(sluice,coping,0,2.90,sign*.95,2*half,.16,.33);
       }
       box(sluice,"#b8aa91",0,2.91,0,2*half,.14,1.82);
-      for(const x of [-1.84,1.84])for(const z of [-.70,.70]){
+      for(const x of [-1.44,1.44])for(const z of [-.70,.70]){
         box(sluice,"#ad9f86",x,3.04,z,.30,.18,.30);
-        box(sluice,vermilion,x,3.46,z,.18,.79,.18);
+        box(sluice,vermilion,x,3.32,z,.16,.55,.16);
       }
-      roof(sluice,4.91,2.86,3.79,.79,roofColors);
+      roof(sluice,3.92,2.46,3.58,.61,roofColors);
       continue;
     }
     if(side===1||side===3){
