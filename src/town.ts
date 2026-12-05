@@ -313,6 +313,15 @@ export function addSouthGate(g:T.Group, withGuards = true, openLeaves = false) {
 const wallSpan = 23;
 const canalX = (z:number) => -12.7 + 1.65*Math.sin((z-2)*.115);
 const canalWidth = (z:number) => 2.00 + 1.34*Math.exp(-((z+15)**2)/18);
+const intakeX = canalX(-20)-.64;
+const intake = new T.CatmullRomCurve3([
+  new T.Vector3(mountainRiverX(-32)+mountainRiverHalf(-32)-1.1,.18,-32),
+  new T.Vector3(-32.4,.18,-31.85),new T.Vector3(-28.6,.18,-29.85),
+  new T.Vector3(-23.5,.18,-28.6),new T.Vector3(-17.5,.18,-28.4),
+  new T.Vector3(intakeX,.18,-25.4),new T.Vector3(intakeX,.18,-wallSpan),
+  new T.Vector3(canalX(-20)+.05,.18,-21.1),new T.Vector3(canalX(-20),.18,-20),
+]);
+const intakeBanks = intake.getSpacedPoints(56);
 const crossings = [-4.7, 15.1];
 function bridgeHeight(x:number,z:number) {
   const offset = (x-canalX(z))/(canalWidth(z)+.68);
@@ -321,6 +330,40 @@ function bridgeHeight(x:number,z:number) {
 function addRiver(env:T.Group, scene:T.Scene, night:{value:number}) {
   const vertices:number[]=[],uv:number[]=[];
   const strip=(a:number,b:number)=>uv.push(0,a,0,b,1,a,1,a,0,b,1,b);
+  // Build from the valley into the city. Match the existing quay at the last
+  // cross-section and follow the height of the valley bank at the confluence.
+  const length=intake.getLength(),sectionCount=intakeBanks.length-1;
+  let prior:T.Vector3[]=[];
+  for(const [i,center] of intakeBanks.entries()){
+    const t=i/sectionCount,direction=intake.getTangentAt(t);
+    const normal=new T.Vector3(direction.z,0,-direction.x).normalize();
+    if(i===sectionCount)normal.set(1,0,0);
+    const width=1.57+.35*(1-T.MathUtils.smoothstep(t,.12,.64))
+      +(canalWidth(-20)-1.57)*T.MathUtils.smoothstep(t,.90,1);
+    const row=Array.from({length:7},(_,j)=>{
+      const p=center.clone().addScaledVector(normal,(j/3-1)*width);
+      const bank=mountainRiverX(p.z)+mountainRiverHalf(p.z);
+      p.y=T.MathUtils.lerp(-.264,.18,T.MathUtils.smoothstep(p.x-bank,-.64,.62));
+      return p;
+    });
+    if(i>0){
+      const v=-20+(t-1)*length,prev=v-length/sectionCount;
+      for(let j=0;j<6;j++){
+        const a=j/6,b=(j+1)/6;
+        vertices.push(...prior[j].toArray(),...row[j].toArray(),...prior[j+1].toArray(),
+          ...prior[j+1].toArray(),...row[j].toArray(),...row[j+1].toArray());
+        uv.push(a,prev,a,v,b,prev,b,prev,a,v,b,v);
+      }
+      for(const j of [0,6]){
+        const bank=row[j];
+        if(center.z>-21.9)
+          beam(env,"#c5b89c",prior[j].toArray(),bank.toArray(),.32).position.y+=.13;
+        else if(t>.13 && center.z<-24.5 && (i+j)%5===0)
+          boulder(env,j?"#aaa68e":"#9a9987",bank.x,bank.y+.02,bank.z,.42,.20,.34);
+      }
+    }
+    prior=row;
+  }
   for(let z=-20;z<23;z+=.5){
     const next=z+.5, l=canalX(z)-canalWidth(z), r=canalX(z)+canalWidth(z);
     const nl=canalX(next)-canalWidth(next), nr=canalX(next)+canalWidth(next);
@@ -364,7 +407,8 @@ function addRiver(env:T.Group, scene:T.Scene, night:{value:number}) {
   water.setAttribute("position",new T.Float32BufferAttribute(vertices,3));water.computeVertexNormals();
   const clock={value:0};
   water.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
-  scene.add(new T.Mesh(water,riverSurface(clock,night)));
+  const canal=new T.Mesh(water,riverSurface(clock,night));
+  canal.name="northwest-inlet-and-city-canal";scene.add(canal);
   for(const z of crossings){
     const mid=canalX(z), span=canalWidth(z)+.68, step=span/8;
     for(let i=0;i<16;i++){
@@ -471,7 +515,39 @@ function addCityWalls(env:T.Group) {
     const line=new T.Group();
     line.rotation.y=side*Math.PI/2;
     line.position.set(span*Math.sin(line.rotation.y),0,span*Math.cos(line.rotation.y));env.add(line);
-    if(side===2){wall(line,-span+towerEdge,span-towerEdge);continue;}
+    if(side===2){
+      const center=-intakeX,half=2.9,radius=1.86,spring=.79;
+      wall(line,-span+towerEdge,center-half);
+      wall(line,center+half,span-towerEdge);
+      const sluice=new T.Group();sluice.name="northwest-water-gate";
+      sluice.position.x=center;line.add(sluice);
+      const face=new T.Shape();
+      face.moveTo(-half,0);face.lineTo(-radius,0);face.lineTo(-radius,spring);
+      face.absarc(0,spring,radius,Math.PI,0,true);
+      face.lineTo(radius,0);face.lineTo(half,0);face.lineTo(half,2.82);
+      face.lineTo(-half,2.82);face.closePath();
+      const arch=new T.Mesh(new T.ExtrudeGeometry(face,{depth:2.16,bevelEnabled:false,curveSegments:18}),
+        new T.MeshStandardMaterial({color:"#988e79"}));
+      arch.position.z=-1.08;sluice.add(arch);
+      for(const sign of [-1,1]){
+        for(let i=0;i<13;i++){
+          const angle=(i+.5)*Math.PI/13,r=radius+.135;
+          const voussoir=box(sluice,i%3?"#c2b59b":"#b3a88e",r*Math.cos(angle),
+            spring+r*Math.sin(angle),sign*1.095,.27,(radius+.25)*Math.PI/13-.025,.15);
+          voussoir.rotation.z=angle;
+        }
+        for(const x of [-radius-.135,radius+.135])for(const y of [.23,.60])
+          box(sluice,"#b9ac94",x,y,sign*1.095,.27,.35,.15);
+        box(sluice,coping,0,2.90,sign*.95,2*half,.16,.33);
+      }
+      box(sluice,"#b8aa91",0,2.91,0,2*half,.14,1.82);
+      for(const x of [-1.84,1.84])for(const z of [-.70,.70]){
+        box(sluice,"#ad9f86",x,3.04,z,.30,.18,.30);
+        box(sluice,vermilion,x,3.46,z,.18,.79,.18);
+      }
+      roof(sluice,4.91,2.86,3.79,.79,roofColors);
+      continue;
+    }
     if(side===1){
       const gate=makeEastGate(), center=-eastGateZ, halfOpening=2.82;
       wall(line,-span+towerEdge,center-halfOpening);
@@ -963,6 +1039,7 @@ export function makeTown() {
   const treeSites: {x:number; y:number; z:number; size:number; kind:"spire"|"broadleaf"|"blossom"}[]=[];
   function plantTree(x:number,z:number,size:number,kind:typeof treeSites[number]["kind"] =
     Math.sin(x*14+z*9)>.32 ? "spire" : "broadleaf",y=0){
+    if(intakeBanks.some(p=>Math.hypot(p.x-x,p.z-z)<2.35))return;
     treeSites.push({x,y,z,size,kind});
   }
   for(const z of [-14,-2.3,2.4,9.2,18.1])plantTree(canalX(z)-canalWidth(z)-.84,z,.88+.16*Math.sin(z));
@@ -989,7 +1066,6 @@ export function makeTown() {
       stonework.rotation.y=Math.atan2(next-edge,.75);
     }
   }
-  box(env,stone,canalX(-20),.32,-20,2*canalWidth(-20)+.45,.46,.35);
   lane(-17.5,3,1.18,31.7);
   for (const [x,z] of [[-16.7,10.9],[-17.4,11.6],[-18.2,11.6],[-9.4,-10.5],[18.8,8.1]]) {
     box(env,"#ac855a",x,.50,z,.65,.65,.73);

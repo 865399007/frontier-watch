@@ -48,6 +48,7 @@ export function dressMountainLandscape(
     const z=-33.3+i*.536;
     if(z>33.9||Math.abs(z-8.2)<1.6||Math.abs(z+28)<1.4)continue;
     const side=Math.sin(i*3.16+i%3)<0?-1:1, drift=.9+.42*Math.sin(i*3.77);
+    if(side===1 && Math.abs(z+32)<2.3)continue;
     const x=riverX(z)+side*(streamHalf(z)+drift);
     if(i%5===0)boulder(g,i%2?"#9a997b":"#afab86",x,.13,z,.47,.24+.10*Math.sin(i),.38);
     else if(i%2===0)bush(g,x,.022,z,.50+.25*(.5+.5*Math.sin(i*9.1)),i%5);
@@ -135,9 +136,48 @@ export function makeSummitSteps(groundAt:(x:number,z:number)=>number, x:number,y
   const stair=batch(steps);stair.name=steps.name;return stair;
 }
 
-export function waterfallPool(clock:{value:number},night:{value:number},x:number) {
-  const v=new T.Mesh(new T.PlaneGeometry(9.2,9.7),plungeFoam(clock,night));
-  v.name="waterfall-pool-ripples";v.position.set(x,-.249,-36.34);v.rotation.x=-Math.PI/2;
-  v.renderOrder=2;
-  return v;
+export function waterfallPool(clock:{value:number},night:{value:number},landing:T.Vector3) {
+  const group=new T.Group();group.name="waterfall-splash";
+  group.position.set(landing.x,-.249,landing.z);
+  const wake=new T.Mesh(new T.PlaneGeometry(9.2,9.7),plungeFoam(clock,night));
+  wake.position.z=1.05;wake.rotation.x=-Math.PI/2;wake.renderOrder=2;group.add(wake);
+
+  // Opaque rounded crests give the impact a silhouette from every camera angle.
+  const material=new T.MeshBasicMaterial({vertexColors:true});
+  const geometry=new T.IcosahedronGeometry(1,1),normal=geometry.getAttribute("normal");
+  const white=new T.Color("#e6f7eb"),blue=new T.Color("#a3deda"),colors:number[]=[];
+  for(let i=0;i<normal.count;i++){
+    const c=normal.getY(i)-.25*normal.getX(i)>.12?white:blue;
+    colors.push(c.r,c.g,c.b);
+  }
+  geometry.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+  const crests=[[-1.40,.05,.47],[-.76,.28,.69],[-.12,.38,.58],[.53,.19,.73],[1.27,.06,.54]];
+  const drops=8,foam=new T.InstancedMesh(geometry,material,crests.length+drops);
+  foam.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  foam.boundingSphere=new T.Sphere(new T.Vector3(0,.6,.5),4);
+  group.add(foam);
+  const transform=new T.Object3D(),moon=new T.Color("#7babc0");
+  function update(){
+    const t=clock.value;
+    material.color.setRGB(1,1,1).lerp(moon,night.value);
+    for(const [i,[x,z,r]] of crests.entries()){
+      const lift=.5+.5*Math.sin(t*3.3+i*1.85);
+      transform.position.set(x,.06+.15*lift,z);
+      transform.scale.set(r,r*(.65+.30*lift),r*.65);
+      transform.rotation.z=0;
+      transform.updateMatrix();foam.setMatrixAt(i,transform.matrix);
+    }
+    for(let i=0;i<drops;i++){
+      const phase=(t*(.72+.09*(i%3))+i*.381966)%1,side=i%2?1:-1;
+      const size=(.08+.024*(i%3))*Math.sin(Math.PI*phase);
+      transform.position.set(side*(.48+(i%4)*.32+phase*.75),
+        .13+4*phase*(1-phase)*(.64+(i%3)*.27),.11+phase*(.54+.29*(i%3)));
+      transform.scale.set(size,size*1.65,size);
+      transform.rotation.z=side*(phase-.45)*1.6;
+      transform.updateMatrix();foam.setMatrixAt(crests.length+i,transform.matrix);
+    }
+    foam.instanceMatrix.needsUpdate=true;
+  }
+  update();
+  return {group,update};
 }

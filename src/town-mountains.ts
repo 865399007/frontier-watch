@@ -259,6 +259,7 @@ function dressing() {
     const z=-34.4+i*1.035;
     if(Math.abs(z-cross)<1.15)continue;
     const sign=Math.sin(i*1.26)<0?-1:1, x=mountainRiverX(z)+sign*(mountainRiverHalf(z)+.62+.26*Math.sin(i*7));
+    if(sign===1 && Math.abs(z+32)<2.3)continue;
     if(i%4===0){
       for(let j=0;j<4;j++){
         const dx=(j-1.5)*.145,h=.33+.3*(.5+.5*Math.cos(i+j*9));
@@ -272,13 +273,11 @@ function dressing() {
 
 function waterfalls(clock:Clock,night:Clock,cliffs:T.Group) {
   const g=new T.Group(),props=new T.Group();g.name="mountain-waterfalls";
-  const lower=mountainRiverX(sourceZ+1.0);
-  const lines=[
-    {width:3.75,points:[[-35.94,17.0,-43.65],[-35.92,16.73,-42.93],[-35.66,15.5,-42.49],
-      [-35.53,12.6,-42.11],[-35.62,9.8,-41.83],[-35.24,6.45,-41.36],[-35.1,6.0,-39.02],[-35.06,5.93,-38.62],
-      [-34.9,4.90,-38.48],[-34.70,2.20,-38.64],[lower,-.226,-37.4]] as P[]},
-    {width:.92,points:[[-37.45,16.85,-43.45],[-37.28,16.0,-42.75],[-37.48,12.89,-42.21],
-      [-37.12,9.4,-41.85],[-36.80,6.10,-41.04],[-36.56,5.62,-40.36],[-36.45,5.56,-39.93]] as P[]}
+  const points:P[]=[
+    [-36.7,17.04,-45.35],[-36.3,17.04,-44.65],[-35.94,17.0,-43.65],
+    [-35.92,16.73,-42.93],[-35.66,15.5,-42.49],[-35.56,12.6,-42.11],
+    [-35.62,9.8,-41.83],[-35.55,6.45,-41.36],[-35.52,6.0,-39.02],[-35.52,5.93,-38.62],
+    [-35.56,4.90,-38.48],[-35.72,2.20,-38.30],[-36.1,-.226,-37.15]
   ];
   const colors=["#908774","#8e8b78","#817f6d","#7e826f","#777c6c"];
   for(const [x,y,z,w,h,d,t] of [[-35.55,3.0,-41.9,3.1,3.5,2.65,0],[-39,6.7,-43.75,3.4,5.6,2.3,2],
@@ -290,31 +289,50 @@ function waterfalls(clock:Clock,night:Clock,cliffs:T.Group) {
   const material=cascadeSurface(clock,night);
   const ray=new T.Raycaster(undefined,new T.Vector3(0,0,-1),0,26);
   const channel=new T.Group();channel.add(cliffs.clone(),props.clone());channel.updateMatrixWorld(true);
-  for(const {width,points} of lines){
-    const v:number[]=[],uv:number[]=[];
-    const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
-    const rows:P[][]=[];
-    for(let row=0;row<=52;row++){
-      const t=row/52,center=path.getPoint(t);
-      const bank:P[]=[];
-      for(let col=0;col<=6;col++){
-        const x=center.x+(col/6-.5)*width*(.94+.065*Math.cos(t*8));
-        ray.ray.origin.set(x,center.y,-30);
-        const front=ray.intersectObject(channel,true)[0]?.point.z ?? center.z;
-        bank.push([x,center.y,Math.max(front+.12,center.z)]);
-      }
-      rows.push(bank);
-      if(!row)continue;
-      for(let col=0;col<6;col++){
-        const prev=rows[row-1],u=col/6,next=(col+1)/6,old=(row-1)/52;
-        v.push(...prev[col],...prev[col+1],...bank[col],...prev[col+1],...bank[col+1],...bank[col]);
-        uv.push(u,old,next,old,u,t,next,old,next,t,u,t);
+  const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
+  const sections=path.getSpacedPoints(70);
+  // Trace a common lip across the width of the curtain. Projecting every
+  // vertex independently makes streaks twist around individual rock facets.
+  const rows=sections.map((center,i)=>{
+    const t=i/(sections.length-1);
+    const width=2.12+1.49*T.MathUtils.smoothstep(t,0,.12)+.38*t;
+    let front=center.z;
+    for(let col=0;col<=10;col++){
+      ray.ray.origin.set(center.x+(col/10-.5)*width,center.y,-30);
+      const hit=ray.intersectObject(channel,true)[0];
+      if(hit)front=Math.max(front,hit.point.z+.14);
+    }
+    return {center,width,front};
+  });
+  const positions:number[]=[],uv:number[]=[];
+  let lastDepth=-Infinity;
+  const rowPoints=rows.map(({center,width,front},i)=>{
+    const nextFront=rows[Math.min(i+1,rows.length-1)].front;
+    lastDepth=Math.max(lastDepth,front,nextFront-.23);
+    return Array.from({length:7},(_,j):P=>[
+      center.x+(j/6-.5)*width,center.y,lastDepth
+    ]);
+  });
+  // Unwrap in scene units after the cliff projection. X is measured across
+  // the sheet, and V follows the actual drop and each horizontal rock shelf.
+  const xOrigin=points[0][0];
+  let distance=0;
+  for(let i=1;i<rows.length;i++){
+    const a=rowPoints[i-1],b=rowPoints[i];
+    const next=distance+Math.hypot(b[3][1]-a[3][1],b[3][2]-a[3][2]);
+    for(let j=0;j<6;j++){
+      for(const [pt,v] of [[a[j],distance],[a[j+1],distance],[b[j],next],
+        [a[j+1],distance],[b[j+1],next],[b[j],next]] as const){
+        positions.push(...pt);uv.push(pt[0]-xOrigin,v);
       }
     }
-    g.add(new T.Mesh(meshData(v,undefined,uv),material));
+    distance=next;
   }
+  const curtain=new T.Mesh(meshData(positions,undefined,uv),material);
+  curtain.name="cascade-curtain";g.add(curtain);
+  const landing=new T.Vector3(...rowPoints[rowPoints.length-1][3]);
   g.add(batch(props));
-  return g;
+  return {group:g,landing};
 }
 
 function mistTexture() {
@@ -352,7 +370,7 @@ export function makeTownMountains(night:Clock,clock:Clock){
   const surfaces=terrain();
   const floor=new T.Mesh(surfaces.ground,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1}));
   floor.name="continuous-town-terrain";floor.receiveShadow=true;group.add(floor);
-  const river=new T.Mesh(surfaces.water,riverSurface(clock,night));
+  const river=new T.Mesh(surfaces.water,riverSurface(clock,night,true));
   river.name="mountain-river";group.add(river);
   const hills=new T.Group(),mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1});
   for(const p of ridges)hills.add(new T.Mesh(ridgeStart(p),mat));
@@ -380,10 +398,10 @@ export function makeTownMountains(night:Clock,clock:Clock){
     return ray.intersectObject(mountains,true)[0]?.point.y ?? meadowY;
   };
   const stream=waterfalls(clock,night,mountains);
-  group.add(stream,dressing(),
+  const spray=waterfallPool(clock,night,stream.landing);
+  group.add(stream.group,spray.group,dressing(),
     dressMountainLandscape(groundAt,mountainRiverX,mountainRiverHalf),
-    makeSummitSteps(groundAt,mountainTower.x,mountainTower.y,mountainTower.z),
-    waterfallPool(clock,night,mountainRiverX(-36.34)));
+    makeSummitSteps(groundAt,mountainTower.x,mountainTower.y,mountainTower.z));
   // Vertex colours fade the bases of the distant silhouettes into the valley mist.
   const horizon=new T.Group();
   for(let layer=0;layer<2;layer++) {
@@ -411,6 +429,7 @@ export function makeTownMountains(night:Clock,clock:Clock){
   const clouds=typeof document==="undefined"?[]:addMist(group);
   const nightTint=new T.Color("#38475b");
   return {group,groundAt,update(){
+    spray.update();
     backdropMaterial.color.setRGB(1,1,1).lerp(nightTint,night.value);
     for(const {o,m,x,y,z,amount,i} of clouds){
       o.position.set(x+1.7*Math.sin(clock.value*.103+i*1.3),y+.22*Math.sin(clock.value*.12+i),z);

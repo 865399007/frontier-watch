@@ -2,92 +2,143 @@ import * as T from "three";
 
 type Uniform = {value:number};
 
-// U runs from bank to bank, V runs downstream. Distort in these coordinates so
-// the current follows bends, including the nearly horizontal south-gate outlet.
-const vertex = `
+// The river uses normalized width and downstream distance. The waterfall uses
+// scene units on both axes so the same foam mark fits every part of the sheet.
+const vertexShader = `
   varying vec2 river;
   void main(){
     river=uv;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
   }`;
-const noise = `
-  float hashCell(vec2 p){
-    vec3 q=fract(p.xyx*vec3(.1031,.11369,.13787));
-    q+=dot(q,q.yzx+19.19);
-    return fract((q.x+q.y)*q.z);
+const paint = `
+  varying vec2 river;
+  uniform float clock,night;
+  float inside(float d){
+    float w=max(.0001,fwidth(d)*.52);
+    return 1.-smoothstep(-w,w,d);
   }
-  float noise2(vec2 p){
-    vec2 i=floor(p),f=fract(p);
-    f=f*f*(3.-2.*f);
-    return mix(mix(hashCell(i),hashCell(i+vec2(1,0)),f.x),
-               mix(hashCell(i+vec2(0,1)),hashCell(i+1.),f.x),f.y);
+  float hashCell(vec2 id){
+    vec3 p=fract(id.xyx*vec3(.1031,.11369,.13787));
+    p+=dot(p,p.yzx+19.19);
+    return fract((p.x+p.y)*p.z);
   }
-  float crest(float v,float width){
-    float aa=max(.002,fwidth(v));
-    return 1.-smoothstep(width,width+aa,abs(v));
+  vec3 inMoonlight(vec3 c){
+    return mix(c,c*vec3(.16,.24,.34)+vec3(.001,.007,.012),night);
   }`;
 
-export function riverSurface(clock:Uniform,night:Uniform){
-  return new T.ShaderMaterial({side:T.DoubleSide, uniforms:{clock,night},vertexShader:vertex,
-    fragmentShader:`varying vec2 river; uniform float clock,night;
-    ${noise}
+export function riverSurface(clock:Uniform,night:Uniform,valley=false){
+  return new T.ShaderMaterial({side:T.DoubleSide, uniforms:{clock,night,valley:{value:valley}},vertexShader,
+    fragmentShader:`${paint}
+    uniform bool valley;
+    float glint(vec2 p,float span,float thickness){
+      float x=p.x/span;
+      float taper=max(0.,1.-x*x);
+      float d=max(abs(p.x)-span,abs(p.y-.060*x*x)-thickness*taper);
+      float aa=clamp(fwidth(d)*.52,.0001,.02);
+      return 1.-smoothstep(-aa,aa,d);
+    }
     void main(){
       float u=river.x,v=river.y;
-      float edge=min(u,1.-u)*2.;
-      float deep=smoothstep(0.,.67,edge);
-      vec2 p=vec2(u*5.2,v*.49-clock*.65);
-      float swell=noise2(p*.57);
-      vec2 warp=p+vec2(.52*swell,.42*noise2(p+.8));
-      float ripple=noise2(warp*vec2(1.23,2.15));
-      float sun=crest(ripple-.50,.033)*smoothstep(.46,.71,swell);
-      float streak=noise2(vec2(u*19.+1.8*swell,v*.72-clock*1.25));
-      float fringe=.07+.15*noise2(vec2(u*4.,v*1.18-clock*.76));
-      float foam=crest(edge-fringe,.022)*smoothstep(.29,.62,streak);
-      float shoal=1.-smoothstep(.04,.49,edge);
-      vec3 color=mix(vec3(.022,.29,.34),vec3(.17,.53,.46),shoal);
-      color+=(swell-.5)*vec3(.048,.15,.16);
-      color=mix(color,vec3(.38,.76,.74),sun*(.30+.32*deep));
-      color=mix(color,vec3(.78,.88,.77),foam*.86+shoal*.09*streak);
-      color=mix(color,color*vec3(.16,.23,.32)+vec3(.004,.014,.023),night);
-      gl_FragColor=vec4(color,1.);
+      float flow=v*.70-clock*.53;
+      float left=u+.025*sin(flow+1.6)+.018*sin(flow*.47);
+      float right=1.-u+.030*sin(flow*.79)+.013*cos(flow*1.3);
+      // Suppress the painted shoreline where the northwest channel branches off.
+      if(valley) right+=.48*(1.-smoothstep(1.45,2.15,abs(v+32.)));
+      float edge=min(left,right);
+      vec3 color=mix(vec3(.025,.32,.36),vec3(.054,.42,.43),inside(edge-.24));
+      color=mix(color,vec3(.135,.54,.48),inside(edge-.087));
+
+      vec2 p=vec2(u*2.65,v*.49-clock*.52);
+      vec2 id=floor(p);
+      float pick=hashCell(id);
+      vec2 local=fract(p)-vec2(.39+.20*hashCell(id+3.),.31+.33*hashCell(id+9.));
+      float streak=glint(local,.16+.13*pick,.031+.014*pick);
+      if(pick>.86) streak=max(streak,glint(local-vec2(.095,.135),.10,.022));
+      color=mix(color,vec3(.51,.81,.72),streak*step(.48,pick));
+      float scallop=inside(abs(edge-.038)-.012);
+      color=mix(color,vec3(.53,.76,.63),scallop*smoothstep(.53,.85,sin(flow*.9+u*6.)));
+      gl_FragColor=vec4(inMoonlight(color),1.);
       #include <colorspace_fragment>
     }`});
 }
 
 export function cascadeSurface(clock:Uniform,night:Uniform){
-  return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{clock,night},vertexShader:vertex,
-    fragmentShader:`varying vec2 river; uniform float clock,night;
-    ${noise}
+  return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{clock,night},
+    vertexShader:`
+      varying vec2 river;
+      varying float drop;
+      void main(){
+        river=uv;
+        drop=abs(normal.z);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`${paint}
+    varying float drop;
+    float wash(vec2 p){
+      vec2 i=floor(p),f=fract(p);
+      f=f*f*(3.-2.*f);
+      return mix(mix(hashCell(i),hashCell(i+vec2(1.,0.)),f.x),
+                 mix(hashCell(i+vec2(0.,1.)),hashCell(i+1.),f.x),f.y);
+    }
+    float flick(vec2 p,float width,float halfLength){
+      float y=p.y/halfLength;
+      float bend=.065*y*y+.04*y;
+      vec2 q=vec2((p.x-bend)/(width*clamp(1.-.32*y,.56,1.35)),y);
+      float d=dot(q,q)-1.;
+      // A neighbouring brush cell can have a different centre. Its derivative
+      // must not turn the empty space between brushmarks into a visible grid.
+      float aa=clamp(fwidth(d)*.52,.0001,.52);
+      return 1.-smoothstep(-aa,aa,d);
+    }
     void main(){
-      float u=river.x,v=river.y;
-      // Shorter travel time per unit length towards the foot of the fall.
-      float travel=sqrt(v+.08)*7.-clock*2.6;
-      float fold=noise2(vec2(u*10.+.34*sin(travel),travel*.64));
-      float strand=noise2(vec2(u*32.+fold*1.6,travel*1.8));
-      float white=smoothstep(.35,.78,fold*.68+strand*.32);
-      float lip=1.-smoothstep(.0,.09,v);
-      float base=smoothstep(.73,1.,v);
-      vec3 col=mix(vec3(.11,.47,.52),vec3(.83,.95,.91),white+.16*(1.-white)*(lip+base));
-      gl_FragColor=vec4(mix(col,col*vec3(.18,.30,.41),night),1.);
+      vec2 flow=river-vec2(0.,clock*3.15);
+      vec2 washUV=flow*vec2(.91,.69);
+      washUV.x+=.24*sin(flow.y*.98+flow.x);
+      float tone=.72*wash(washUV)+.28*wash(washUV*1.92+3.2);
+      vec3 c=mix(vec3(.125,.50,.58),vec3(.20,.60,.67),smoothstep(.26,.42,tone));
+      c=mix(c,vec3(.28,.67,.71),inside(.59-tone));
+      c=mix(c,vec3(.37,.74,.76),inside(.72-tone));
+
+      // Stagger each row and cap each brushmark in scene units. Adjacent
+      // highlights always have water between them, including on the ledge.
+      vec2 cellSize=vec2(1.33,1.81);
+      float row=floor(flow.y/cellSize.y);
+      vec2 grid=vec2(flow.x/cellSize.x+hashCell(vec2(row,6.)),flow.y/cellSize.y);
+      vec2 id=floor(grid);
+      float pick=hashCell(id+5.);
+      vec2 center=vec2(.39+.19*hashCell(id),.40+.18*hashCell(id+9.));
+      vec2 local=(fract(grid)-center)*cellSize;
+      local.x*=hashCell(id+17.)>.5?1.:-1.;
+      local.x+=.18*(pick-.5)*local.y;
+      float foam=flick(local,.08+.052*pick,.21+.19*pick);
+      if(pick>.82)foam=max(foam,flick(local-vec2(.23,-.18),.057,.14));
+      c=mix(c,vec3(.83,.94,.90),foam*smoothstep(.38,.61,pick));
+      float shelf=(1.-smoothstep(.32,.83,drop))*inside(.50-tone);
+      c=mix(c,vec3(.69,.90,.88),shelf*.51);
+      gl_FragColor=vec4(inMoonlight(c),1.);
       #include <colorspace_fragment>
     }`});
 }
 
 export function plungeFoam(clock:Uniform,night:Uniform){
-  return new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{clock,night},vertexShader:vertex,
-    fragmentShader:`varying vec2 river; uniform float clock,night;
-    ${noise}
+  return new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{clock,night},vertexShader,
+    fragmentShader:`${paint}
+    float oval(vec2 p,vec2 center,vec2 radii){
+      return length((p-center)/radii)-1.;
+    }
     void main(){
-      vec2 p=vec2((river.x-.5)*2.,1.-river.y);
-      float n=noise2(vec2(p.x*5.,p.y*8.-clock*1.5));
-      float wake=length(vec2(p.x*(1.95-.62*p.y), (p.y-.27)*2.05));
-      float mask=1.-smoothstep(.46,1.,wake+.19*(n-.5));
-      float cells=noise2(vec2(p.x*8.+.46*sin(p.y*10.-clock),p.y*12.-clock*1.8));
-      float bubbles=crest(cells-.5,.078);
-      float churn=(1.-smoothstep(.12,.56,wake))*(.54+.44*n);
-      float alpha=mask*max(churn,bubbles*.79);
-      vec3 tint=mix(vec3(.77,.92,.87),vec3(.19,.35,.42),night);
-      gl_FragColor=vec4(tint,alpha);
+      vec2 p=vec2(river.x-.5,1.-river.y);
+      float beat=sin(clock*2.8);
+      float lobes=oval(p,vec2(-.12,.40),vec2(.14,.087+.009*beat));
+      lobes=min(lobes,oval(p,vec2(.015,.41),vec2(.155,.106-.008*beat)));
+      lobes=min(lobes,oval(p,vec2(.15,.39),vec2(.105,.076+.008*beat)));
+      float foam=inside(lobes);
+      float age=fract(clock*.61);
+      vec2 q=(p-vec2(.005,.36))/vec2(.32+.15*age,.22+.12*age);
+      float rim=inside(abs(length(q)-1.)-.036)*(1.-age)*smoothstep(.2,.42,q.y);
+      rim*=smoothstep(.04,.19,abs(q.x+.28));
+      vec3 tint=mix(vec3(.42,.76,.76),vec3(.82,.95,.89),foam);
+      gl_FragColor=vec4(inMoonlight(tint),max(foam,rim));
       #include <colorspace_fragment>
     }`});
 }

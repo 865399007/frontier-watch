@@ -464,3 +464,23 @@ test("爆炎射线对首领结算能量抗性，逆火不能击退首领",()=>{
   assert.equal(g.enemies[0].hp,880);
   assert.ok(g.enemies[0].d>=d);
 });
+
+test("瀑布水纹在立面和岩台上保持相同尺度", async () => {
+  const { makeTownMountains } = await import("../src/town-mountains");
+  const { Mesh, Vector3 } = await import("three");
+  const { group } = makeTownMountains({value:0}, {value:0});
+  const sheet = group.getObjectByName("cascade-curtain");
+  assert.ok(sheet instanceof Mesh);
+  const position = sheet.geometry.getAttribute("position");
+  const uv = sheet.geometry.getAttribute("uv");
+  const a = new Vector3(), b = new Vector3();
+  // Comparing all three edges also catches shear at the change of slope.
+  for (let tri = 0; tri < position.count; tri += 3) {
+    for (let k = 0; k < 3; k++) {
+      const i = tri + k, j = tri + (k + 1) % 3;
+      const world = a.fromBufferAttribute(position,i).distanceTo(b.fromBufferAttribute(position,j));
+      const mapped = Math.hypot(uv.getX(i)-uv.getX(j), uv.getY(i)-uv.getY(j));
+      assert.ok(Math.abs(mapped-world) < .001*Math.max(1,world));
+    }
+  }
+});
