@@ -502,7 +502,7 @@ window.addEventListener("pagehide", () => platform.music?.(null));
 window.addEventListener("pageshow", openingPicker ? syncMusic : activateMusic);
 const portraitScreen = matchMedia("(orientation: portrait)");
 function frame(now: number) {
-  const delta = Math.min(0.2, (now - last) / 1000);
+  const delta = Math.max(0, Math.min(0.2, (now - last) / 1000));
   last = now;
   if (portraitScreen.matches || (openingPicker && $("battle-page").hidden)) {
     if (openingPicker && !portraitScreen.matches && !document.hidden && !$("town-page").hidden) {

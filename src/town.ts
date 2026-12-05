@@ -222,6 +222,65 @@ function house(x:number,z:number,w:number,h:number,tavern=false) {
   }
   return g;
 }
+function buildingSign(scene:T.Scene,text:string,name:string,x:number,y:number,z:number){
+  const plaque=document.createElement("canvas");
+  plaque.width=192;plaque.height=64;
+  const plaqueInk=plaque.getContext("2d")!;
+  plaqueInk.fillStyle="#583d2d";plaqueInk.fillRect(0,0,192,64);
+  plaqueInk.strokeStyle="#c39d63";plaqueInk.strokeRect(4,4,184,56);
+  plaqueInk.fillStyle="#eed9a6";plaqueInk.font="bold 46px SimSun, serif";
+  plaqueInk.textAlign="center";plaqueInk.textBaseline="middle";plaqueInk.fillText(text,96,33);
+  const plaqueMap=new T.CanvasTexture(plaque);plaqueMap.colorSpace=T.SRGBColorSpace;
+  const sign=new T.Mesh(new T.PlaneGeometry(1.66,.56),new T.MeshStandardMaterial({map:plaqueMap}));
+  sign.name=name;sign.position.set(x,y,z);scene.add(sign);
+}
+
+function roadsideInn(){
+  const g=new T.Group();g.position.set(14.9,0,8.3);
+  box(g,stone,0,.18,0,3.97,.36,2.68);
+  box(g,"#d7bd98",0,1.02,0,3.8,1.56,2.26);
+  box(g,wood,0,1.82,.17,4,.18,2.66);
+  box(g,"#e6d2a8",0,2.43,-.12,3.6,1.14,1.98);
+  box(g,dark,0,.97,1.145,.94,1.4,.08);
+  for(const x of [-1.3,-.65,.65,1.3]){
+    const window=new T.Object3D();window.name="paper-window";
+    window.position.set(x,2.5,.89);window.scale.set(.48,.65,1);g.add(window);
+    for(const side of [-1,1])box(g,wood,x+side*.255,2.5,.90,.045,.75,.07);
+    for(const y of [2.15,2.5,2.85])box(g,wood,x,y,.925,.54,.045,.07);
+  }
+  for(const x of [-1.72,1.72]){
+    box(g,vermilion,x,1.55,1.28,.15,2.8,.15);
+    lantern(g,x,1.76,1.30);
+  }
+  box(g,wood,0,2.15,1.30,3.83,.085,.095);
+  for(let i=-4;i<=4;i++)box(g,wood,i*.43,2.0,1.30,.055,.31,.08);
+  roof(g,4.45,2.88,3.05,.94,roofColors);
+  return g;
+}
+
+function grainDepot(){
+  const yard=new T.Group();yard.position.set(15.9,0,-15.7);
+  for(const [x,z,r] of [[.6,-.1,1.10],[-1.73,.52,.82]]){
+    for(const dx of [-.57,.57])for(const dz of [-.50,.50])
+      cyl(yard,stone,x+dx*r,.30,z+dz*r,.20,.23,.56,8);
+    cyl(yard,wood,x,.66,z,r*1.04,r*.97,.23,12);
+    cyl(yard,"#bc9259",x,1.48,z,r,r*.95,1.46,12);
+    for(const h of [.90,1.59,2.13])cyl(yard,"#805e3d",x,h,z,r*1.016,r*1.016,.085,12);
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6;
+      cyl(yard,"#ac814f",x+r*Math.cos(a),1.48,z+r*Math.sin(a),.045,.056,1.47,6);
+    }
+    cyl(yard,"#bd904f",x,2.52,z,.13,r*1.25,.70,12);
+    cyl(yard,"#d1aa67",x,2.65,z,.09,r*.84,.49,12);
+    box(yard,dark,x,1.34,z+r,.67,.94,.10);
+    box(yard,"#a47a49",x,1.35,z+r+.069,.53,.80,.07);
+  }
+  for(let i=0;i<3;i++)box(yard,"#aa9270",.6,.15+i*.11,1.73-i*.20,.75,.18+i*.18,.26);
+  for(const [x,y,z] of [[-.55,.27,1.44],[-1.08,.27,1.62],[-.80,.59,1.5]])
+    rock(yard,"#c4a06c",x,y,z,.33,.24,.36);
+  return yard;
+}
+
 function shopAwning(g:T.Group,width:number,color:string,hangLanterns=false){
   const front=1.68;
   const stripes=7;
@@ -1108,14 +1167,17 @@ export function makeTown() {
     }
   }
 
+  env.add(roadsideInn(),grainDepot());
+  buildingSign(scene,"客 栈","inn-sign",14.9,1.46,9.54);
+  buildingSign(scene,"粮 仓","granary-sign",16.5,1.98,-14.65);
   // Shopfronts cluster around the square, with working yards on the outer streets.
   for(const [x,z,w,h,yaw] of [
     [-20,-16,3.2,1.85,1.15],[-20,-8.8,3.8,2.17,1.02],[-20,3.8,3.3,2.05,.39],
     [-20,13,2.67,1.80,1.36],[-16,13,2.4,1.50,.22],[-8.0,.0,2.48,1.95,1.18],
     [-3.2,-.9,2.08,1.65,.18],[4.8,-8.1,3.13,2.1,-.08],[8.85,-4.4,2.15,2.0,-.28],
     [-4.10,8.1,2.5,1.82,.18],[4.5,14.4,2.92,1.80,0],[-5.3,19.5,2.85,1.76,.06],
-    [6.15,19.7,2.38,1.64,-.06],[16.2,-15.8,4.1,2.1,0],[13.8,-14.5,1.88,1.49,0],
-    [14.9,8.3,3.12,2.06,0],[20.0,4.6,2.22,1.56,.20],[20.2,15.3,2.3,1.61,-.09]
+    [6.15,19.7,2.38,1.64,-.06],
+    [20.0,4.6,2.22,1.56,.20],[20.2,15.3,2.3,1.61,-.09]
   ]){
     const home=house(x,z,w,h);home.rotation.y=yaw;env.add(home);
     if(w>=3 && x!==-20){
@@ -1210,16 +1272,7 @@ export function makeTown() {
   const school=house(15,14.4,5.25,2.38);
   env.add(school);
   lane(15,17.85,6.55,3.72);
-  const plaque=document.createElement("canvas");
-  plaque.width=192;plaque.height=64;
-  const plaqueInk=plaque.getContext("2d")!;
-  plaqueInk.fillStyle="#583d2d";plaqueInk.fillRect(0,0,192,64);
-  plaqueInk.strokeStyle="#c39d63";plaqueInk.strokeRect(4,4,184,56);
-  plaqueInk.fillStyle="#eed9a6";plaqueInk.font="bold 46px SimSun, serif";
-  plaqueInk.textAlign="center";plaqueInk.textBaseline="middle";plaqueInk.fillText("私 塾",96,33);
-  const plaqueMap=new T.CanvasTexture(plaque);plaqueMap.colorSpace=T.SRGBColorSpace;
-  const schoolSign=new T.Mesh(new T.PlaneGeometry(1.66,.56),new T.MeshStandardMaterial({map:plaqueMap}));
-  schoolSign.position.set(15,2.02,15.51);scene.add(schoolSign);
+  buildingSign(scene,"私 塾","school-sign",15,2.02,15.51);
   for(const x of [13.1,16.9]){
     for(const z of [16.9,18.2]){
       box(env,wood,x,.53,z,1.42,.12,.65);
