@@ -5,7 +5,6 @@ import { southBridge, eastBridge, gateBridge, moatWater } from "./town-moat";
 import { southGateBridge, townBrickColors, townPavingRepeat } from "./town-masonry";
 import { riverSurface } from "./town-water";
 import { eastGateZ, westGateZ, westRoadJunctionX, townTileHalf, makeTownMountains, valleyWalkHeight, mountainRiverX, mountainRiverHalf, mountainTower, mountainTreeSites } from "./town-mountains";
-import { addTownCropBed } from "./town-crops";
 import { TownWalking, townWalkSpacing } from "./town-walking";
 import { harborBirds } from "./frontier-scenery";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -317,7 +316,7 @@ export function addSouthGate(g:T.Group, withGuards = true, openLeaves = false) {
 }
 const wallSpan = 23;
 const canalX = (z:number) => -12.7 + 1.65*Math.sin((z-2)*.115);
-const canalWidth = (z:number) => 2.00 + 1.34*Math.exp(-((z+15)**2)/18);
+const canalWidth = (z:number) => (2.00 + 1.34*Math.exp(-((z+15)**2)/18)) * .80;
 const intakeX = canalX(-20)-.64;
 const intake = new T.CatmullRomCurve3([
   new T.Vector3(mountainRiverX(-32)+mountainRiverHalf(-32)-1.1,.18,-32),
@@ -416,7 +415,7 @@ function addRiver(env:T.Group, scene:T.Scene, night:{value:number},seasons:Seaso
     const next=downstream+center.distanceTo(previous);
     strip(downstream,next);
     downstream=next;previous=center;
-    const offset=new T.Vector3(dir.z,0,-dir.x).normalize().multiplyScalar(1.9+.25*Math.sin(t*7));
+    const offset=new T.Vector3(dir.z,0,-dir.x).normalize().multiplyScalar(T.MathUtils.lerp(canalWidth(wallSpan),1.9+.25*Math.sin(t*7),T.MathUtils.smoothstep(t,0,.25)));
     const left=center.clone().sub(offset),right=center.clone().add(offset);
     for(const p of [left,right]){
       const valleyBank=mountainRiverX(p.z)+mountainRiverHalf(p.z);
@@ -1152,12 +1151,28 @@ export function makeTown() {
     for(const y of [.36,.66])box(env,"#ad895e",x,y,z,2.18,.10,.12);
   }
 
-  // Fenced wheat plots and a timber drying shed in the southeast corner.
-  const cropBeds=new T.Group();env.add(cropBeds);
-  for(const [x,z] of [[13.15,15.05],[16.9,15.05],[13.15,18.65],[16.9,18.65]])addTownCropBed(cropBeds,x,z);
-  for(const z of [13.25,20.42]){
-    box(env,wood,15,.60,z,7.8,.12,.11);
-    for(let x=11.2;x<19.2;x+=1.5)box(env,wood,x,.42,z,.14,.84,.14);
+  // A village school faces the paved reading court and the southeast street.
+  const school=house(15,14.4,5.25,2.38);
+  env.add(school);
+  lane(15,17.85,6.55,3.72);
+  const plaque=document.createElement("canvas");
+  plaque.width=192;plaque.height=64;
+  const plaqueInk=plaque.getContext("2d")!;
+  plaqueInk.fillStyle="#583d2d";plaqueInk.fillRect(0,0,192,64);
+  plaqueInk.strokeStyle="#c39d63";plaqueInk.strokeRect(4,4,184,56);
+  plaqueInk.fillStyle="#eed9a6";plaqueInk.font="bold 46px SimSun, serif";
+  plaqueInk.textAlign="center";plaqueInk.textBaseline="middle";plaqueInk.fillText("私 塾",96,33);
+  const plaqueMap=new T.CanvasTexture(plaque);plaqueMap.colorSpace=T.SRGBColorSpace;
+  const schoolSign=new T.Mesh(new T.PlaneGeometry(1.66,.56),new T.MeshStandardMaterial({map:plaqueMap}));
+  schoolSign.position.set(15,2.02,15.51);scene.add(schoolSign);
+  for(const x of [13.1,16.9]){
+    for(const z of [16.9,18.2]){
+      box(env,wood,x,.53,z,1.42,.12,.65);
+      for(const dx of [-.51,.51])box(env,wood,x+dx,.27,z,.13,.47,.49);
+      box(env,"#b99062",x,.24,z+.51,1.12,.16,.27);
+      const book=box(env,"#e9d5ab",x-.13,.61,z,.45,.045,.31);
+      book.rotation.y=.11;
+    }
   }
   const cart=new T.Group();cart.position.set(18.6,0,10.9);cart.rotation.y=1.24;env.add(cart);
   box(cart,wood,0,.58,0,1.09,.14,1.80);
@@ -1168,19 +1183,6 @@ export function makeTown() {
     beam(cart,wood,[side*.44,.60,.64],[side*.34,.33,2.03],.095);
   }
   for(const dz of [-.52,.04,.57])rock(cart,"#b99a63",0,.86,dz,.44,.26,.36);
-  const horse=new T.Group();horse.position.set(17.15,0,19.95);horse.rotation.y=1.16;env.add(horse);
-  rock(horse,"#996c4b",0,.85,0,.27,.33,.58);
-  const neck=rock(horse,"#8e6446",0,1.19,.43,.17,.37,.20);neck.rotation.x=.34;
-  rock(horse,"#926747",0,1.43,.64,.15,.17,.25);
-  for(const side of [-1,1]){
-    cyl(horse,dark,side*.09,1.65,.57,.018,.058,.19,6);
-    for(const dz of [-.36,.35])beam(horse,"#77563e",[side*.15,.73,dz],[side*.18,.13,dz+.055],.098);
-  }
-  rock(horse,dark,0,.66,-.54,.09,.32,.11);
-  const granary=new T.Group();granary.position.set(15.7,0,20.6);env.add(granary);
-  for(const x of [-.83,.83])for(const z of [-.49,.49])box(granary,wood,x,.72,z,.14,1.38,.14);
-  roof(granary,2.46,1.77,1.48,.59,["#a6834c","#b79959","#c7aa66"]);
-  box(granary,"#a78350",0,.59,0,1.80,.56,1.05);
   const millZ=-14.1, millX=canalX(millZ)+canalWidth(millZ)+1.35;
   const mill=house(millX,millZ,2.55,1.64);env.add(mill);
   const wheel=new T.Group();
@@ -1318,8 +1320,8 @@ export function makeTown() {
   scene.add(paving,southSpan,eastSpan);
   addCityWalls(env,daylightPeople);
   const portal = new T.Group();
-  portal.name="south-bank-portal";
-  portal.position.set(southBridge.x,.22,(outerBridgeEnd+entranceEnd)/2);
+  portal.name="south-gate-portal";
+  portal.position.set(southBridge.x,.22,wallSpan+1.82);
   portal.scale.setScalar(1.25);
   portal.renderOrder = 20;
   portal.rotation.x = -Math.PI / 2;
@@ -1419,8 +1421,7 @@ export function makeTown() {
     }
   }).catch(error=>console.error("Town tree models could not be loaded",error));
   extractWindProps(env);
-  env.remove(cropBeds);
-  scene.add(seasonBatch(batch(cropBeds),"crop",weights),seasonBatch(batch(env),"roof",weights));
+  scene.add(seasonBatch(batch(env),"roof",weights));
   const unlitPaper=new T.Color(dark);
   const paperMaterial=new T.MeshStandardMaterial({color:unlitPaper,emissive:"#e8bc81",roughness:.96});
   const paper=new T.InstancedMesh(new T.PlaneGeometry(1,1),paperMaterial,windowFrames.length);
@@ -1639,15 +1640,15 @@ export function makeTown() {
     for(const update of windUpdates)update(waterClock.value);
     voyage+=dt*.071;
     const bz=15.9*Math.sin(voyage), speed=15.9*Math.cos(voyage);
-    const bx=canalX(bz)-.20+.42*Math.cos(voyage);
+    // Travel in the west lane past the boats moored on the east bank.
+    const bx=canalX(bz)-.48-.15*Math.cos(voyage);
     cargoBoat.position.set(bx,.33+.016*Math.sin(voyage*28),bz);
-    cargoBoat.rotation.y=-Math.atan2(speed,.18975*Math.cos((bz-2)*.115)*speed-.42*Math.sin(voyage));
+    cargoBoat.rotation.y=-Math.atan2(speed,.18975*Math.cos((bz-2)*.115)*speed+.15*Math.sin(voyage));
     moveResidents(dt);
     const {clientWidth:w,clientHeight:h}=renderer.domElement;
     // Frame the gate, palace and pagoda along one axis, with the valley behind them.
     const distance=154, pitch=.56, radius=distance*Math.cos(pitch);
     const targetX=0, targetY=5.8, targetZ=-9.5;
-    // Leave room for the portal's 44px touch target on the outer landing.
     const half=Math.max(57,w/Math.max(1,pageHeight-48)*34);
     const vertical=half*h/w, yaw=angle;
     camera.position.set(targetX+radius*Math.sin(yaw),targetY+distance*Math.sin(pitch),targetZ+radius*Math.cos(yaw));
