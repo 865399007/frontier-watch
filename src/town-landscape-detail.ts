@@ -6,7 +6,7 @@ import { batch, beam, boulder, box, cyl } from "./art";
 const foliageGeometry = new T.IcosahedronGeometry(1,1);
 const foliageMats = ["#789153","#89a351","#a6b65f","#587442","#6f8848","#b6b96d"].map(color=>
   new T.MeshStandardMaterial({color,roughness:.98}));
-const pineFoliage=["#315c40","#466d43","#618044"].map(color=>new T.MeshStandardMaterial({color}));
+const pineFoliage=["#305d49","#4b7648","#788e46"].map(color=>new T.MeshStandardMaterial({color}));
 function leaf(g:T.Group,x:number,y:number,z:number,rx:number,ry:number,rz:number,i:number) {
   const o=new T.Mesh(foliageGeometry,foliageMats[i%foliageMats.length]);
   o.position.set(x,y,z);o.scale.set(rx,ry,rz);o.rotation.y=i*1.73+x*.23;
@@ -34,26 +34,59 @@ function willow(g:T.Group,x:number,z:number,size:number,angle:number) {
   }
 }
 function ledgePine(g:T.Group,x:number,y:number,z:number,scale:number,a:number){
-  const tree=new T.Group();tree.position.set(x,y-.12,z);tree.rotation.y=a;
+  const tree=new T.Group();tree.position.set(x,y-.16,z);tree.rotation.y=a;
   tree.scale.setScalar(scale);
-  beam(tree,"#6b5942",[0,0,0],[.16,1.1,0],.18);
-  beam(tree,"#5f503d",[.16,1.1,0],[-.12,2.32,.13],.14);
-  for(let k=0;k<4;k++){
-    const dx=k===3?-.14:Math.cos(k*2.2)*.85,dz=k===3?.12:Math.sin(k*2.2)*.79;
-    const top=1.39+k*.34;
-    beam(tree,"#625440",[.06,top-.50,0],[dx,top,dz],.09);
-    const crown=new T.Mesh(foliageGeometry,pineFoliage[k%3]);
-    crown.scale.set(1.05-k*.07,.36, .83-k*.04);crown.position.set(dx,top+.11,dz);
-    tree.add(crown);
+  const lean=.43+.13*Math.sin(a);
+  beam(tree,"#65543e",[0,-.08,0],[lean,.85,.12],.21);
+  beam(tree,"#695941",[lean,.85,.12],[.19,1.64,.09],.16);
+  beam(tree,"#756446",[.19,1.64,.09],[.67,2.29,.16],.11);
+  for(const [i,[dx,dy,dz,spread]] of [
+    [-.92,1.34,.24,.94],[1.30,1.70,.04,1.14],[.10,1.96,-.77,.90],[.63,2.39,.10,.85]
+  ].entries()){
+    const base=i<2?lean:.22;
+    beam(tree,"#746047",[base,dy-.54,.08],[dx*.78,dy-.23,dz*.84],.10);
+    beam(tree,"#80704d",[dx*.78,dy-.23,dz*.84],[dx,dy,dz],.072);
+    for(const [k,[u,v,w]] of [[-.37,-.10,.81],[.33,.12,.76],[.02,.05,.91]].entries()){
+      const crown=new T.Mesh(foliageGeometry,pineFoliage[k]);
+      crown.scale.set(spread*w,(k===2?.29:.25)*w,spread*(k===2?.61:.69));
+      crown.rotation.y=i*1.16+k*.67;
+      crown.position.set(dx+u*spread,dy+(k===2?.16:0),dz+v*spread);tree.add(crown);
+    }
   }
   g.add(tree);
 }
+// Tight fir groves gather in the gullies below the more widely spaced summit pines.
+const firCrown=new T.LatheGeometry([
+  [.04,-.28],[.81,-.30],[1,-.18],[.74,.10],[.43,.52],[.045,.99]
+].map(([r,y])=>new T.Vector2(r,y)),10);
+const branch=firCrown.getAttribute("position");
+for(let i=0;i<branch.count;i++){
+  const x=branch.getX(i),z=branch.getZ(i);
+  branch.setY(i,branch.getY(i)+.10*Math.cos(5*Math.atan2(z,x))*Math.hypot(x,z));
+}
+firCrown.computeVertexNormals();
+const needles=["#315e4d","#457651","#709356","#42694a","#709254","#8eaa60"].map(color=>
+  new T.MeshStandardMaterial({color,roughness:1}));
+function mountainFir(g:T.Group,x:number,y:number,z:number,size:number,angle:number){
+  const sun=Math.cos(angle)>.21?3:0;
+  for(let k=0;k<3;k++){
+    const crown=new T.Mesh(firCrown,needles[sun+k]);
+    const w=(.80-k*.17)*size;
+    crown.scale.set(w,(1.33-k*.13)*size,w*.89);
+    crown.position.set(x+k*.04*size,y+(.39+k*.68)*size,z);
+    crown.rotation.y=angle+k*.82;g.add(crown);
+  }
+}
+
 export function dressMountainLandscape(
   groundAt:(x:number,z:number)=>number,
   riverX:(z:number)=>number,
   streamHalf:(z:number)=>number
 ){
   const g=new T.Group();g.name="riverbank-and-terrace-plantings";
+  const ledgeGrade=(x:number,y:number,z:number,r:number)=>Math.max(
+    Math.abs(groundAt(x+r,z)-y),Math.abs(groundAt(x-r,z)-y),
+    Math.abs(groundAt(x,z+r)-y),Math.abs(groundAt(x,z-r)-y));
   for(const [z,side,s] of [[-31,-1,.99],[-26,1,1.01],[-16,-1,.80],[-5,1,.97],[2,-1,.91],
     [13,1,.99],[15,-1,1.01],[23,1,.86],[29,-1,.97],[31,1,.88]]){
     const x=riverX(z)+side*(streamHalf(z)+1.36);
@@ -79,7 +112,7 @@ export function dressMountainLandscape(
     for(let i=0;i<5;i++){
       const a=i*2.399,z2=z+Math.sin(a)*(i*.51),x2=x+Math.cos(a)*(i*.51);
       const y=groundAt(x2,z2);
-      if(y>.4 && !onSummitWalk(x2,z2,.65))bush(g,x2,y-.045,z2,.43+(i%3)*.27,(i+2)%5);
+      if(y>.4 && ledgeGrade(x2,y,z2,.38)<.29 && !onSummitWalk(x2,z2,.65))bush(g,x2,y-.045,z2,.43+(i%3)*.27,(i+2)%5);
     }
   }
   for(const [x,z,r,s] of [[-47.6,-25.1,3.6,7],[-45.2,-13.1,4.1,8],[-45.1,28.3,4.4,10],[-20,30.2,3,8],
@@ -95,13 +128,56 @@ export function dressMountainLandscape(
     }
   }
   // Wind-shaped pines grow in ledge clusters with space between their flat crowns.
-  for(const [cx,cz] of [[-41,-46],[-29,-46],[-21,-45],[-8,-46],[5,-44],[17,-47],
+  const planted:T.Vector2[]=[];
+  for(const [cx,cz] of [[-43,-47],[-30,-46],[-22,-44],[-13,-47],[5,-44],[17,-47],
     [29,-42],[40,-44],[48,-30],[45,-19],[-47,-18],[-46,22],[50,25]]){
     for(let i=0;i<7;i++){
-      const a=i*2.4+cx,r=Math.sqrt(i)*1.65;
-      const x=cx+r*Math.cos(a),z=cz+r*Math.sin(a),y=groundAt(x,z);
-      if(y<1.5 || Math.hypot(x+4.65,z+42.8)<3.2)continue;
-      ledgePine(g,x,y,z,.65+.38*(.5+.5*Math.cos(a*1.37)),a);
+      const a=i*2.4+cx,r=Math.sqrt(i)*2.0;
+      // Search across the rib for a ledge wide enough to support the trunk.
+      // On a sheer cliff the ledge is skipped and the rock face stays exposed.
+      let bestGrade=.53,site:T.Vector3|undefined;
+      for(const [dx,dz] of [[0,0],[.79,.35],[-.68,.55],[.27,-.88],[-.78,-.56]]){
+        const x=cx+r*Math.cos(a)+dx,z=cz+r*Math.sin(a)+dz,y=groundAt(x,z);
+        if(y<1.5 || Math.hypot(x+4.65,z+42.8)<3.7 || onSummitWalk(x,z,.9) ||
+          (Math.abs(x+36)<2.55 && z>-46 && z<-37) ||
+          planted.some(p=>Math.hypot(x-p.x,z-p.y)<2.25))continue;
+        const grade=ledgeGrade(x,y,z,.48);
+        if(grade<bestGrade){bestGrade=grade;site=new T.Vector3(x,y,z);}
+      }
+      if(site){
+        planted.push(new T.Vector2(site.x,site.z));
+        const crest=site.y>17 && i<4?1.24:1;
+        ledgePine(g,site.x,site.y,site.z,crest*(.72+.37*(.5+.5*Math.cos(a*1.37))),a);
+      }
+    }
+  }
+  for(const [cx,cz,rx,rz,count] of [
+    [-48.7,-37.9,3.75,2.5,11],[-41.0,-40.1,2.0,1.8,7],[-31.1,-40.7,2.2,1.75,6],
+    [-26.7,-36.7,3.7,2.1,12],[-17.6,-40.8,3.5,2.5,12],[-12.6,-36.4,2.3,1.6,6],
+    [8.3,-38.8,2.9,1.8,8],[15.9,-40,3.7,2.2,12],[21.7,-39.5,3.3,2.6,9],
+    [32.3,-38.8,4.2,2.2,14],[42.8,-34.8,3.4,2.7,10],[48.9,-21.7,3.0,2.5,10],
+    [-47.8,-18.3,2.8,2.2,9],[-24.8,-34.1,3.8,1.9,12],[-16.3,-37.2,2.8,2.0,9],
+    [12.2,-36.1,3.5,2.2,12],[34.8,-34.2,3.6,1.9,10]
+  ]){
+    for(let i=0;i<count;i++){
+      const a=i*2.39996+cx,r=Math.sqrt((i+.3)/count),x=cx+rx*r*Math.cos(a),z=cz+rz*r*Math.sin(a);
+      const y=groundAt(x,z),variance=ledgeGrade(x,y,z,.45);
+      if(variance>.46 || onSummitWalk(x,z,.9) || Math.abs(x-riverX(z))<streamHalf(z)+.65 ||
+        planted.some(p=>Math.hypot(x-p.x,z-p.y)<1.15))continue;
+      mountainFir(g,x,y-.10,z,.62+.48*(.5+.5*Math.sin(3.1*i+cx)),a);
+    }
+  }
+  // Talus collects below the exposed ribs. Bury each block at its own contact point.
+  for(const [cx,cz,w,count] of [[-46.9,-37.4,3.3,13],[-32.2,-38.6,2.0,9],
+    [-25.4,-34.1,3.05,12],[-16.9,-40.2,2.5,9],[16.6,-39.2,2.65,10],
+    [29.7,-35.8,3.15,11],[41.2,-32.1,2.94,11],[-44.1,-8.2,2.1,8]]){
+    for(let i=0;i<count;i++){
+      const a=i*2.40+cx,r=w*Math.sqrt(i/count),x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r*.64;
+      const y=groundAt(x,z),size=(1.03-.71*i/count)*(.82+.35*Math.cos(i+cz)**2);
+      if(ledgeGrade(x,y,z,size*.60)>size*.52 || Math.abs(x-riverX(z))<streamHalf(z)+.43)continue;
+      const block=boulder(g,i%3?"#9c9d90":"#b6b09b",x,y+.11*size,z,size,size*.72,size*.80);
+      block.rotation.y=a;
+      if(i%4===1)bush(g,x,y-.04,z+.3*size,size*.73,i%4);
     }
   }
   // Pine silhouettes flank the bends, with smaller stone and shrub groups

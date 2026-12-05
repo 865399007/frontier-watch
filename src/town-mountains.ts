@@ -3,12 +3,14 @@ import * as T from "three";
 import { batch, beam, boulder, box } from "./art";
 import { addTownCropBed, type CropStage } from "./town-crops";
 import { addValleyMine } from "./town-mine";
+import { mountainBounds, ridges, ridgeGeometry, rockSpurs, waterfallLedge, distantRange } from "./town-ridges";
+export { mountainBounds } from "./town-ridges";
 import { makeSummitSteps, summitSpur } from "./town-summit";
 import { dressMountainLandscape, waterfallPool } from "./town-landscape-detail";
 
 export const eastGateZ = .2, townTileHalf = 25.8;
 export const westGateZ = 8.2, westRoadJunctionX = -29.2;
-export const mountainBounds={minX:-53,maxX:55,minZ:-53,maxZ:35};
+
 const meadowY=.018, waterY=-.27;
 const sourceZ=-37.4;
 type P=[number,number,number];
@@ -88,61 +90,6 @@ function terrain() {
   return {ground:meshData(ground,cols),water:meshData(water,undefined,uv)};
 }
 
-type Ridge={x:number;z:number;w:number;d:number;h:number;lean:number;s:number;palette:number;plateau?:boolean;outside?:boolean};
-const ridges:Ridge[]=[
-  {x:-47,z:-45,w:6.7,d:7.6,h:19.2,lean:-1.8,s:2,palette:0},
-  {x:-40.45,z:-45.8,w:9.85,d:6.7,h:27.1,lean:-2.15,s:1,palette:0},
-  {x:-31,z:-47.35,w:8.6,d:4.8,h:23.25,lean:1.3,s:4,palette:0},
-  {x:-24.9,z:-42.6,w:10.2,d:8.8,h:13.25,lean:-2.1,s:7,palette:0},
-  {x:-5.1,z:-43.1,w:9.45,d:7.45,h:15.95,lean:.2,s:2.9,palette:1,plateau:true},
-  {x:-15.1,z:-48,w:11.1,d:7.05,h:15.15,lean:3,s:3,palette:1},
-  {x:8.3,z:-43.4,w:10.5,d:7.1,h:9.85,lean:1.6,s:7,palette:1},
-  {x:17.4,z:-46.35,w:9.1,d:6.9,h:16.7,lean:1.5,s:2,palette:1},
-  {x:27.1,z:-43.0,w:10.25,d:8.6,h:7.9,lean:1.5,s:6,palette:2},
-  {x:40.5,z:-42.9,w:10.5,d:11.4,h:10.35,lean:2,s:6,palette:2},
-  {x:45.3,z:-17.9,w:7.8,d:6.0,h:12.4,lean:-1.3,s:3.3,palette:0},
-  {x:48.8,z:-28,w:6.5,d:9.5,h:7.1,lean:1.5,s:1,palette:2},
-  {x:51.4,z:25.2,w:4,d:6.3,h:4.1,lean:1.1,s:5,palette:2},
-  {x:-47.7,z:21.9,w:4.4,d:9.05,h:4.9,lean:-.4,s:3,palette:1},
-  {x:-47.0,z:-16,w:6.1,d:11.35,h:7.85,lean:-.85,s:6,palette:1},
-];
-const rockTones=[
-  ["#a29c8f","#a69c89","#afa691","#b5ab95","#bcb29b","#858f55","#798654","#9b9f61"],
-  ["#939585","#9b9b88","#aba38f","#b2aa98","#bab09c","#88995d","#788954","#a2aa62"],
-  ["#818c73","#8a957a","#9c9b81","#aaa48b","#aea98a","#91a36a","#7c905c","#a4ae68"]
-].map(list=>list.map(c=>new T.Color(c)));
-
-function ridgeStart(p:Ridge) {
-  const layers=p.plateau?[[0,1],[.19,.87],[.46,.66],[.74,.56],[.93,.49],[1,.39]]:[ [0,1],[.16,.91],[.38,.69],[.62,.58],[.83,.40],[.97,.18],[1,.07] ];
-  const n=19, rings:P[][]=[];
-  for(const [t,r] of layers){
-    rings.push(Array.from({length:n},(_,i)=>{
-      const a=2*Math.PI*i/n, dx=Math.cos(a),dz=Math.sin(a);
-      const f=1+.12*Math.sin(i*1.73+p.s)+.065*Math.sin(t*5+i*1.7+p.s);
-      const rawX=p.x+p.lean*t+dx*p.w*r*f;
-      const x=p.outside?rawX:T.MathUtils.clamp(rawX,mountainBounds.minX+.65,mountainBounds.maxX-.65);
-      const rawZ=p.z-.95*t+dz*p.d*r*f;
-      const z=p.outside?rawZ:T.MathUtils.clamp(rawZ,mountainBounds.minZ+.55,mountainBounds.maxZ-.9);
-      return [x,.034+p.h*(t+(p.plateau&&t===1?0:.095*(1-Math.abs(2*t-1))*Math.sin(i*2.3+p.s))),z];
-    }));
-  }
-  const verts:number[]=[],colors:number[]=[];
-  const tones=rockTones[p.palette];
-  function tri(a:P,b:P,c:P,t:T.Color){verts.push(...a,...b,...c);for(let j=0;j<3;j++)colors.push(t.r,t.g,t.b)}
-  for(let k=1;k<rings.length;k++)for(let i=0;i<n;i++){
-    const j=(i+1)%n;
-    const rock=(Math.floor(p.s+i*2.92)+(i%3))%5;
-    const greenery=!p.outside && (k===1 || (k>=rings.length-2 && ((i+Math.floor(p.s))%4!==0)) ||
-      (k===3 && (i*3+Math.floor(p.s))%7<2));
-    const shade=greenery?5+(i+k)%3:rock;
-    tri(rings[k-1][i],rings[k][i],rings[k-1][j],tones[shade]);
-    tri(rings[k-1][j],rings[k][i],rings[k][j],tones[greenery?5+(i+1)%3:Math.min(4,rock+(i%3?0:1))]);
-  }
-  const top=rings[rings.length-1];
-  for(let i=0;i<n;i++)tri(top[(i+1)%n],top[i],[p.x+p.lean,p.h+.034,p.z-.95],tones[p.plateau?7:6]);
-  return meshData(verts,colors);
-}
-
 const cityWall=25.15;
 const roads:{w:number;points:XZ[]}[]=[
   {w:1.8,points:[[24,.2],[30,.25],[34.5,1.2],[39.2,3.6],[43.2,2.2],[45.3,-2.75],[45.8,-8.2]]},
@@ -194,10 +141,6 @@ export function mountainTreeSites() {
       const v=.5+.5*Math.sin(x*3.19+z*5.12);
       trees.push({x,z,y:.026,size:.74+v*.34,kind:v>.29?"spire":"broadleaf"});
     }
-  }
-  // Alpine trees sit on authored shelves instead of floating on the cliff faces.
-  for(const [x,y,z,s] of [[-14.9,15.96,-44.9,.90],[-11.4,15.96,-46.1,.83],[-17.05,15.96,-43.81,.98]]){
-    trees.push({x:x+9,y,z,size:s,kind:"spire"});
   }
   return trees;
 }
@@ -276,8 +219,8 @@ function dressing() {
 function waterfalls(clock:Clock,night:Clock,cliffs:T.Group) {
   const g=new T.Group(),props=new T.Group();g.name="mountain-waterfalls";
   const points:P[]=[
-    [-36.7,17.04,-45.35],[-36.3,17.04,-44.65],[-35.94,17.0,-43.65],
-    [-35.92,16.73,-42.93],[-35.66,15.5,-42.49],[-35.56,12.6,-42.11],
+    [-38.87,17.12,-46.5],[-38.24,17.10,-45.17],[-37.27,17.08,-43.8],
+    [-36.38,17.06,-42.39],[-35.93,17.04,-41.65],[-35.81,16.89,-41.15],[-35.66,15.5,-40.98],[-35.56,12.6,-40.91],
     [-35.62,9.8,-41.83],[-35.55,6.45,-41.36],[-35.52,6.0,-39.02],[-35.52,5.93,-38.62],
     [-35.56,4.90,-38.48],[-35.72,2.20,-38.30],[-36.1,-.226,-37.15]
   ];
@@ -299,7 +242,8 @@ function waterfalls(clock:Clock,night:Clock,cliffs:T.Group) {
     const t=i/(sections.length-1);
     const width=2.12+1.49*T.MathUtils.smoothstep(t,0,.12)+.38*t;
     let front=center.z;
-    for(let col=0;col<=10;col++){
+    // Above the lip the shallow stream runs on the shelf, behind its two rock banks.
+    for(let col=0;center.y<17 && col<=10;col++){
       ray.ray.origin.set(center.x+(col/10-.5)*width,center.y,-30);
       const hit=ray.intersectObject(channel,true)[0];
       if(hit)front=Math.max(front,hit.point.z+.14);
@@ -357,6 +301,7 @@ function addMist(root:T.Group) {
     [-40,9.9,-39.7,25,6.25,.48],[-31,13.3,-44.4,29,4.6,.40],[-14.5,9.8,-39.0,30,5.8,.49],
     [-3.8,12.0,-43.8,31.9,6.0,.40],[20.9,7.7,-39.2,23.5,4.85,.43],[38,6.7,-38.9,32.1,5.4,.38],
     [-34.8,1.24,-36.6,13.2,2.65,.61],[-36.25,5.67,-40.0,10.2,1.95,.29],
+    [-38,10.2,-53,19.5,2.65,.50],[13.4,11.8,-56,22,2.9,.59],[35.1,9.8,-54.2,27,3.25,.57],
     [48.45,3.5,24.38,15,3.0,.36],[-46.25,4.22,22.8,13.5,2.8,.43],
     [-20.7,13.4,-39.0,18,3.6,.42],[-14.0,15.2,-49.0,23,5.9,.49],
     [-48,7,-60,54,6,.65],[-15,9,-62,45,5,.66],[19,6,-60,48,7,.70],[47,9,-65,38,6,.73]
@@ -375,67 +320,53 @@ export function makeTownMountains(night:Clock,clock:Clock){
   const river=new T.Mesh(surfaces.water,riverSurface(clock,night,true));
   river.name="mountain-river";group.add(river);
   const hills=new T.Group(),mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1});
-  for(const p of ridges)hills.add(new T.Mesh(ridgeStart(p),mat));
-  const mountains=batch(hills);
-  mountains.name="mountain-ridges";
-  // Keep the broad face colours. Fine tilted seams follow the cliff in world space.
+  // Sparse vertical joints give the larger exposed rock faces a sense of scale.
   mat.onBeforeCompile=shader=>{
-    shader.vertexShader="varying vec3 cliffPoint;\n"+shader.vertexShader.replace(
-      "#include <begin_vertex>", "#include <begin_vertex>\ncliffPoint=position;");
-    shader.fragmentShader="varying vec3 cliffPoint;\n"+shader.fragmentShader.replace("#include <color_fragment>",`
-      #include <color_fragment>
-      float fold=cliffPoint.y*1.7+.55*cliffPoint.x+.16*cliffPoint.z+
-                 .45*sin(.72*cliffPoint.x)+.26*sin(cliffPoint.y*.83+cliffPoint.z);
-      float seam=smoothstep(.85,.99,sin(fold))*smoothstep(.05,.75,sin(cliffPoint.x*.6+cliffPoint.z*.9));
-      float exposed=1.-smoothstep(.0,.06,diffuseColor.g-diffuseColor.r);
-      diffuseColor.rgb*=1.-.15*seam*exposed;
-    `);
+    shader.vertexShader="varying vec3 cragPoint;\nvarying float rockWall;\n"+shader.vertexShader
+      .replace("#include <begin_vertex>","#include <begin_vertex>\ncragPoint=position; rockWall=1.-smoothstep(.32,.68,normal.y);");
+    shader.fragmentShader="varying vec3 cragPoint;\nvarying float rockWall;\n"+shader.fragmentShader
+      .replace("#include <color_fragment>",`
+        #include <color_fragment>
+        float height=cragPoint.y;
+        float u=.33*cragPoint.x+.20*cragPoint.z+.055*height+.08*sin(.51*height+cragPoint.z*.31);
+        float cell=floor(u);
+        float pick=fract(sin(cell*53.17+17.4)*1945.37);
+        float joint=fract(u)-(.23+.45*pick);
+        float aa=max(.009,fwidth(u)*.7);
+        float line=1.-smoothstep(.006,.012+aa,abs(joint));
+        float lengthMask=smoothstep(.15,.81,sin(height*(.34+.22*pick)+cell*3.1));
+        diffuseColor.rgb*=1.-.19*line*lengthMask*rockWall;
+      `);
   };
-  mountains.traverse(o=>{if(o instanceof T.Mesh)o.material=mat;});
-  group.add(mountains);
+  for(const ridge of ridges)hills.add(new T.Mesh(ridgeGeometry(ridge),mat));
   const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,48);
-  mountains.updateMatrixWorld(true);
+  // Keep the individual bounding volumes for the many terrain probes along the stairs.
   const groundAt=(x:number,z:number)=>{
     ray.ray.origin.set(x,43,z);
-    return ray.intersectObject(mountains,true)[0]?.point.y ?? meadowY;
+    return Math.max(meadowY,ray.intersectObjects(hills.children,false)[0]?.point.y ?? meadowY);
   };
+  hills.add(new T.Mesh(waterfallLedge(),mat));
+  for(const geometry of rockSpurs(groundAt))hills.add(new T.Mesh(geometry,mat));
+  const mountains=batch(hills);
+  mountains.name="mountain-ridges";
+  mat.shadowSide=T.BackSide;
+  for(const child of mountains.children)if(child instanceof T.Mesh)child.material=mat;
   const spur=new T.Mesh(summitSpur(groundAt),mat);
   spur.name="summit-terraced-spur";spur.castShadow=true;spur.receiveShadow=true;
-  mountains.add(spur);mountains.updateMatrixWorld(true);
+  hills.add(spur.clone());
+  mountains.add(spur);group.add(mountains);
   const stream=waterfalls(clock,night,mountains);
   const spray=waterfallPool(clock,night,stream.landing);
   group.add(stream.group,spray.group,dressing(),
     dressMountainLandscape(groundAt,mountainRiverX,mountainRiverHalf),
     makeSummitSteps(groundAt));
-  // Vertex colours fade the bases of the distant silhouettes into the valley mist.
-  const horizon=new T.Group();
-  for(let layer=0;layer<2;layer++) {
-    for(let i=0;i<15;i++) {
-      const x=(i-7)*16 + layer*7;
-      const z=-57-layer*12+3*Math.sin(i*3.1);
-      const height=11+5*Math.cos(i*2.8+layer)+layer*2;
-      const geo=ridgeStart({x,z,w:14+3*Math.sin(i),d:9,h:height,lean:2,s:i+2,palette:2,outside:true});
-      const pos=geo.getAttribute("position"), normal=geo.getAttribute("normal"), tint=geo.getAttribute("color");
-      const mist=new T.Color(layer?"#cbdde0":"#c5d8d6");
-      const shaded=new T.Color(layer?"#a5c0d2":"#869faa"),sunny=new T.Color(layer?"#bccecf":"#adbaa6");
-      const color=new T.Color();
-      for(let n=0;n<pos.count;n++){
-        const light=T.MathUtils.clamp(.45+.43*normal.getY(n)-.30*normal.getX(n),0,1);
-        color.copy(shaded).lerp(sunny,light).lerp(mist,1-T.MathUtils.smoothstep(pos.getY(n),0,height*.78));
-        tint.setXYZ(n,color.r,color.g,color.b);
-      }
-      horizon.add(new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})));
-    }
-  }
-  const distant=batch(horizon);
-  const backdropMaterial=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
-  distant.traverse(o=>{if(o instanceof T.Mesh){o.material=backdropMaterial;o.castShadow=o.receiveShadow=false;}});
+  const distant=distantRange();
   group.add(distant);
   const clouds=typeof document==="undefined"?[]:addMist(group);
   const nightTint=new T.Color("#38475b");
   return {group,groundAt,update(){
     spray.update();
-    backdropMaterial.color.setRGB(1,1,1).lerp(nightTint,night.value);
+    distant.material.color.setRGB(1,1,1).lerp(nightTint,night.value);
     for(const {o,m,x,y,z,amount,i} of clouds){
       o.position.set(x+1.7*Math.sin(clock.value*.103+i*1.3),y+.22*Math.sin(clock.value*.12+i),z);
       m.opacity=amount*(1-night.value*.46)*(.88+.12*Math.sin(clock.value*.30+i));
