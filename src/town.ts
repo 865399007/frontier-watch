@@ -997,15 +997,15 @@ function stall(x:number,z:number,tint:string,goods:number) {
     return g;
   }
   if(goods===5){
-    for(const [x,tiers] of [[-.52,3],[.49,1]]){
+    for(const [x,tiers] of [[-.46,3],[.44,1]]){
       for(let i=0;i<tiers;i++){
-        const y=1.10+i*.17;
-        cyl(g,"#dcaf67",x,y,.05,.47,.44,.18,16);
-        cyl(g,"#9d7043",x,y-.065,.05,.452,.449,.035,16);
+        const y=1.08+i*.136;
+        cyl(g,"#dcaf67",x,y,.05,.376,.352,.144,16);
+        cyl(g,"#9d7043",x,y-.052,.05,.362,.359,.028,16);
       }
-      const top=1.19+(tiers-1)*.17;
-      cyl(g,"#af824d",x,top,.05,.40,.40,.025,16);
-      for(const [dx,dz] of [[-.19,-.13],[.17,-.14],[0,.20]]){
+      const top=1.152+(tiers-1)*.136;
+      cyl(g,"#af824d",x,top,.05,.32,.32,.020,16);
+      for(const [dx,dz] of [[-.152,-.104],[.136,-.112],[0,.16]]){
         rock(g,"#fff2cf",x+dx,top+.064,.05+dz,.117,.094,.110);
         cyl(g,"#f5deb2",x+dx,top+.147,.05+dz,.025,.058,.040,6);
       }
