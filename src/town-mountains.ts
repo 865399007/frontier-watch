@@ -1,3 +1,4 @@
+import { mountainMist } from "./town-mist";
 import { riverSurface, cascadeSurface } from "./town-water";
 import * as T from "three";
 import { batch, beam, boulder, box } from "./art";
@@ -281,38 +282,6 @@ function waterfalls(clock:Clock,night:Clock,cliffs:T.Group) {
   return {group:g,landing};
 }
 
-function mistTexture() {
-  const canvas=document.createElement("canvas");canvas.width=192;canvas.height=64;
-  const c=canvas.getContext("2d")!, image=c.createImageData(192,64);
-  for(let z=0;z<64;z++)for(let x=0;x<192;x++){
-    const u=x/191,v=z/63-.5;
-    const middle=.105*Math.sin(u*7.4)+.076*Math.sin(u*16+1.42);
-    const shape=T.MathUtils.smoothstep(u,0,.29)*(1-T.MathUtils.smoothstep(u,.70,1))*
-      Math.exp(-((v-middle)**2)*27)*(.78+.22*Math.cos(u*19+v*14))*
-      (1-T.MathUtils.smoothstep(Math.abs(v),.39,.5));
-    const i=(z*192+x)*4;
-    image.data.set([255,255,250,Math.round(255*shape)],i);
-  }
-  c.putImageData(image,0,0);
-  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;return map;
-}
-function addMist(root:T.Group) {
-  const tex=mistTexture();
-  const entries=[
-    // Broad banks curl around the slopes below the pagoda and the waterfall lip.
-    [-41,9.9,-37.8,35,10,.48],[-31,13.3,-43.5,40,8.2,.40],[-15.5,9.8,-38.8,39,9.3,.49],
-    [-3.8,12.0,-43.8,37,8.6,.40],[20.9,7.7,-37.7,33,8.7,.43],[38,6.7,-37.4,43,9.2,.38],
-    [-34.8,1.24,-36.6,13.2,2.65,.61],[-36.25,5.67,-40.0,10.2,1.95,.29],
-    [-38,10.2,-51.5,29,5.6,.50],[13.4,11.8,-52.9,32,6.2,.59],[35.1,9.8,-51.8,38,6.8,.57],
-    [48.45,3.5,24.38,19.5,4.5,.36],[-46.25,4.22,22.8,18,4.3,.43],
-    [-20.7,13.4,-39.0,25,6.2,.42],[-14.0,15.2,-49.0,32,9.1,.49],
-  ];
-  return entries.map(([x,y,z,w,h,amount],i)=>{
-    const m=new T.SpriteMaterial({map:tex,color:"#ebf0dc",transparent:true,opacity:amount,depthWrite:false});
-    const o=new T.Sprite(m);o.name="mountain-mist";o.position.set(x,y,z);o.scale.set(w,h,1);o.renderOrder=3;root.add(o);
-    return {o,m,x,y,z,amount,i};
-  });
-}
 export function makeTownMountains(night:Clock,clock:Clock){
   const group=new T.Group();group.name="mountain-town";
   const surfaces=terrain();
@@ -361,12 +330,6 @@ export function makeTownMountains(night:Clock,clock:Clock){
   group.add(stream.group,spray.group,dressing(),
     dressMountainLandscape(groundAt,mountainRiverX,mountainRiverHalf),
     makeSummitSteps(groundAt));
-  const clouds=typeof document==="undefined"?[]:addMist(group);
-  return {group,groundAt,update(){
-    spray.update();
-    for(const {o,m,x,y,z,amount,i} of clouds){
-      o.position.set(x+1.7*Math.sin(clock.value*.103+i*1.3),y+.22*Math.sin(clock.value*.12+i),z);
-      m.opacity=amount*(1-night.value*.46)*(.88+.12*Math.sin(clock.value*.30+i));
-    }
-  }};
+  group.add(mountainMist(clock,night));
+  return {group,groundAt,update:spray.update};
 }
