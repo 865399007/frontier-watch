@@ -390,57 +390,6 @@ export function poseKnight(model: T.Object3D, role: import("./game").SoldierRole
   weapon.rotation.z = role === "soldier" ? .76 * strike : 0;
   weapon.position.z = role === "pike" ? .37 * strike : 0;
 }
-export function creature(id: string) {
-  const g = new T.Group();
-  if (id === "bat") {
-    rock(g, "#5e4a69", 0, 0.46, 0, 0.27, 0.32, 0.24);
-    for (const s of [-1, 1]) {
-      const wing = rock(g, "#96729c", s * 0.43, 0.57, 0, 0.52, 0.14, 0.31);
-      wing.rotation.z = s * 0.32;
-      cyl(g, "#6e517d", s * 0.13, 0.82, 0, 0, 0.13, 0.36, 3);
-    }
-    return g;
-  }
-  const big = id === "stone" || id === "king",
-    skin =
-      id === "king"
-        ? "#78533c"
-        : big
-          ? "#92a297"
-          : id === "wolf"
-            ? "#9e8570"
-            : "#84a752";
-  for (const s of [-1, 1]) {
-    rock(g, "#555b46", s * 0.16, 0.17, 0, 0.18, 0.26, 0.2);
-    rock(g, skin, s * 0.35, 0.57, 0, 0.18, 0.28, 0.18);
-  }
-  rock(g, big ? skin : "#866443", 0, 0.5, 0, 0.38, 0.45, 0.3);
-  rock(g, skin, 0, 0.99, 0, 0.36, 0.36, 0.32);
-  for (const s of [-1, 1]) {
-    box(g, "#443b30", s * 0.13, 1.02, 0.267, 0.083, 0.082, 0.042);
-    const ear = cyl(g, skin, s * 0.35, 1.05, 0, 0, 0.13, 0.32, 3);
-    ear.rotation.z = -s * 0.9;
-  }
-  if (id === "orc") {
-    rock(g, "#9aa49a", 0, 1.19, 0, 0.39, 0.18, 0.35);
-    box(g, "#899796", -0.33, 0.55, 0.26, 0.43, 0.64, 0.13);
-  }
-  if (id === "wolf") {
-    rock(g, "#656a68", 0, 0.25, 0.35, 0.38, 0.25, 0.47);
-    rock(g, "#757b78", 0, 0.4, 0.65, 0.24, 0.22, 0.27);
-  }
-  if (id === "king") {
-    for (const s of [-1, 1]) {
-      beam(g, "#674531", [s * 0.22, 1.2, 0], [s * 0.49, 1.73, 0], 0.14);
-      rock(g, "#a9a45a", s * 0.47, 1.66, 0, 0.3, 0.24, 0.25);
-    }
-    rock(g, "#be76b3", 0, 0.63, 0.25, 0.14, 0.24, 0.08);
-  }
-  g.scale.setScalar(
-    id === "king" ? 1.8 : big ? 1.37 : id === "orc" ? 1.12 : 0.83,
-  );
-  return g;
-}
 // Bake flat colors into vertices. Every model needs only one draw call.
 const surface = new T.MeshStandardMaterial({
   vertexColors: true,

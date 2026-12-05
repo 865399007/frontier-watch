@@ -14,13 +14,14 @@ import { towerScale, towerShotHeight, foundationHeight } from "./data";
 import { cliffDepth } from "./biomes";
 import { CombatFeedback, unitScale, attackColor } from "./combat-feedback";
 import * as T from "three";
-import { batch, creature, cyl, daylight, flag, knight, poseKnight } from "./art";
+import { batch, cyl, daylight, flag, knight, poseKnight } from "./art";
+import { enemyBarHeight, enemyModelIds, makeEnemyModel, poseEnemyModel } from "./enemy-models";
+import type { EnemyId } from "./data";
 import { boltFlightTime, effectLifetime, Game, range, attackInterval, type FireMotion, type AttackCue, type ImpactCue } from "./game";
 import {
   branches,
   approaches,
   dist,
-  enemyTypes,
   nodes,
   roads,
   Point,
@@ -164,19 +165,14 @@ export class View {
     for (const key of [
       ...(openingPicker ? [] : Object.keys(towers)),
       ...heroIds,
-      "goblin",
-      "wolf",
-      "orc",
-      "bat",
-      "stone",
-      "king",
+      ...enemyModelIds,
     ]) {
       let obj =
         isHeroId(key)
           ? knight(true, "soldier", 1, undefined, key)
           : key in towers
             ? towerModel(key as TowerId)
-            : creature(key);
+            : makeEnemyModel(key as EnemyId);
       iconScene.add(obj);
       const bounds = new T.Box3().setFromObject(obj),
         middle = bounds.getCenter(new T.Vector3());
@@ -190,6 +186,7 @@ export class View {
       this.icons[key] = c.toDataURL();
       iconScene.remove(obj);
       if (key in towers) disposeTowerRig(obj);
+      if (enemyModelIds.some(id=>id===key)) obj.traverse(part=>{if(part instanceof T.Mesh)part.geometry.dispose();});
     }
     const { sun } = daylight(this.scene);
     sun.castShadow = true;
@@ -276,8 +273,8 @@ export class View {
       ember: new T.MeshBasicMaterial({color:fireColors.ember}),
       jade: new T.MeshBasicMaterial({color:fireColors.jade}),
     };
-    for (const id of Object.keys(enemyTypes)) {
-      const normal = batch(creature(id));
+    for (const id of enemyModelIds) {
+      const normal = makeEnemyModel(id);
       this.resources.set(id, normal);
       for (const [name,material] of Object.entries(flashes)) {
         const flash = normal.clone();
@@ -812,14 +809,14 @@ export class View {
       const m = this.take(enemySkin(e.type,reaction));
       m.position.set(
         e.p.x,
-        (e.type === "bat" ? 1.05 : 0.07) +
-          Math.abs(Math.sin(g.time * 7 + e.id)) * 0.07,
+        e.type === "bat" ? 1.05 : 0.07,
         e.p.z,
       );
       m.rotation.y = e.facing;
+      poseEnemyModel(m, e.type, e.d, g.time, e.id);
       this.feedback.pose(m, reaction);
       if (e.hp < e.max || e.type === "king") {
-        const top = e.type === "king" ? 3.4 : e.type === "stone" ? 2 : 1.6;
+        const top = enemyBarHeight[e.type];
         for (const id of ["bar", "health"]) {
           const bar = this.take(id);
           bar.position.copy(m.position);
@@ -838,6 +835,7 @@ export class View {
       const m = this.take(enemySkin(hit.type,hit));
       m.position.set(hit.p.x, hit.type === "bat" ? 1.05 : 0.07, hit.p.z);
       m.rotation.y = hit.facing;
+      poseEnemyModel(m, hit.type, 0, g.time-hit.age, hit.id);
       this.feedback.pose(m, hit);
     }
     const h = g.hero;
