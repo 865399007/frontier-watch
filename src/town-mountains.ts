@@ -3,7 +3,7 @@ import * as T from "three";
 import { batch, beam, boulder, box } from "./art";
 import { addTownCropBed, type CropStage } from "./town-crops";
 import { addValleyMine } from "./town-mine";
-import { mountainBounds, ridges, ridgeGeometry, rockSpurs, waterfallLedge, distantRange } from "./town-ridges";
+import { mountainBounds, ridges, ridgeGeometry, rockSpurs, waterfallLedge } from "./town-ridges";
 export { mountainBounds } from "./town-ridges";
 import { makeSummitSteps, summitSpur } from "./town-summit";
 import { dressMountainLandscape, waterfallPool } from "./town-landscape-detail";
@@ -288,7 +288,8 @@ function mistTexture() {
     const u=x/191,v=z/63-.5;
     const middle=.105*Math.sin(u*7.4)+.076*Math.sin(u*16+1.42);
     const shape=T.MathUtils.smoothstep(u,0,.29)*(1-T.MathUtils.smoothstep(u,.70,1))*
-      Math.exp(-((v-middle)**2)*27)*(.78+.22*Math.cos(u*19+v*14));
+      Math.exp(-((v-middle)**2)*27)*(.78+.22*Math.cos(u*19+v*14))*
+      (1-T.MathUtils.smoothstep(Math.abs(v),.39,.5));
     const i=(z*192+x)*4;
     image.data.set([255,255,250,Math.round(255*shape)],i);
   }
@@ -298,13 +299,13 @@ function mistTexture() {
 function addMist(root:T.Group) {
   const tex=mistTexture();
   const entries=[
-    [-40,9.9,-39.7,25,6.25,.48],[-31,13.3,-44.4,29,4.6,.40],[-14.5,9.8,-39.0,30,5.8,.49],
-    [-3.8,12.0,-43.8,31.9,6.0,.40],[20.9,7.7,-39.2,23.5,4.85,.43],[38,6.7,-38.9,32.1,5.4,.38],
+    // Broad banks curl around the slopes below the pagoda and the waterfall lip.
+    [-41,9.9,-37.8,35,10,.48],[-31,13.3,-43.5,40,8.2,.40],[-15.5,9.8,-38.8,39,9.3,.49],
+    [-3.8,12.0,-43.8,37,8.6,.40],[20.9,7.7,-37.7,33,8.7,.43],[38,6.7,-37.4,43,9.2,.38],
     [-34.8,1.24,-36.6,13.2,2.65,.61],[-36.25,5.67,-40.0,10.2,1.95,.29],
-    [-38,10.2,-53,19.5,2.65,.50],[13.4,11.8,-56,22,2.9,.59],[35.1,9.8,-54.2,27,3.25,.57],
-    [48.45,3.5,24.38,15,3.0,.36],[-46.25,4.22,22.8,13.5,2.8,.43],
-    [-20.7,13.4,-39.0,18,3.6,.42],[-14.0,15.2,-49.0,23,5.9,.49],
-    [-48,7,-60,54,6,.65],[-15,9,-62,45,5,.66],[19,6,-60,48,7,.70],[47,9,-65,38,6,.73]
+    [-38,10.2,-51.5,29,5.6,.50],[13.4,11.8,-52.9,32,6.2,.59],[35.1,9.8,-51.8,38,6.8,.57],
+    [48.45,3.5,24.38,19.5,4.5,.36],[-46.25,4.22,22.8,18,4.3,.43],
+    [-20.7,13.4,-39.0,25,6.2,.42],[-14.0,15.2,-49.0,32,9.1,.49],
   ];
   return entries.map(([x,y,z,w,h,amount],i)=>{
     const m=new T.SpriteMaterial({map:tex,color:"#ebf0dc",transparent:true,opacity:amount,depthWrite:false});
@@ -360,13 +361,9 @@ export function makeTownMountains(night:Clock,clock:Clock){
   group.add(stream.group,spray.group,dressing(),
     dressMountainLandscape(groundAt,mountainRiverX,mountainRiverHalf),
     makeSummitSteps(groundAt));
-  const distant=distantRange();
-  group.add(distant);
   const clouds=typeof document==="undefined"?[]:addMist(group);
-  const nightTint=new T.Color("#38475b");
   return {group,groundAt,update(){
     spray.update();
-    distant.material.color.setRGB(1,1,1).lerp(nightTint,night.value);
     for(const {o,m,x,y,z,amount,i} of clouds){
       o.position.set(x+1.7*Math.sin(clock.value*.103+i*1.3),y+.22*Math.sin(clock.value*.12+i),z);
       m.opacity=amount*(1-night.value*.46)*(.88+.12*Math.sin(clock.value*.30+i));
