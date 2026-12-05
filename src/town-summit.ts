@@ -74,6 +74,22 @@ function distanceToFlight(f:Flight,x:number,z:number){
   const across=Math.abs((x-f.a.x)*f.dz-(z-f.a.z)*f.dx);
   return Math.hypot(Math.max(0,-along,along-f.length),Math.max(0,across-f.half));
 }
+const treadCount=(f:Flight)=>Math.max(Math.ceil(f.length/.49),Math.ceil((f.b.y-f.a.y)/.24));
+
+// Return the top of the actual tread or landing. Keep feet inside the rails
+// and leave the pavilion footprint clear on the broad viewing terrace.
+export function summitWalkHeight(x:number,z:number):number|undefined{
+  if(z < -40.55 || z > -23.72 || x < -12 || x > 4.4)return;
+  for(const f of flights){
+    const along=(x-f.a.x)*f.dx+(z-f.a.z)*f.dz;
+    const across=(x-f.a.x)*f.dz-(z-f.a.z)*f.dx;
+    if(along<0 || along>f.length || Math.abs(across)>f.half-.28)continue;
+    const n=treadCount(f),t=Math.min(n,Math.floor(along/f.length*n)+1)/n;
+    return T.MathUtils.lerp(f.a.y,f.b.y,t);
+  }
+  if(edgeDistance(x,z,foot)===0)return foot[0].y;
+  for(const court of courts)if(edgeDistance(x,z,court)===0)return court[0].y;
+}
 export function onSummitWalk(x:number,z:number,margin=0){
   if(z < -41-margin || z > -23+margin || x < -12-margin || x > 9+margin)return false;
   return [...courts,foot].some(c=>edgeDistance(x,z,c)<=margin) ||
@@ -150,7 +166,7 @@ export function makeSummitSteps(groundAt:HeightAt){
     beam(g,timber,[a.x,a.y+.49,a.z],[b.x,b.y+.49,b.z],.10);
   }
   for(const [j,f] of flights.entries()){
-    const n=Math.max(Math.ceil(f.length/.49),Math.ceil((f.b.y-f.a.y)/.24)),rise=(f.b.y-f.a.y)/n;
+    const n=treadCount(f),rise=(f.b.y-f.a.y)/n;
     const run=f.length/n;
     for(let i=0;i<n;i++){
       const t=(i+.5)/n,p=station(f,t),y=f.a.y+(i+1)*rise;

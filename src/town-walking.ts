@@ -1,34 +1,41 @@
 // Each pedestrian reserves both ends of a short street segment until they reach it.
 // Four-way links keep independently reserved segments from crossing between cells.
-const spacing = .62;
-const half = 35;
-const width = half * 2 + 1;
-const cells = width * width;
+export const townWalkSpacing = .62;
+const spacing = townWalkSpacing;
+const west = 84, north = 69;
+const width = west * 2 + 1, depth = north + 54;
+const cells = width * depth;
 const steps = [-width, 1, width, -1];
 
 export class TownWalking {
   private open = new Uint8Array(cells);
+  private heights = new Float32Array(cells);
   private barriers = new Uint8Array(cells);
   private occupied = new Uint8Array(cells);
   private links: number[][] = [];
   private parent = new Int16Array(cells);
   private queue = new Int16Array(cells);
 
-  constructor(allowed: (x: number, z: number) => boolean) {
+  constructor(surface: (x: number, z: number) => boolean | number | undefined) {
     for (let i = 0; i < cells; i++) {
-      this.open[i] = Number(allowed(this.x(i), this.z(i)));
+      const value=surface(this.x(i),this.z(i));
+      this.open[i]=Number(value!==undefined && value!==false);
+      this.heights[i]=typeof value==="number"?value:0;
     }
   }
-  x(i: number) { return (i % width - half) * spacing; }
-  z(i: number) { return (Math.floor(i / width) - half) * spacing; }
+  x(i: number) { return (i % width - west) * spacing; }
+  z(i: number) { return (Math.floor(i / width) - north) * spacing; }
+
+  height(i:number){return this.heights[i];}
 
   block(x0: number, z0: number, x1: number, z1: number) {
     // Expand by a pedestrian radius. Rasterize both nodes and links so a thin
     // fence between two otherwise clear nodes cannot be stepped through.
     const radius = .29;
     const loX=x0-radius, hiX=x1+radius, loZ=z0-radius, hiZ=z1+radius;
-    const col = (v: number) => v / spacing + half;
-    for (let z=Math.max(0,Math.floor(col(loZ))); z<=Math.min(width-1,Math.ceil(col(hiZ))); z++) {
+    const col = (x: number) => x / spacing + west;
+    const row = (z: number) => z / spacing + north;
+    for (let z=Math.max(0,Math.floor(row(loZ))); z<=Math.min(depth-1,Math.ceil(row(hiZ))); z++) {
       for (let x=Math.max(0,Math.floor(col(loX))); x<=Math.min(width-1,Math.ceil(col(hiX))); x++) {
         const cell=z*width+x, px=this.x(cell), pz=this.z(cell);
         const insideX=px>=loX && px<=hiX, insideZ=pz>=loZ && pz<=hiZ;
@@ -70,8 +77,9 @@ export class TownWalking {
     return write;
   }
   keepConnected(x: number, z: number) {
-    this.links = Array.from({length:cells}, (_,cell)=>
+    this.links = Array.from({length:cells}, (_,cell)=> !this.open[cell] ? [] :
       steps.map(step=>cell+step).filter((n,dir)=>this.open[n] &&
+        Math.abs(this.heights[n]-this.heights[cell])<.80 &&
         Math.abs(this.x(n)-this.x(cell))<spacing+.001 && !(this.barriers[cell] & (1<<dir))));
     this.search(this.nearest(x,z),-1,false);
     for (let i=0;i<cells;i++) if (this.parent[i]<0) this.open[i]=0;
@@ -96,8 +104,8 @@ export class TownWalking {
     if (this.parent[end] < 0) {
       // The destination is occupied or cut off. Walk to a reachable side
       // street first, rather than pacing at the last free cell of the queue.
-      const first = Math.floor(count*.55);
-      end = this.queue[first + seed % (count-first)];
+      const nearby=Math.min(count,48),first=Math.floor(nearby*.55);
+      end = this.queue[first + seed % (nearby-first)];
     }
     const path: number[] = [];
     while (end !== start) { path.push(end); end=this.parent[end]; }

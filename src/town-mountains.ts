@@ -1,5 +1,5 @@
 import { seasonMaterial, seasonBatch, type SeasonWeights } from "./town-seasons";
-import { nearMoat, eastBridge, southBridge } from "./town-moat";
+import { nearMoat, eastBridge, gateDeckHeight, southBridge } from "./town-moat";
 import { mountainMist } from "./town-mist";
 import { riverSurface, cascadeSurface } from "./town-water";
 import * as T from "three";
@@ -101,10 +101,34 @@ const roads:{w:number;points:XZ[]}[]=[
   {w:1.13,points:[[39.2,3.6],[43.8,7],[47.5,9.85],[51.1,10.4]]},
   {w:1.2,points:[[-27.4,-14.1],[-27.9,-7.0],[-28.8,1.5],[westRoadJunctionX,westGateZ],[-29.4,14.6],[-29,21.3],[-28.8,25.3],[-26.75,28.2],[-23.1,29.3]]},
   {w:.99,points:[[westRoadJunctionX,westGateZ],[-32,westGateZ],[mountainRiverX(westGateZ)+mountainRiverHalf(westGateZ)+.7,westGateZ]]},
-  {w:1.15,points:[[mountainRiverX(westGateZ)-mountainRiverHalf(westGateZ)-.66,westGateZ],[-41,8.55],[-46.5,10.48],[-47.6,14.2],[-45.7,20.1]]},
+  {w:1.15,points:[[mountainRiverX(westGateZ)-mountainRiverHalf(westGateZ)-.66,westGateZ],[-41,8.55],[-46.5,9.77],[-48.72,10.60],[-49.12,12.65],[-48.55,14.4],[-46.85,17.0],[-45.7,20.1]]},
   {w:1.0,points:[[0,southBridge.z+southBridge.halfSpan],[-5,32.35],[-10.3,31.9],[-17.9,31.95],[-23.1,29.3]]},
   {w:1.25,points:[[0,southBridge.z+southBridge.halfSpan],[6.4,32.15],[14.9,31.9],[24.6,31.25],[29.3,28.7],[35.2,27.1]]},
 ];
+const valleyRoads=roads.map(({w,points})=>{
+  const curve=new T.SplineCurve(points.map(([x,z])=>new T.Vector2(x,z)));
+  const samples=curve.getSpacedPoints(Math.ceil(curve.getLength()*2));
+  return {curve,samples,w};
+});
+const timberMid=mountainRiverX(westGateZ), timberSpan=mountainRiverHalf(westGateZ)+.75;
+const timberDeck=(offset:number)=>.16+.74*(1-(offset/timberSpan)**2);
+
+// Use the same road splines and bridge profiles as the visible valley. A
+// narrow grass shoulder lets pedestrians pass on the unrailed dirt trails.
+export function valleyWalkHeight(x:number,z:number):number|undefined{
+  if(x < -20 && Math.abs(z-westGateZ)<.79 && x>=westRoadJunctionX-.3)return .15;
+  if(x > 20 && Math.abs(z-eastGateZ)<.82 && x<=eastBridge.x+eastBridge.halfSpan+.30){
+    const d=x-eastBridge.x;
+    return Math.abs(d)<=eastBridge.halfSpan ? gateDeckHeight(eastBridge.halfSpan,d)+.057 : .145;
+  }
+  if(Math.abs(z-westGateZ)<.53 && Math.abs(x-timberMid)<=timberSpan+.18)
+    return timberDeck(Math.min(timberSpan,Math.abs(x-timberMid)))+.07;
+  if((x>=-26 && x<30) || z>22.3 || Math.abs(x-mountainRiverX(z))<mountainRiverHalf(z)+.26)return;
+  for(const {samples,w} of valleyRoads){
+    const radius=w*.47+.25;
+    if(samples.some(p=>Math.abs(p.x-x)<radius && (p.x-x)**2+(p.y-z)**2<radius**2))return .072;
+  }
+}
 export const mountainFields = [
   [37.3,10.0,.06,"ripe"],[41.1,10.1,.06,"green"],[37.35,13.75,.03,"ripe"],[41.15,13.75,.03,"ripe"],
   [45.25,14.1,-.10,"harvested"],[49.1,14.30,-.10,"ripe"],[37.4,17.58,.02,"green"],[41.20,17.6,.02,"ripe"],
@@ -152,12 +176,11 @@ export const mountainTower={x:-4.65,y:15.984,z:-42.8};
 function dressing(weights:SeasonWeights) {
   const g=new T.Group(), terrainDetails=new T.Group();
   const verts:number[]=[],uv:number[]=[];
-  roads.forEach(({points,w},route)=>{
-    const curve=new T.SplineCurve(points.map(([x,z])=>new T.Vector2(x,z)));
+  valleyRoads.forEach(({curve,samples,w},route)=>{
     let last:P[]|undefined;
-    const n=Math.ceil(curve.getLength()*2);
+    const n=samples.length-1;
     for(let i=0;i<=n;i++){
-      const p=curve.getPointAt(i/n),v=curve.getTangentAt(i/n);
+      const p=samples[i],v=curve.getTangentAt(i/n);
       const width=w*(.44+.055*Math.sin(i*.81+route));
       const a:P[]=[-1,1].map(sign=>[p.x+v.y*width*sign,.062+route*.001,p.y-v.x*width*sign]);
       if(last){verts.push(...last[0],...last[1],...a[1],...last[0],...a[1],...a[0]);uv.push(0,0,1,0,1,1,0,0,1,1,0,1);}
@@ -170,8 +193,7 @@ function dressing(weights:SeasonWeights) {
   for(const [x,z,a,t] of mountainFields)addTownCropBed(crops,x,z,t,a);
   terrainDetails.add(seasonBatch(batch(crops),"crop",weights));
   const mining=new T.Group();mining.position.set(27.0,0,3.85);addValleyMine(mining);g.add(mining);
-  const cross=westGateZ, mid=mountainRiverX(cross), span=mountainRiverHalf(cross)+.75;
-  const rise=(x:number)=>.16+.74*(1-(x/span)**2);
+  const cross=westGateZ, mid=timberMid, span=timberSpan, rise=timberDeck;
   for(let i=0;i<24;i++){
     const x=-span+(i+.5)*span/12,y=rise(x);
     const p=box(g,i%3?"#947054":"#ac865c",mid+x,y,cross,span/12+.017,.14,1.65);

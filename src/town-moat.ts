@@ -74,9 +74,13 @@ export function moatWater(north:T.Vector3[],south:T.Vector3[],scenery:T.Group){
   return g;
 }
 
+export function gateDeckHeight(halfSpan:number,along:number){
+  return .15+1.17*Math.cos(Math.PI*along/(2*halfSpan))**2;
+}
+
 export function gateBridge(site:typeof southBridge){
   const g=new T.Group(),{halfSpan:h,width}=site;
-  const deck=(z:number)=>.15+1.17*Math.cos(Math.PI*z/(2*h))**2;
+  const deck=(z:number)=>gateDeckHeight(h,z);
   const arch=(z:number)=>-.24+1.20*Math.max(0,1-(z/(h*.78))**2);
   const stone=["#b9ad94","#c5b89f","#afa38f","#beaf97"];
   const stonework:number[]=[],colors:number[]=[];

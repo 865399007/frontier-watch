@@ -1,11 +1,11 @@
 import { townSeasonControl, seasonMaterial, seasonBatch, type SeasonWeights } from "./town-seasons";
 import { seasonWeather } from "./town-season-weather";
-import { onSummitWalk, summitArch, summitDoorX, summitPavilion } from "./town-summit";
+import { onSummitWalk, summitWalkHeight, summitArch, summitDoorX, summitPavilion } from "./town-summit";
 import { southBridge, eastBridge, gateBridge, moatWater } from "./town-moat";
 import { riverSurface } from "./town-water";
-import { eastGateZ, westGateZ, westRoadJunctionX, townTileHalf, makeTownMountains, mountainRiverX, mountainRiverHalf, mountainTower, mountainTreeSites } from "./town-mountains";
+import { eastGateZ, westGateZ, westRoadJunctionX, townTileHalf, makeTownMountains, valleyWalkHeight, mountainRiverX, mountainRiverHalf, mountainTower, mountainTreeSites } from "./town-mountains";
 import { addTownCropBed } from "./town-crops";
-import { TownWalking } from "./town-walking";
+import { TownWalking, townWalkSpacing } from "./town-walking";
 import { harborBirds } from "./frontier-scenery";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { outline } from "./biomes";
@@ -330,6 +330,21 @@ const crossings = [-4.7, 15.1];
 function bridgeHeight(x:number,z:number) {
   const offset = (x-canalX(z))/(canalWidth(z)+.68);
   return Math.max(0,1-offset*offset)*1.46;
+}
+export function residentSurface(x:number,z:number):number|undefined{
+  if(z<=-23.72)return summitWalkHeight(x,z);
+  if(z < -11.4){
+    // Pass between the mill and the palace wall, then line up with the postern.
+    const approach=z < -21.8 ? Math.abs(x-summitDoorX)<.67 : x>summitDoorX-1.05 && x< -7.04;
+    if(approach)return .15;
+  }
+  if(Math.abs(x)>20.9 || z < -11.4 || z > 21.3)return valleyWalkHeight(x,z);
+  const across=crossings.find(center=>Math.abs(z-center)<.68);
+  if(across!==undefined){
+    const arch=bridgeHeight(x,across);
+    return arch>0?.30+arch:.16;
+  }
+  return Math.abs(x-canalX(z))>canalWidth(z)+.92?.16:undefined;
 }
 function addRiver(env:T.Group, scene:T.Scene, night:{value:number},seasons:SeasonWeights) {
   const vertices:number[]=[],uv:number[]=[];
@@ -1090,7 +1105,8 @@ export function makeTown() {
     [11.9,2.2,.77],[18.6,9.8,.76],[9.35,17.9,.80],[-13.9,19.8,.78]]){
     plantTree(x,z,scale);
   }
-  for(const x of [-7.75,7.75])plantTree(x,-15.7,1.05,"blossom");
+  plantTree(-8.55,-16.45,1.05,"blossom");
+  plantTree(7.75,-15.7,1.05,"blossom");
   for(const [x,z] of [[-21,-20],[-18.4,-12.1],[-19,-1],[-19.15,10.24],[-19.6,19.5],[-7,11.8],
     [8.7,11.6],[12,-18.8],[18.8,-13],[12.5,-9],[20.9,-8.4],[13.2,-.6],[20,1.7],[12.6,13],[10,20.3]]){
     plantTree(x,z,.80+.24*Math.abs(Math.sin(x*z)));
@@ -1181,13 +1197,9 @@ export function makeTown() {
   scene.add(millWheel);
   const axleLength=(millX-1.26-wheelX)/Math.sin(wheelYaw);
   beam(env,dark,[wheelX,1.38,wheelZ],[millX-1.26,1.38,wheelZ+axleLength*Math.cos(wheelYaw)],.18);
-  const walking=new TownWalking((x,z)=>{
-    if(Math.abs(x)>20.9 || z < -11.4 || z > 21.3)return false;
-    const onBridge=crossings.some(center=>Math.abs(z-center)<.68);
-    return onBridge || Math.abs(x-canalX(z))>canalWidth(z)+.92;
-  });
+  const walking=new TownWalking(residentSurface);
   const bounds=new T.Box3();
-  for(const root of [env,tavern,jewels,arsenal]){
+  function blockBuilding(root:T.Object3D){
     root.updateMatrixWorld(true);
     root.traverse(part=>{
       if(!(part instanceof T.Mesh))return;
@@ -1196,7 +1208,7 @@ export function makeTown() {
         walking.block(bounds.min.x,bounds.min.z,bounds.max.x,bounds.max.z);
     });
   }
-  for(const {x,z} of treeSites)walking.block(x-.18,z-.18,x+.18,z+.18);
+  for(const root of [env,tavern,jewels,arsenal])blockBuilding(root);
   const waterClock=addRiver(env,scene,nightAmount,weights);
   const mountains=makeTownMountains(nightAmount,waterClock,weights);
   scene.add(mountains.group);
@@ -1211,7 +1223,7 @@ export function makeTown() {
     [-28.75,-14.85,2.44,1.55,.18],[31.5,17.9,2.70,1.63,.23],[43.95,5.4,2.65,1.47,-.2],
     [50.5,-2.4,2.52,1.44,.25],[50,28.75,2.60,1.55,-.08]]){
     const cottage=house(x,z,w,h);
-    cottage.rotation.y=angle; cottages.add(cottage);
+    cottage.rotation.y=angle; cottages.add(cottage);blockBuilding(cottage);
   }
   for(const [z,s,offset,angle] of [[-28.2,-1,1.83,.18],[-19.15,1,1.62,-.22],[-2.4,-1,1.58,.38],[27.4,-1,1.60,.10]]){
     const x=mountainRiverX(z)+s*(mountainRiverHalf(z)+offset);
@@ -1236,6 +1248,7 @@ export function makeTown() {
     [-20.9,-37.4,1.13],[-12,-40.23,.94],[-6.76,-38.58,1.03],[4.65,-34.72,1.11],[39.9,1.85,1.17]]){
     if(!onSummitWalk(x,z,.97))plantTree(x,z,scale,"blossom",mountains.groundAt(x,z));
   }
+  for(const {x,z} of treeSites)walking.block(x-.18,z-.18,x+.18,z+.18);
   mountains.group.add(seasonBatch(batch(cottages),"roof",weights));
   scene.add(seasonWeather(treeSites,weights,nightAmount,mountains.groundAt));
   const workers = ([
@@ -1246,6 +1259,7 @@ export function makeTown() {
     [35.3,18.65,"#72835c",.37],[44.9,10.35,"#6e7793",1.7]
   ] as const).map(([x,z,color,angle],i)=>{
     const person=civilian(color,i!==2,i);
+    walking.block(x-.20,z-.20,x+.20,z+.20);
     person.position.set(x,.12,z);
     person.rotation.y=angle;
     mountains.group.add(person);
@@ -1459,16 +1473,26 @@ export function makeTown() {
     [[10.8,-10.6],[19.4,-10.6],[19.4,.2],[10.8,.2],[10.8,10.6],[18.5,10.6],[10.8,10.6],[10.8,-10.6]],
     [[-1.2,-2.45],[6.5,-2.45],[6.5,-.65],[5.95,1.9],[5.95,4.1],[2.2,5.1],[-1.2,5.1],[-1.2,-2.45]]
   ];
+  const excursions=[
+    [[-17.5,8.1],[-28.8,8.2],[-39,8.2],[-46.5,9.77],[-45.9,19.3],[-38,8.2],[-17.5,8.1]],
+    [[-17.5,15.1],[-29.4,14.6],[-29,21.3],[-29.2,8.2],[-27.9,-7],[-17.5,8.1],[-17.5,15.1]],
+    [[19.4,.2],[27.55,.2],[35.4,6.9],[34.1,20.8],[44,20.7],[34.5,1.2],[19.4,.2]],
+    [[10.8,.2],[27.55,.2],[39.2,3.6],[45.8,-8.2],[39.2,3.6],[34.5,1.2],[10.8,.2]],
+    [[-8.7,-10.2],[summitDoorX,-23.4],[-7.54,-29.37],[.02,-32.0],[3.96,-36.6],[-4.65,-40.1],[-7.54,-29.37],[-8.7,-10.2]]
+  ];
   walking.keepConnected(0,12);
   const walkers=Array.from({length:50},(_,i)=>{
     const model=models[i%models.length].clone();
     (i<40?scene:nightLights).add(model);
-    const route=routes[i%routes.length].slice();
+    const outdoors=i%10>=6;
+    const region=(Math.floor(i/10)+i%10-6)%excursions.length;
+    const route=(outdoors?excursions[region]:routes[i%routes.length]).slice();
+    model.name=outdoors?"town-traveller":"town-resident";
     if(i%2)route.reverse();
     const index=i%(route.length-1), a=route[index], b=route[index+1], t=(i*.37)%1;
-    const cell=walking.spawn(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t);
+    const cell=outdoors?walking.spawn(a[0],a[1]):walking.spawn(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t);
     const goals=route.slice(0,-1).map(([x,z])=>walking.nearest(x,z));
-    model.position.set(walking.x(cell),.16,walking.z(cell));
+    model.position.set(walking.x(cell),walking.height(cell),walking.z(cell));
     const active=i<40;
     if(!active)walking.release(cell);
     return {model,goals,active,index:(index+1)%goals.length,cell,next:cell,path:[] as number[],previous:-1,plans:i,yielding:false,wait:0,speed:.77+(i%4)*.11,phase:i*1.7};
@@ -1531,6 +1555,58 @@ export function makeTown() {
     try { localStorage.setItem("frontier.town.night",String(target)); } catch {}
   };
   const fields=scene.getObjectsByProperty("name","town-crop-beds");
+  function moveResidents(dt:number){
+    for(const w of walkers){
+      const p=w.model.position;
+      if(w.model.parent===nightLights && !nightLights.visible){
+        if(w.active){
+          walking.release(w.cell);walking.release(w.next);w.active=false;
+        }
+        continue;
+      }
+      if(!w.active){
+        w.cell=walking.spawn(p.x,p.z);w.next=w.cell;w.active=true;w.wait=0;w.path.length=0;w.previous=-1;w.yielding=false;
+        p.set(walking.x(w.cell),walking.height(w.cell),walking.z(w.cell));
+      }
+      if(w.cell===w.next){
+        if(w.cell===w.goals[w.index])w.index=(w.index+1)%w.goals.length;
+        w.wait-=dt;
+        if(w.wait<=0){
+          if(!w.path.length){
+            w.plans++;
+            w.path=walking.plan(w.cell,w.goals[w.index],w.previous,Math.imul(w.plans,2654435761)>>>0);
+          }
+          const target=w.path[w.path.length-1];
+          if(target!==undefined && walking.reserve(target)){
+            w.next=target;w.path.pop();w.yielding=false;
+          }else{
+            if(w.yielding)w.path.length=0;
+            w.yielding=!w.yielding;
+            w.wait=.35+(w.plans%5)*.07;
+          }
+        }
+      }
+      const dx=walking.x(w.next)-p.x,dz=walking.z(w.next)-p.z;
+      const distance=Math.hypot(dx,dz);
+      const stepLength=Math.hypot(townWalkSpacing,walking.height(w.next)-walking.height(w.cell));
+      const travel=Math.min(distance,dt*w.speed*townWalkSpacing/stepLength);
+      if(travel>0){
+        p.x+=dx*travel/distance;p.z+=dz*travel/distance;
+        const turn=Math.atan2(dx,dz)-w.model.rotation.y;
+        w.model.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-10*dt));
+        w.phase+=travel*10;
+      }
+      if(w.next!==w.cell && travel>=distance){
+        walking.release(w.cell);w.previous=w.cell;w.cell=w.next;w.wait=0;
+      }
+      const remaining=Math.max(0,distance-travel);
+      const deck=T.MathUtils.lerp(walking.height(w.next),walking.height(w.cell),remaining/townWalkSpacing);
+      const ground=p.z< -23.72 ? summitWalkHeight(p.x,p.z)??deck : deck;
+      p.y=ground+(travel>0?.025*Math.abs(Math.sin(w.phase)):0);
+      const stride=travel>0?Math.sin(w.phase)*.46:0;
+      w.model.children[1].rotation.x=stride;w.model.children[2].rotation.x=-stride;
+    }
+  }
   // A long viewing distance keeps the side walls nearly parallel in the overview.
   const render = (renderer:T.WebGLRenderer,dt:number,pageHeight:number,
     {angle,zoomCenter,camera}: {angle:number; zoomCenter:T.Vector2; camera:T.PerspectiveCamera})=>{
@@ -1553,52 +1629,7 @@ export function makeTown() {
     const bx=canalX(bz)-.20+.42*Math.cos(voyage);
     cargoBoat.position.set(bx,.33+.016*Math.sin(voyage*28),bz);
     cargoBoat.rotation.y=-Math.atan2(speed,.18975*Math.cos((bz-2)*.115)*speed-.42*Math.sin(voyage));
-    for(const w of walkers){
-      const p=w.model.position;
-      if(w.model.parent===nightLights && !nightLights.visible){
-        if(w.active){
-          walking.release(w.cell);walking.release(w.next);w.active=false;
-        }
-        continue;
-      }
-      if(!w.active){
-        w.cell=walking.spawn(p.x,p.z);w.next=w.cell;w.active=true;w.wait=0;w.path.length=0;w.previous=-1;w.yielding=false;
-        p.set(walking.x(w.cell),.16,walking.z(w.cell));
-      }
-      if(w.cell===w.next){
-        if(w.cell===w.goals[w.index])w.index=(w.index+1)%w.goals.length;
-        w.wait-=dt;
-        if(w.wait<=0){
-          if(!w.path.length){
-            w.plans++;
-            w.path=walking.plan(w.cell,w.goals[w.index],w.previous,Math.imul(w.plans,2654435761)>>>0);
-          }
-          const target=w.path[w.path.length-1];
-          if(target!==undefined && walking.reserve(target)){
-            w.next=target;w.path.pop();w.yielding=false;
-          }else{
-            if(w.yielding)w.path.length=0;
-            w.yielding=!w.yielding;
-            w.wait=.35+(w.plans%5)*.07;
-          }
-        }
-      }
-      const dx=walking.x(w.next)-p.x,dz=walking.z(w.next)-p.z;
-      const distance=Math.hypot(dx,dz),travel=Math.min(distance,dt*w.speed);
-      if(travel>0){
-        p.x+=dx*travel/distance;p.z+=dz*travel/distance;
-        const turn=Math.atan2(dx,dz)-w.model.rotation.y;
-        w.model.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-10*dt));
-        w.phase+=travel*10;
-      }
-      if(w.next!==w.cell && travel>=distance){
-        walking.release(w.cell);w.previous=w.cell;w.cell=w.next;w.wait=0;
-      }
-      const onBridge=crossings.some(center=>Math.abs(center-p.z)<.96);
-      p.y=.16+(onBridge?bridgeHeight(p.x,p.z):0)+(travel>0?.025*Math.abs(Math.sin(w.phase)):0);
-      const stride=travel>0?Math.sin(w.phase)*.46:0;
-      w.model.children[1].rotation.x=stride;w.model.children[2].rotation.x=-stride;
-    }
+    moveResidents(dt);
     const {clientWidth:w,clientHeight:h}=renderer.domElement;
     // Frame the gate, palace and pagoda along one axis, with the valley behind them.
     const distance=154, pitch=.56, radius=distance*Math.cos(pitch);

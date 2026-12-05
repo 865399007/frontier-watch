@@ -533,3 +533,27 @@ test("正门和东门的石桥跨过两岸，拱洞留出水面净空", async ()
     assert.equal(new Raycaster(origin,flow,0,site.width*2).intersectObject(bridge).length,0);
   }
 });
+
+test("城内居民能从真实城门过桥和上下山，寻路不穿水面或陡坎", async()=>{
+  const {residentSurface}=await import("../src/town");
+  const {eastBridge}=await import("../src/town-moat");
+  const {westGateZ,mountainRiverX}=await import("../src/town-mountains");
+  const grid=new TownWalking(residentSurface);
+  grid.keepConnected(0,12);
+  const start=grid.nearest(0,12);
+  for(const [x,z] of [[-45.9,19.3],[44,20.7],[-4.65,-40.1]]){
+    const goal=grid.nearest(x,z);
+    assert.ok(Math.hypot(grid.x(goal)-x,grid.z(goal)-z)<.65);
+    for(const [from,to] of [[start,goal],[goal,start]]){
+      const path=grid.plan(from,to,-1,0).reverse();
+      assert.equal(path.at(-1),to);
+      const via=path.some(i=>x< -30 ? Math.abs(grid.x(i)-mountainRiverX(westGateZ))<.5 && Math.abs(grid.z(i)-westGateZ)<.55 :
+        x>30 ? Math.abs(grid.x(i)-eastBridge.x)<.5 && Math.abs(grid.z(i)-eastBridge.z)<.85 :
+        Math.abs(grid.x(i)+9.12)<.68 && Math.abs(grid.z(i)+23)<.5);
+      assert.ok(via);
+    }
+  }
+  assert.ok(grid.height(grid.nearest(-4.65,-40.1))>16);
+  assert.equal(residentSurface(eastBridge.x,4),undefined);
+  assert.equal(residentSurface(mountainRiverX(westGateZ),westGateZ+2),undefined);
+});
