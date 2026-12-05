@@ -202,7 +202,6 @@ function house(x:number,z:number,w:number,h:number,tavern=false) {
     for(let i=0;i<=8;i++) box(g,wood,(i/8-.5)*w,2.09,d/2+.62,.08,.55,.08);
     box(g,"#ad7851",0,2.35,d/2+.62,w+.18,.10,.12);
     for(const x of [-1.35,0,1.35]) box(g,wood,x,2.7,d/2,.14,1.7,.15);
-    box(g,"#8f5c37",0,2.98,d/2+.12,1.55,.52,.16);
     for(const x of [-w*.43,w*.43]) lantern(g,x,2.77,d*.5+.49);
   }
   for(const x of [-w*.40,0,w*.40]){
@@ -232,7 +231,7 @@ function buildingSign(scene:T.Scene,text:string,name:string,x:number,y:number,z:
   plaqueInk.textAlign="center";plaqueInk.textBaseline="middle";plaqueInk.fillText(text,96,33);
   const plaqueMap=new T.CanvasTexture(plaque);plaqueMap.colorSpace=T.SRGBColorSpace;
   const sign=new T.Mesh(new T.PlaneGeometry(1.66,.56),new T.MeshStandardMaterial({map:plaqueMap}));
-  sign.name=name;sign.position.set(x,y,z);scene.add(sign);return sign;
+  sign.name=name;sign.position.set(x,y,z);scene.add(sign);
 }
 
 function roadsideInn(){
@@ -1191,6 +1190,7 @@ export function makeTown() {
   // A separate northern compound, with galleries framing the raised main hall.
   lane(0,-16.9,13.4,10.8);
   const hall=house(0,-20.0,6.8,3.22,true);
+  box(hall,"#8f5c37",0,2.98,2.85/2+.12,1.55,.52,.16);
   hall.scale.set(1.38,1.22,1.17);hall.position.y=1.48;env.add(hall);
   box(env,"#c0ad8e",0,.78,-20.0,10,1.50,4.65);
   for(let i=0;i<10;i++)box(env,i%2?"#d9c8a9":"#d3c2a2",0,.12+i*.073,-14.6-i*.35,4.45,.18+i*.146,.38);
@@ -1221,7 +1221,6 @@ export function makeTown() {
   }
 
   env.add(roadsideInn(),grainDepot());
-  buildingSign(scene,"客 栈","inn-sign",14.9,1.77,10.41);
   buildingSign(scene,"粮 仓","granary-sign",16.5,1.98,-14.65);
   // Shopfronts cluster around the square, with working yards on the outer streets.
   for(const [x,z,w,h,yaw] of [
@@ -1245,11 +1244,7 @@ export function makeTown() {
       box(home,dark,0,.84,1.03,w*.78,1.02,.08);
       box(home,"#ab7952",0,.54,1.56,w*.89,.65,.70);
       if(z===8.1 || z===14.4){
-        const fabric=z===8.1;
-        if(fabric)clothDisplay(home);else wineDisplay(home);
-        const front=home.localToWorld(new T.Vector3(0,1.50,2.73));
-        const sign=buildingSign(scene,fabric?"布 庄":"酒 坊",fabric?"cloth-sign":"wine-sign",front.x,front.y,front.z);
-        sign.rotation.y=yaw;sign.scale.setScalar(.76);
+        if(z===8.1)clothDisplay(home);else wineDisplay(home);
       }else for(let i=0;i<6;i++){
         const px=(i-2.5)*w*.13;
         cyl(home,i%2?"#ba8753":"#7e9b8d",px,1.0,1.57,.08,.13,.25,7);
