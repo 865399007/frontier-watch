@@ -1,4 +1,5 @@
 import { seasonMaterial, seasonBatch, type SeasonWeights } from "./town-seasons";
+import { nearMoat, eastBridge, southBridge } from "./town-moat";
 import { mountainMist } from "./town-mist";
 import { riverSurface, cascadeSurface } from "./town-water";
 import * as T from "three";
@@ -94,22 +95,22 @@ function terrain() {
 
 const cityWall=25.15;
 const roads:{w:number;points:XZ[]}[]=[
-  {w:1.8,points:[[24,.2],[30,.25],[34.5,1.2],[39.2,3.6],[43.2,2.2],[45.3,-2.75],[45.8,-8.2]]},
+  {w:1.8,points:[[eastBridge.x+eastBridge.halfSpan,eastGateZ],[34.5,1.2],[39.2,3.6],[43.2,2.2],[45.3,-2.75],[45.8,-8.2]]},
   {w:1.26,points:[[34.5,1.2],[35.4,6.9],[34.05,14.0],[34.1,20.8],[35.2,27.1],[39,31.05]]},
   {w:1.03,points:[[34.1,20.8],[40,20.6],[46,20.72],[51,19.6]]},
   {w:1.13,points:[[39.2,3.6],[43.8,7],[47.5,9.85],[51.1,10.4]]},
   {w:1.2,points:[[-27.4,-14.1],[-27.9,-7.0],[-28.8,1.5],[westRoadJunctionX,westGateZ],[-29.4,14.6],[-29,21.3],[-28.8,25.3],[-26.75,28.2],[-23.1,29.3]]},
   {w:.99,points:[[westRoadJunctionX,westGateZ],[-32,westGateZ],[mountainRiverX(westGateZ)+mountainRiverHalf(westGateZ)+.7,westGateZ]]},
   {w:1.15,points:[[mountainRiverX(westGateZ)-mountainRiverHalf(westGateZ)-.66,westGateZ],[-41,8.55],[-46.5,10.48],[-47.6,14.2],[-45.7,20.1]]},
-  {w:1.0,points:[[.2,27.6],[.1,31],[-5,32.1],[-10.3,31.25],[-17.9,30.65],[-23.1,29.3]]},
-  {w:1.25,points:[[.1,31],[6.4,31.2],[14.9,29.4],[24.6,30.1],[29.3,27.55],[35.2,27.1]]},
+  {w:1.0,points:[[0,southBridge.z+southBridge.halfSpan],[-5,32.35],[-10.3,31.9],[-17.9,31.95],[-23.1,29.3]]},
+  {w:1.25,points:[[0,southBridge.z+southBridge.halfSpan],[6.4,32.15],[14.9,31.9],[24.6,31.25],[29.3,28.7],[35.2,27.1]]},
 ];
 export const mountainFields = [
   [37.3,10.0,.06,"ripe"],[41.1,10.1,.06,"green"],[37.35,13.75,.03,"ripe"],[41.15,13.75,.03,"ripe"],
   [45.25,14.1,-.10,"harvested"],[49.1,14.30,-.10,"ripe"],[37.4,17.58,.02,"green"],[41.20,17.6,.02,"ripe"],
   [45.30,17.95,-.10,"ripe"],[49.17,18.15,-.10,"ripe"],[38.45,23.72,-.10,"ripe"],[42.25,24.0,-.10,"green"],
   [46.05,24.25,-.10,"ripe"],[46.35,28.1,-.065,"harvested"],[42.55,27.85,-.065,"ripe"],[38.75,27.7,-.065,"ripe"],
-  [34.25,24.0,.03,"green"],[34.15,27.6,.03,"ripe"],[30.2,25.2,.03,"green"],
+  [34.25,24.0,.03,"green"],[34.15,27.6,.03,"ripe"],[50.0,24.45,.03,"green"],
 ] as const satisfies readonly (readonly [number,number,number,CropStage])[];
 const reserved=[[-43,13,3],[-47,11,3],[-45,19,3],[-47,24,3],[43.7,5.65,3],[32.1,18.3,3],
   [51,-1.5,3.2],[43.5,-12.5,8.5],[-37,-36,7],[-46,-31,7]] as const;
@@ -135,7 +136,7 @@ export function mountainTreeSites() {
       const x=cx+Math.cos(a)*d*rx,z=cz+Math.sin(a)*d*rz,[l,r]=sides(z);
       if(x<l+1.2||x>r-1.2||z<mountainBounds.minZ+1.3||z>mountainBounds.maxZ-1.30 ||
         (Math.abs(x)<cityWall+1.4 && z>-cityWall-1.4 && z<cityWall+1.9) ||
-        Math.abs(x-mountainRiverX(z))<mountainRiverHalf(z)+1.2||roadEdges(x,z)<1.05||
+        Math.abs(x-mountainRiverX(z))<mountainRiverHalf(z)+1.2||roadEdges(x,z)<1.05||nearMoat(x,z,1.0)||
         reserved.some(([a,b,r])=>Math.hypot(a-x,b-z)<r)||
         ridges.some(p=>((x-p.x)/(p.w+.25))**2+((z-p.z)/(p.d+.25))**2<1)||
         mountainFields.some(([a,b])=>Math.abs(a-x)<2.65&&Math.abs(b-z)<2.65)||
@@ -185,7 +186,7 @@ function dressing(weights:SeasonWeights) {
     }
   }
   for(const [x,z] of [[-46,12],[-47.2,13.5],[-43.9,15.25],[-44.15,17.65],[-46.2,20.2],[-48.4,17.7],[-41.1,-14.7],
-    [29.4,-20.43],[35.9,-26.0],[36.2,-27.3],[46.2,5.0],[47.1,5.9],[53.0,15.7],[29.1,25.2]]){
+    [30.3,-20.43],[35.9,-26.0],[36.2,-27.3],[46.2,5.0],[47.1,5.9],[53.0,15.7],[30.4,25.2]]){
     const t=.5+.5*Math.sin(7.654*x+z*3.1);
     boulder(g,t>.48?"#b0a081":"#a09a82",x,.13+t*.1,z,.35+t*.38,.27+t*.2,.43+t*.31);
   }

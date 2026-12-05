@@ -28,10 +28,13 @@ const paint = `
     return mix(c,c*vec3(.16,.24,.34)+vec3(.001,.007,.012),night);
   }`;
 
-export function riverSurface(clock:Uniform,night:Uniform,seasons:SeasonWeights,valley=false){
-  return new T.ShaderMaterial({side:T.DoubleSide, uniforms:{clock,night,seasons,valley:{value:valley}},vertexShader,
+export function riverSurface(clock:Uniform,night:Uniform,seasons:SeasonWeights,valley=false,mouths?:T.Vector4){
+  return new T.ShaderMaterial({side:T.DoubleSide, defines:mouths?{MOAT_BRANCHES:1}:{}, uniforms:{clock,night,seasons,valley:{value:valley},mouths:{value:mouths}},vertexShader,
     fragmentShader:`${paint}
     uniform bool valley;
+    #ifdef MOAT_BRANCHES
+    uniform vec4 mouths;
+    #endif
     uniform vec4 seasons;
     float glint(vec2 p,float span,float thickness){
       float x=p.x/span;
@@ -47,6 +50,11 @@ export function riverSurface(clock:Uniform,night:Uniform,seasons:SeasonWeights,v
       float right=1.-u+.030*sin(flow*.79)+.013*cos(flow*1.3);
       // Suppress the painted shoreline where the northwest channel branches off.
       if(valley) right+=.48*(1.-smoothstep(1.45,2.15,abs(v+32.)));
+      #ifdef MOAT_BRANCHES
+      float opening=max(smoothstep(mouths.x,mouths.x+.36,v)*(1.-smoothstep(mouths.y-.36,mouths.y,v)),
+                        smoothstep(mouths.z,mouths.z+.36,v)*(1.-smoothstep(mouths.w-.36,mouths.w,v)));
+      right+=.48*opening;
+      #endif
       float edge=min(left,right);
       vec3 color=mix(vec3(.025,.32,.36),vec3(.054,.42,.43),inside(edge-.24));
       color=mix(color,vec3(.135,.54,.48),inside(edge-.087));

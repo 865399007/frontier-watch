@@ -1,6 +1,7 @@
 import { townSeasonControl, seasonMaterial, seasonBatch, type SeasonWeights } from "./town-seasons";
 import { seasonWeather } from "./town-season-weather";
 import { onSummitWalk, summitArch, summitDoorX, summitPavilion } from "./town-summit";
+import { southBridge, eastBridge, gateBridge, moatWater } from "./town-moat";
 import { riverSurface } from "./town-water";
 import { eastGateZ, westGateZ, westRoadJunctionX, townTileHalf, makeTownMountains, mountainRiverX, mountainRiverHalf, mountainTower, mountainTreeSites } from "./town-mountains";
 import { addTownCropBed } from "./town-crops";
@@ -336,6 +337,9 @@ function addRiver(env:T.Group, scene:T.Scene, night:{value:number},seasons:Seaso
   // Build from the valley into the city. Match the existing quay at the last
   // cross-section and follow the height of the valley bank at the confluence.
   const length=intake.getLength(),sectionCount=intakeBanks.length-1;
+  const northMouth:T.Vector3[]=[],southMouth:T.Vector3[]=[];
+  const northJoin=[41,47],southJoin=[9,15]; // Bank stations left open for the moat.
+  const mouths=new T.Vector4();
   let prior:T.Vector3[]=[];
   for(const [i,center] of intakeBanks.entries()){
     const t=i/sectionCount,direction=intake.getTangentAt(t);
@@ -349,6 +353,10 @@ function addRiver(env:T.Group, scene:T.Scene, night:{value:number},seasons:Seaso
       p.y=T.MathUtils.lerp(-.264,.18,T.MathUtils.smoothstep(p.x-bank,-.64,.62));
       return p;
     });
+    const atMoat=i>=northJoin[0] && i<=northJoin[1];
+    if(atMoat)northMouth.push(row[6]);
+    if(i===northJoin[0])mouths.x=-20+(t-1)*length;
+    if(i===northJoin[1])mouths.y=-20+(t-1)*length;
     if(i>0){
       const v=-20+(t-1)*length,prev=v-length/sectionCount;
       for(let j=0;j<6;j++){
@@ -361,7 +369,7 @@ function addRiver(env:T.Group, scene:T.Scene, night:{value:number},seasons:Seaso
         const bank=row[j];
         if(center.z>-21.9)
           beam(env,"#c5b89c",prior[j].toArray(),bank.toArray(),.32).position.y+=.13;
-        else if(t>.13 && center.z<-24.5 && (i+j)%5===0)
+        else if(t>.13 && center.z<-24.5 && !(j===6 && atMoat) && (i+j)%5===0)
           boulder(env,j?"#aaa68e":"#9a9987",bank.x,bank.y+.02,bank.z,.42,.20,.34);
       }
     }
@@ -400,8 +408,12 @@ function addRiver(env:T.Group, scene:T.Scene, night:{value:number},seasons:Seaso
     }
     vertices.push(...lastLeft.toArray(),...left.toArray(),...lastRight.toArray(),
       ...lastRight.toArray(),...left.toArray(),...right.toArray());
+    const atMoat=i>=southJoin[0] && i<=southJoin[1];
+    if(atMoat)southMouth.unshift(right);
+    if(i===southJoin[0])mouths.z=next;
+    if(i===southJoin[1])mouths.w=next;
     if(i<38 && i%2===0){
-      for(const [j,bank] of [left,right].entries())
+      for(const [j,bank] of [left,right].entries())if(!(j===1 && atMoat))
         boulder(env,j?"#aaa68e":"#9a9987",bank.x,bank.y+.05,bank.z,.42+.18*Math.sin(i),.22,.47);
     }
     lastLeft=left;lastRight=right;
@@ -410,7 +422,10 @@ function addRiver(env:T.Group, scene:T.Scene, night:{value:number},seasons:Seaso
   water.setAttribute("position",new T.Float32BufferAttribute(vertices,3));water.computeVertexNormals();
   const clock={value:0};
   water.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
-  const canal=new T.Mesh(water,riverSurface(clock,night,seasons));
+  const moatMaterial=riverSurface(clock,night,seasons);
+  const moat=new T.Mesh(moatWater(northMouth,southMouth,env),moatMaterial);
+  moat.name="town-moat";scene.add(moat);
+  const canal=new T.Mesh(water,riverSurface(clock,night,seasons,false,mouths));
   canal.name="northwest-inlet-and-city-canal";scene.add(canal);
   for(const z of crossings){
     const mid=canalX(z), span=canalWidth(z)+.68, step=span/8;
@@ -1213,11 +1228,11 @@ export function makeTown() {
   box(trailGate,vermilion,0,1.96,0,2.57,.25,.29);
   roof(trailGate,2.99,1.33,2.06,.47,roofColors);
   cottages.add(trailGate);
-  for(const [x,z,scale] of [[-21.8,-39.14,.71],[14.3,-34.23,.77],[-20.1,32.0,.82],[23.18,29.27,.72]]){
+  for(const [x,z,scale] of [[-21.8,-39.14,.71],[14.3,-34.23,.77],[-20.1,32.0,.82],[23.18,32.95,.72]]){
     cottages.add(riversidePavilion(x,mountains.groundAt(x,z),z,-.10,scale));
   }
   for(const [x,z,scale] of [[-45,-28.4,1.45],[-28.1,-21.2,1.23],[-43.7,24.3,1.32],[-25.4,26.6,1.35],
-    [-7.8,27.7,1.13],[7.7,27.8,1.11],[21.5,28.9,1.23],[34.05,22.0,1.19],[36.1,-18.3,1.23],
+    [-7.8,25.22,1.13],[7.7,25.35,1.11],[21.5,25.35,1.23],[34.05,22.0,1.19],[36.1,-18.3,1.23],
     [-20.9,-37.4,1.13],[-12,-40.23,.94],[-6.76,-38.58,1.03],[4.65,-34.72,1.11],[39.9,1.85,1.17]]){
     if(!onSummitWalk(x,z,.97))plantTree(x,z,scale,"blossom",mountains.groundAt(x,z));
   }
@@ -1246,14 +1261,15 @@ export function makeTown() {
     boat.rotation.y=-1.32;scene.add(boat);
   }
   // The central paved promenade extends under the original south-gate portal.
-  const landingZ=wallSpan+3.0;
+  const landingZ=wallSpan+1.82;
   const entranceEnd=34.3;
-  box(env,"#b5a58a",0,.065,(entranceEnd+23.5)/2,4.95,.13,entranceEnd-23.5);
-  lane(0,(entranceEnd+23.5)/2,4.53,entranceEnd-23.5);
+  for(const [from,to] of [[23.5,southBridge.z-southBridge.halfSpan],[southBridge.z+southBridge.halfSpan,entranceEnd]]){
+    box(env,"#b5a58a",0,.065,(from+to)/2,4.95,.13,to-from);
+    lane(0,(from+to)/2,4.53,to-from);
+  }
   for(const s of [-1,1]){
-    box(env,"#b9ad92",s*2.42,.21,(entranceEnd+24)/2,.22,.22,entranceEnd-24);
-    env.add(stoneLion(s*3.13,26.85,s));
-    for(const z of [27.88,31.18]){
+    env.add(stoneLion(s*3.13,25.35,s));
+    for(const z of [25.18,32.03]){
       const x=s*2.63;
       box(env,"#a99a7f",x,.24,z,.44,.43,.44);
       box(env,vermilion,x,1.4,z,.13,2.72,.13);
@@ -1272,7 +1288,10 @@ export function makeTown() {
   box(env,"#a69c83",westRoadJunctionX+apronLength/2,.061,westGateZ,
     apronLength,.144,westLaneWidth-.02);
   // The east gate leads straight onto the valley floor.
-  const eastPavingEnd=townTileHalf+1.36;
+  const southSpan=gateBridge(southBridge),eastSpan=gateBridge(eastBridge);
+  southSpan.name="south-gate-moat-bridge";eastSpan.name="east-gate-moat-bridge";
+  scene.add(southSpan,eastSpan);
+  const eastPavingEnd=eastBridge.x-eastBridge.halfSpan;
   lane((19.4+eastPavingEnd)/2,eastGateZ,eastPavingEnd-19.4,2.18);
   scene.add(stonePaving(streets));
   addCityWalls(env);
@@ -1583,8 +1602,9 @@ export function makeTown() {
     const {clientWidth:w,clientHeight:h}=renderer.domElement;
     // Frame the gate, palace and pagoda along one axis, with the valley behind them.
     const distance=154, pitch=.56, radius=distance*Math.cos(pitch);
-    const targetX=0, targetY=5.8, targetZ=-10;
-    const half=Math.max(52,w/pageHeight*31.8);
+    const targetX=0, targetY=5.8, targetZ=-9.5;
+    // Include the outer landing of the south bridge in the reset view.
+    const half=Math.max(57,w/pageHeight*35.0);
     const vertical=half*h/w, yaw=angle;
     camera.position.set(targetX+radius*Math.sin(yaw),targetY+distance*Math.sin(pitch),targetZ+radius*Math.cos(yaw));
     camera.lookAt(targetX,targetY,targetZ);

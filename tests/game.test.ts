@@ -514,3 +514,22 @@ test("换季中途改选时从当前画面过渡，损坏的设置回到春季",
   calendar.update(now+2700);
   assert.deepEqual(calendar.weights.value.toArray(),[0,0,1,0]);
 });
+
+test("正门和东门的石桥跨过两岸，拱洞留出水面净空", async () => {
+  const { gateBridge, nearMoat, southBridge, eastBridge } = await import("../src/town-moat");
+  const { Raycaster, Vector3 } = await import("three");
+  for(const site of [southBridge,eastBridge]){
+    const bridge=gateBridge(site);
+    bridge.updateMatrixWorld(true);
+    for(const offset of [-site.halfSpan+.02,0,site.halfSpan-.02]){
+      const x=site.x+Math.sin(site.yaw)*offset,z=site.z+Math.cos(site.yaw)*offset;
+      const down=new Raycaster(new Vector3(x,4,z),new Vector3(0,-1,0));
+      const surface=down.intersectObject(bridge)[0]?.point.y;
+      assert.equal(nearMoat(x,z,0),offset===0);
+      assert.ok(surface!==undefined && (offset===0?surface>1:Math.abs(surface-.15)<.09));
+    }
+    const flow=new Vector3(Math.cos(site.yaw),0,-Math.sin(site.yaw));
+    const origin=new Vector3(site.x,.48,site.z).addScaledVector(flow,-site.width);
+    assert.equal(new Raycaster(origin,flow,0,site.width*2).intersectObject(bridge).length,0);
+  }
+});
