@@ -889,16 +889,47 @@ function makeWoodlot(daylight:T.Group, scene:T.Scene, walking:TownWalking){
     arm.rotation.x=.25-1.93*(T.MathUtils.smoothstep(t,.12,.70)-T.MathUtils.smoothstep(t,.72,.89));
   });
 }
+function anglersCreel(){
+  const creel=new T.Group();
+  // Turn the lip inward so the basket has a dark, open mouth.
+  const profile=[[.16,.018],[.22,.08],[.25,.24],[.225,.34],[.154,.43],[.144,.46],[.118,.46],[.116,.34],[0,.31]];
+  const shell=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),16);
+  creel.add(new T.Mesh(shell,new T.MeshStandardMaterial({color:"#ad8251",side:T.DoubleSide})));
+  for(const [r,y] of [[.214,.075],[.238,.16],[.253,.24],[.232,.326],[.153,.439]]){
+    const hoop=new T.Mesh(new T.TorusGeometry(r,.012,5,16),new T.MeshStandardMaterial({color:"#795738"}));
+    hoop.rotation.x=Math.PI/2;hoop.position.y=y;creel.add(hoop);
+  }
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6,b=a+.18;
+    beam(creel,"#d0ac6b",[.215*Math.cos(a),.08,.215*Math.sin(a)],[.25*Math.cos(b),.24,.25*Math.sin(b)],.016);
+    beam(creel,"#d0ac6b",[.25*Math.cos(b),.24,.25*Math.sin(b)],[.153*Math.cos(b+.16),.434,.153*Math.sin(b+.16)],.016);
+  }
+  for(let i=0;i<8;i++){
+    const point=(a:number)=>[.156*Math.cos(a),.445+.14*Math.sin(a),0];
+    beam(creel,"#785634",point(i*Math.PI/8),point((i+1)*Math.PI/8),.027);
+  }
+  return creel;
+}
+
 function addAnglers(daylight:T.Group,walking:TownWalking){
   const sites=[
     {x:mountainRiverX(5.5)-mountainRiverHalf(5.5)-.83,z:5.5,facing:1,waterY:-.259,coat:"#637e82"},
     {x:eastMoatX(10)+mountainRiverHalf(10)*.5+.72,z:10,facing:-1,waterY:.157,coat:"#a06547"}
   ];
   const animations=sites.map(({x,z,facing,waterY,coat},i)=>{
-    const angler=civilian(coat,true,i,true);
+    const angler=civilian(coat,true,i,true,true);
     angler.name=i?"east-moat-angler":"west-river-angler";
     angler.position.set(x,.055,z);angler.rotation.y=facing*Math.PI/2;
-    daylight.add(angler);walking.block(x-.36,z-.36,x+.36,z+.36);
+    daylight.add(angler);
+    const tackle=new T.Group();
+    box(tackle,"#967448",0,.16,-.065,.54,.09,.39);
+    for(const dx of [-.19,.19])for(const dz of [-.21,.07])
+      box(tackle,"#715537",dx,.070,dz,.080,.14,.080);
+    const creel=anglersCreel();
+    creel.position.set(facing*.60,0,-.08);tackle.add(creel);
+    angler.add(batch(tackle));
+    // Mirrored placement keeps both creels on the north side of their seats.
+    walking.block(x-.40,z-.88,x+.40,z+.36);
     // Shoulder pivot carries both forearms, hands and the tapered bamboo rod.
     const rig=new T.Group();
     for(const side of [-1,1]){
@@ -911,7 +942,7 @@ function addAnglers(daylight:T.Group,walking:TownWalking){
     beam(rig,"#c7a566",[.035,.23,.98],[.035,.37,1.70],.046);
     const tip=new T.Vector3(.035,.37,2.16);
     beam(rig,"#c7ac77",[.035,.37,1.70],[tip.x,tip.y,tip.z],.031);
-    const rod=batch(rig);rod.position.y=.69;angler.add(rod);
+    const rod=batch(rig);rod.position.y=.63;angler.add(rod);
     const cork=new T.Group();cyl(cork,"#e7dbc2",0,0,0,.046,.036,.13,7);
     cyl(cork,"#ba593d",0,.084,0,.032,.046,.06,7);
     const float=batch(cork);angler.add(float);
@@ -934,7 +965,7 @@ function addAnglers(daylight:T.Group,walking:TownWalking){
   return (time:number)=>animations.forEach(update=>update(time));
 }
 
-function civilian(color:string,hat:boolean,variant:number,workingArms=false) {
+function civilian(color:string,hat:boolean,variant:number,workingArms=false,seated=false) {
   const g=new T.Group();
   cyl(g,color,0,.48,0,.16,.225,.45,9);
   rock(g,color,0,.67,0,.19,.16,.14);
@@ -951,7 +982,19 @@ function civilian(color:string,hat:boolean,variant:number,workingArms=false) {
     rock(g,color,side*.18,.61,.02,.074,.125,.08);
     rock(g,skin,side*.19,.49,.045,.062,.068,.065);
   }
-  const rig=new T.Group(); rig.add(batch(g));
+  const rig=new T.Group();
+  if(seated){
+    const torso=batch(g);torso.position.set(0,-.06,-.05);rig.add(torso);
+    const legs=new T.Group();
+    for(const side of [-1,1]){
+      const hip=side*.11,knee=side*.16;
+      beam(legs,"#625440",[hip,.245,-.045],[knee,.235,.255],.14);
+      beam(legs,"#625440",[knee,.235,.255],[knee,.077,.275],.115);
+      rock(legs,"#473f36",knee,.059,.326,.082,.060,.126);
+    }
+    rig.add(batch(legs));return rig;
+  }
+  rig.add(batch(g));
   for(const side of [-1,1]) {
     const foot=new T.Group();rock(foot,"#544c40",0,-.115,.02,.077,.145,.09);
     const leg=batch(foot);leg.position.set(side*.09,.27,0);rig.add(leg);
