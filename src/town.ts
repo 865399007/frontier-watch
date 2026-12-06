@@ -1497,7 +1497,7 @@ export function makeTown() {
     }
   }
   lane(-17.5,3,1.18,31.7);
-  for (const [x,z] of [[-16.7,10.9],[-17.4,11.6],[-18.2,11.6],[-9.4,-10.5],[18.8,8.1]]) {
+  for (const [x,z] of [[-9.4,-10.5],[18.8,8.1]]) {
     box(env,"#ac855a",x,.50,z,.65,.65,.73);
     for(const d of [-.21,.21])box(env,"#795e43",x+d,.5,z,.055,.67,.75);
   }
@@ -1514,7 +1514,7 @@ export function makeTown() {
     cyl(env,"#a3805e",x,.90,z,.09,.12,.19);
     for(const side of [-1,1])box(env,wood,x+side*.62,.37,z,.28,.44,.55);
   }
-  for(const [x,z] of [[-18.0,16.5],[15.7,-11.6],[14.8,3.55]]){
+  for(const [x,z] of [[-20.2,16.5],[15.7,-11.6],[14.8,3.55]]){
     for(const dx of [-1.04,0,1.04])box(env,wood,x+dx,.46,z,.14,.78,.14);
     for(const y of [.36,.66])box(env,"#ad895e",x,y,z,2.18,.10,.12);
   }
