@@ -6,7 +6,7 @@
   --jade:#36564f; --paper:#d3e1d9; --gold:#bea776; --ink:#304d4b;
   position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(78%,1060px);height:auto;max-height:74%;
   display:flex;flex-direction:column;overflow:visible;padding:clamp(12px,2.8dvh,27px) clamp(12px,2vw,36px);
-  border:2px solid #81978b;border-radius:clamp(18px,3vw,45px) 7px clamp(18px,3vw,45px) 7px;
+  border:2px solid #81978b;border-radius:12px;
   color:var(--ink);background:rgba(211,225,217,.96);
   box-shadow:0 5px 18px #33453838;
 }
