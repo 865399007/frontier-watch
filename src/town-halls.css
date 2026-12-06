@@ -113,7 +113,7 @@
 
 @media (pointer:coarse) and (max-height:600px) {
   #mission-home :is(#shop-page,#tech-page,#hero-page):not([hidden]) {
-    height:70%;padding:6px 8px;
+    height:82%;padding:6px 8px;
   }
   #mission-home :is(#shop-page,#tech-page,#hero-page) h1 {font-size:17px;padding:.12em .75em}
   #mission-home #shop-page .armory-head {margin:0 0 4px;padding:0 0 3px}
@@ -136,4 +136,13 @@
   }
   #mission-home #shop-page .armory-tile-actions .armory-button {min-height:26px}
   #mission-home #shop-page .armory-tile-actions img {width:18px;height:18px}
+}
+
+#mission-home #shop-page > .armory-head {
+  position:absolute;top:4px;right:12px;padding:0;margin:0;border:0;
+}
+#mission-home #shop-page > h1 {margin-bottom:10px}
+@media (pointer:coarse) and (max-height:600px) {
+  #mission-home #shop-page > .armory-head {top:3px;right:8px}
+  #mission-home #shop-page > h1 {margin-bottom:12px}
 }

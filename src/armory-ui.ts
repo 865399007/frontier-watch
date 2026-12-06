@@ -60,7 +60,8 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
   status.hidden=true;
   tech.replaceChildren(nav,research,equip);
   const marketBody=element("div",undefined,"armory-market"),marketNav=element("div",undefined,"armory-head");
-  shop.replaceChildren(marketNav,marketBody);
+  shop.before(marketNav);
+  shop.replaceChildren(marketBody);
   const overlay=element("dialog",undefined,"armory-overlay"), panel=element("div",undefined,"armory-overlay-content");
   panel.id="armory-detail-content";
   overlay.setAttribute("aria-labelledby","armory-detail-title");
