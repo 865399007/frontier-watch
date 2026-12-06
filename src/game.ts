@@ -210,7 +210,7 @@ export class Game {
   }
   get stars() {
     return this.phase === "win"
-      ? this.hp >= 4
+      ? this.hp >= 5
         ? 3
         : this.hp >= 3
           ? 2
