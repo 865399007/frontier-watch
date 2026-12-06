@@ -507,6 +507,7 @@ const intake = new T.CatmullRomCurve3([
   new T.Vector3(canalX(-20)+.05,.18,-21.1),new T.Vector3(canalX(-20),.18,-20),
 ]);
 const intakeBanks = intake.getSpacedPoints(56);
+const canalDocks = [-10,6.5,11.4];
 const crossings = [-4.7, 15.1];
 function bridgeHeight(x:number,z:number) {
   const offset = (x-canalX(z))/(canalWidth(z)+.68);
@@ -579,9 +580,29 @@ function addRiver(env:T.Group, scene:T.Scene, night:{value:number},seasons:Seaso
     const nl=canalX(next)-canalWidth(next), nr=canalX(next)+canalWidth(next);
     strip(z,next);
     vertices.push(l,.18,z,nl,.18,next,r,.18,z,r,.18,z,nl,.18,next,nr,.18,next);
-    beam(env,"#c5b89c",[l,.31,z],[nl,.31,next],.38);
-    beam(env,"#c5b89c",[r,.31,z],[nr,.31,next],.38);
-
+  }
+  // Timber rails sit just inland of the water, with access at every landing.
+  for(const side of [-1,1]){
+    const gaps=crossings.map(z=>[z-1.06,z+1.06]);
+    if(side===1){
+      gaps.push([-15.8,-12.4],...canalDocks.map(z=>[z-.18,z+2.03]));
+    }
+    gaps.sort((a,b)=>a[0]-b[0]);
+    let start=-20;
+    for(const [end,resume] of [...gaps,[22,22]]){
+      const bays=Math.ceil((end-start)/1.6);
+      let lastX=0,lastZ=0;
+      for(let i=0;i<=bays;i++){
+        const z=start+(end-start)*i/bays;
+        const x=canalX(z)+side*(canalWidth(z)+.15);
+        box(env,"#785337",x,.52,z,.14,.74,.14);
+        if(i>0){
+          for(const y of [.43,.74])beam(env,"#a47a51",[lastX,y,lastZ],[x,y,z],.10);
+        }
+        lastX=x;lastZ=z;
+      }
+      start=resume;
+    }
   }
   // The city canal passes through the south wall and rejoins the valley river.
   const mouth=canalX(wallSpan);
@@ -640,7 +661,7 @@ function addRiver(env:T.Group, scene:T.Scene, night:{value:number},seasons:Seaso
       }
     }
   }
-  for(const z of [-10,6.5,11.4]){
+  for(const z of canalDocks){
     const x=canalX(z)+canalWidth(z)-.27;
     for(let i=0;i<9;i++)box(env,"#aa8057",x,.35,z+i*.23,.97,.14,.22);
     for(const dz of [0,1.84])cyl(env,dark,x-.46,.40,z+dz,.09,.09,.70);
