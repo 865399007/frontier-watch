@@ -28,6 +28,7 @@ import {
 } from "./data";
 import { makeMap } from "./map";
 const townHomeZoom = 1.76;
+const mapPanLimit = 0.60;
 const initialYaw = Math.atan2(30, 15);
 const battleYaw = -.012;
 
@@ -425,7 +426,7 @@ export class View {
     };
     const isTown = () => this.host.classList.contains("town-open");
     const isPreview = () => this.host.classList.contains("mission-home") && !isTown();
-    const minMapZoom = () => isTown() ? 1.32 : 0.95;
+    const minMapZoom = () => isTown() ? 1.20 : 0.88;
     const controls = () => isTown() ? this.townControls : this.battleControls;
     const update = () => {
       if (!isTown()) this.updateCamera(this.host.clientWidth / this.host.clientHeight);
@@ -467,7 +468,7 @@ export class View {
           (((e.clientX - bounds.left) / bounds.width) * 2 - 1) * shift;
         const centerY = isTown() ? document.getElementById("town-page")!.clientHeight / 2 : bounds.height / 2;
         state.zoomCenter.y += 2 * (centerY - (e.clientY - bounds.top)) / bounds.height * shift;
-        state.zoomCenter.clampScalar(-0.9, 0.9);
+        state.zoomCenter.clampScalar(-mapPanLimit, mapPanLimit);
         state.camera.zoom = next;
         update();
         if (this.aim) this.hover = this.point(e.clientX, e.clientY);
@@ -560,7 +561,8 @@ export class View {
         if (!isPreview()) {
           state.camera.zoom = T.MathUtils.clamp(pinch.zoom * dist(a, b) / pinch.span, minMapZoom(), 3);
           // Preserve the island origin's screen position while twisting and zooming.
-          state.zoomCenter.copy(pinch.center).multiplyScalar(pinch.zoom / state.camera.zoom);
+          state.zoomCenter.copy(pinch.center).multiplyScalar(pinch.zoom / state.camera.zoom)
+            .clampScalar(-mapPanLimit, mapPanLimit);
         }
         update();
         return;
@@ -574,7 +576,7 @@ export class View {
         } else {
           state.zoomCenter.x -= 2 * dx / (width * state.camera.zoom);
           state.zoomCenter.y += 2 * dy / (height * state.camera.zoom);
-          state.zoomCenter.clampScalar(-0.9, 0.9);
+          state.zoomCenter.clampScalar(-mapPanLimit, mapPanLimit);
         }
         lastX = e.clientX;
         lastY = e.clientY;
