@@ -97,7 +97,7 @@
 
 #mission-home #shop-page .armory-shelf {gap:6px}
 #mission-home #shop-page .armory-shelf .armory-tile {
-  padding:6px;gap:2px 6px;grid-template-columns:minmax(44px,34%) minmax(0,1fr);
+  padding:6px;gap:2px 6px;text-align:center;justify-items:center;grid-template-columns:minmax(44px,34%) minmax(0,1fr);
 }
 #mission-home #shop-page .armory-draw {gap:2px;padding:5px}
 @media(max-height:460px),(max-width:760px) {

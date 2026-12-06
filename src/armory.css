@@ -237,9 +237,9 @@ body #shop-page .armory-welcome img{width:36px;height:36px}
   grid-row:1/4;height:100%;min-height:96px;aspect-ratio:auto;
   background:radial-gradient(ellipse,#98ae813d,transparent 71%);
 }
-#shop-page .armory-shelf .armory-tile h2 {color:#fff2d4;text-align:left;align-self:end;font-size:17px}
+#shop-page .armory-shelf .armory-tile h2 {color:#fff2d4;text-align:center;align-self:end;font-size:17px}
 .item-effect {color:#d4d8c2;font-size:12px;line-height:1.4}
-.armory-tile-actions {justify-content:start;align-self:end}
+.armory-tile-actions {align-self:end}
 #shop-page .armory-shelf .armory-tile-actions .armory-button {
   border-color:#a99265;background:#ebdfbb;color:#473a29;min-height:32px;
 }
