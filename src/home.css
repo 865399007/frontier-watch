@@ -61,6 +61,13 @@
 #mission-list button[aria-current] {
   border-color:#bea776;border-radius:6px;background:#36564fea;color:#fff4d7;
 }
+#mission-list button.mission-locked {
+  display:flex;align-items:center;justify-content:space-between;
+  color:#555d59;background:#b5bab529;
+}
+#mission-list button.mission-locked[aria-current] {background:#c7ccc7;border-color:#758079}
+.mission-lock {width:22px;height:22px;flex:none;filter:grayscale(1)}
+#battle-page #deploy:disabled {filter:grayscale(1);cursor:default}
 #mission-list button:focus-visible {outline:2px solid #36564f;outline-offset:-3px}
 @media (hover:hover) {
   #mission-list button:hover:not([aria-current]) {background:#f6faee65}

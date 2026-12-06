@@ -573,9 +573,16 @@ if (openingPicker) {
   const setPreviewLabel=setupLobby(platform,view.icons);
   let selected=mission, generation=0;
   const adjacent=(offset:number)=>missions[(missions.indexOf(selected)+offset+missions.length)%missions.length];
-  const missionButtons=missions.map(target=>{
+  const cleared = missions.map(m => (platform.bestFor?.(m.id) ?? (m.id === mission.id ? platform.best : 0)) > 0);
+  const unlocked = cleared.map((done, i) => i === 0 || done || cleared[i - 1]);
+  const missionButtons=missions.map((target,i)=>{
     const button=document.createElement("button");
     button.type="button";button.textContent=target.name;
+    if (!unlocked[i]) {
+      button.classList.add("mission-locked");
+      button.append(armoryImage("lock","mission-lock"));
+      button.setAttribute("aria-label",target.name+"，未解锁，可预览");
+    }
     button.onclick=()=>{
       if(target.id===selected.id)return;
       const url=new URL(location.href);
@@ -599,7 +606,10 @@ if (openingPicker) {
       }else button.removeAttribute("aria-current");
     });
     $("map").setAttribute("aria-label",selected.name+"立体地图预览");
-    $("deploy").setAttribute("aria-label","进入"+selected.name+"驻防");
+    const deploy = $<HTMLButtonElement>("deploy");
+    deploy.disabled = !unlocked[missions.indexOf(selected)];
+    deploy.textContent = deploy.disabled ? "未解锁" : "开始游戏";
+    deploy.setAttribute("aria-label",deploy.disabled ? "通关上一关后解锁" : "进入"+selected.name+"驻防");
     for(const [id,target] of [["previous-map",neighbors[0]],["next-map",neighbors[1]]] as const){
       const link=$(id) as HTMLAnchorElement;
       const dest=new URL(url);
