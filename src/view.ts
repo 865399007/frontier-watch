@@ -426,7 +426,7 @@ export class View {
     };
     const isTown = () => this.host.classList.contains("town-open");
     const isPreview = () => this.host.classList.contains("mission-home") && !isTown();
-    const minMapZoom = () => isTown() ? 1.20 : 0.88;
+    const minMapZoom = () => isTown() ? 1.22 : 0.90;
     const controls = () => isTown() ? this.townControls : this.battleControls;
     const update = () => {
       if (!isTown()) this.updateCamera(this.host.clientWidth / this.host.clientHeight);
