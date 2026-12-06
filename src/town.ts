@@ -1312,9 +1312,12 @@ export function makeTown() {
   const arsenal=house(16,-4.8,5.0,2.86,true);
   box(arsenal,"#a05540",0,4.31,0,3.38,.96,1.78);
   roof(arsenal,4.65,2.82,4.72,1.02,roofColors);
+  // Close the back of the yard behind the hall, clear of its stone plinth.
+  box(arsenal,stone,0,.55,-2.65,8.04,1.1,.34);
+  box(arsenal,"#566866",0,1.14,-2.65,8.18,.15,.48);
   for(const side of [-1,1]){
-    box(arsenal,stone,side*3.85,.55,.72,.34,1.1,4.48);
-    box(arsenal,"#566866",side*3.85,1.14,.72,.48,.15,4.55);
+    box(arsenal,stone,side*3.85,.55,.24,.34,1.1,5.44);
+    box(arsenal,"#566866",side*3.85,1.14,.29,.48,.15,5.40);
     box(arsenal,stone,side*2.66,.54,2.90,2.66,1.08,.34);
     box(arsenal,"#566866",side*2.66,1.11,2.90,2.8,.14,.48);
     box(arsenal,vermilion,side*1.23,1.12,2.90,.24,2.24,.26);
