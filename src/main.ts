@@ -305,6 +305,11 @@ $("catalog").onclick = async (e) => {
     }
   }
   menu.act(game,action);
+  const built = game.slots[slot];
+  if (built && (built !== tower || action === "upgrade") && built.branch === undefined) {
+    if (built.level < 3) void loadTowerTier(built.type,built.level+1).catch(()=>{});
+    else for (const branch of [0,1] as const) void loadTowerTier(built.type,4,branch).catch(()=>{});
+  }
   refresh();
 };
 $("intel").onclick = () => {
@@ -764,6 +769,14 @@ await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame
 last = performance.now();
 $("map").inert = false;
 $("startup").remove();
+if (!openingPicker) {
+  void (async () => {
+    for (const type of Object.keys(towers) as TowerId[]) {
+      await new Promise<void>(resolve => setTimeout(resolve,80));
+      await loadTowerTier(type,2).catch(()=>{});
+    }
+  })();
+}
 requestAnimationFrame(frame);
 
 }
