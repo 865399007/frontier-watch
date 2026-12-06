@@ -17,10 +17,12 @@ export function bestStars(platform:PlatformAdapter, id:string, d:Difficulty) {
 }
 export function difficultyOpen(platform:PlatformAdapter, d:Difficulty) {
   return difficulties.slice(0,difficulties.indexOf(d)).every(previous =>
-    missions.every(m => bestStars(platform,m.id,previous) > 0));
+    missions.slice(0,10).every(m => bestStars(platform,m.id,previous) >= 3));
 }
 export function levelOpen(platform:PlatformAdapter, id:string, d:Difficulty) {
   const i = missions.findIndex(m => m.id === id);
+  const previous = difficulties[difficulties.indexOf(d)-1];
+  if (previous && bestStars(platform,id,previous) < 1) return false;
   return i >= 0 && difficultyOpen(platform,d) && (i === 0 || bestStars(platform,id,d) > 0 ||
     bestStars(platform,missions[i-1].id,d) > 0);
 }

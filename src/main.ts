@@ -429,7 +429,7 @@ function show(id: string) {
     (id === "campaign"
       ? openingPicker ? "" : '<button class="secondary" data-action="back">返回</button>'
       : id === "result"
-        ? (game.stars && nextMission
+        ? (game.stars && nextMission && levelOpen(platform,nextMission.id,battleDifficulty)
             ? '<button class="primary" data-level="' +
               nextMission.id +
               '">下一关 · ' +
@@ -594,7 +594,7 @@ if (openingPicker) {
     button.disabled = !available;
     if (!available) {
       button.append(armoryImage("lock","difficulty-lock"));
-      button.title = "通关" + difficultyName[difficulties[difficulties.indexOf(d)-1]] + "全部关卡后解锁";
+      button.title = "通关" + difficultyName[difficulties[difficulties.indexOf(d)-1]] + "前十关全部三星后解锁";
       button.setAttribute("aria-label",difficultyName[d]+"，"+button.title);
     }
     button.onclick = () => {
@@ -654,7 +654,7 @@ if (openingPicker) {
     const deploy = $<HTMLButtonElement>("deploy");
     deploy.disabled = !levelOpen(platform,selected.id,difficulty);
     deploy.textContent = deploy.disabled ? "未解锁" : "开始游戏";
-    deploy.setAttribute("aria-label",deploy.disabled ? "通关上一关后解锁" : "进入"+selected.name+"驻防");
+    deploy.setAttribute("aria-label",deploy.disabled ? "本关尚未解锁" : "进入"+selected.name+"驻防");
     for(const [id,target] of [["previous-map",neighbors[0]],["next-map",neighbors[1]]] as const){
       const link=$(id) as HTMLAnchorElement;
       const dest=new URL(url);
