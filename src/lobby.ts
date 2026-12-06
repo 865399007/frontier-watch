@@ -92,7 +92,9 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
     const selected = pages.find(page => page.id === route + "-page")?.id ?? "town-page";
     for (const page of pages) page.hidden = page.id !== selected;
     back.hidden = selected === "town-page";
-    home.classList.toggle("armory-route",selected==="shop-page" || selected==="tech-page");
+    const hallOpen = selected === "shop-page" || selected === "tech-page";
+    home.classList.toggle("armory-route", hallOpen);
+    home.parentElement!.classList.toggle("hall-open", hallOpen);
     home.parentElement!.classList.toggle("town-open", selected === "town-page");
     home.parentElement!.classList.toggle("lobby-subpage", selected !== "battle-page");
     const title = selected === "battle-page" ? "选择关卡" : home.querySelector("#" + selected + " h1")!.textContent;
