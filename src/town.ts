@@ -1836,9 +1836,14 @@ export function makeTown() {
   }
   // Window light from the southwest homes falls on the lane below the trees.
   lightPool(-17.6,10.2,3.8);
-  for(const [x,z,power] of [[-3,-3,26],[4,4,30],[-4,7,20],[0,-15.8,23],[0,22,28],[16,-2,32],
-    [-18,-8,27],[17,-12.5,26],[17,10.6,31]]){
-    const flame=new T.PointLight(0xffbb70,power,13,2);flame.position.set(x,3.8,z);nightLights.add(flame);
+  // Facade lamps sit below their eaves and illuminate only the adjacent lane.
+  // The elevated lights serve the open square, palace stairs and main gate.
+  for(const [x,y,z,power,range] of [
+    [-3,3.8,-3,26,13],[4,3.8,4,30,13],[-4,3.8,7,20,13],[0,3.8,-15.8,23,13],
+    [0,3.8,22,28,13],[17,3.8,-12.5,26,13],
+    [-17.65,1.12,-8.55,5,4.2],[16,1.65,-2.05,9,5.4],[15.9,1.18,10.4,6,4.6]
+  ]){
+    const flame=new T.PointLight(0xffbb70,power,range,2);flame.position.set(x,y,z);nightLights.add(flame);
   }
   const shirts=["#587f76","#a7614e","#6e7793","#ad894f","#7f9161","#a37484"];
   const models=shirts.map((c,i)=>civilian(c,i%2===0,i));
