@@ -43,7 +43,9 @@
   position:static;padding:6px 9px;min-height:34px;font-size:14px;white-space:nowrap;
 }
 #battle-page .mission-rail {
-  position:absolute;left:69%;right:var(--right);top:calc(var(--top) + 52px);bottom:var(--top);
+  position:absolute;
+  left:68%;right:max(var(--right),5%);top:40%;
+  height:min(58%,560px);transform:translateY(-50%);
   display:flex;flex-direction:column;padding:clamp(9px,1.2vw,18px);
   border:1px solid #81978b80;border-radius:12px;background:rgba(211,225,217,.54);
   box-shadow:0 4px 16px #33453816;pointer-events:auto;
