@@ -131,7 +131,15 @@ function dressing(weights:SeasonWeights) {
   trails.receiveShadow=true;terrainDetails.add(trails);
   // Broad basal leaves and upright flower spikes distinguish these herbs from grain.
   const herbs=new T.Group();
-  for(const [x,z] of [[44.1,10.7],[46.5,11.2],[37.6,6.8],[-43.7,4.8],[-44.6,6.0],[-42.9,-2.6]]){
+  const patches=[[44.1,10.7],[46.5,11.2],[37.6,6.8],[-43.7,4.8],[-44.6,6.0],[-42.9,-2.6]];
+  // The two meadows between the valley river and the west gate lane.
+  // Measure from the curving bank so the clumps follow the dry shoulder.
+  const meadowPatches=[
+    [-3.6,1.8],[-1.4,3.1],[.3,2.2],[2.8,3.7],[4.1,2.9],[5.7,1.6],
+    [10.9,3.7],[12.2,4.8],[13.5,3.6],[15.1,2.1],[16.7,3.0],[19.2,4.2],
+  ];
+  for(const [z,inset] of meadowPatches)patches.push([mountainRiverX(z)+mountainRiverHalf(z)+inset,z]);
+  for(const [x,z] of patches){
     for(let i=0;i<4;i++){
       const a=i*2.4+x,px=x+.46*Math.cos(a),pz=z+.38*Math.sin(a);
       for(let j=0;j<5;j++){
@@ -141,7 +149,8 @@ function dressing(weights:SeasonWeights) {
       }
       const h=.43+.08*i;
       beam(herbs,"#698552",[px,.07,pz],[px+.05,h,pz],.034);
-      for(let j=0;j<3;j++)rock(herbs,x>0?"#ac88bd":"#e8d092",px+.05,h+j*.066,pz,.078-j*.014,.068,.074-j*.012);
+      const blossom=x>0 || (x>-40 && Math.sin(z)>0)?"#ac88bd":"#e8d092";
+      for(let j=0;j<3;j++)rock(herbs,blossom,px+.05,h+j*.066,pz,.078-j*.014,.068,.074-j*.012);
     }
   }
   terrainDetails.add(seasonBatch(batch(herbs),"grove",weights));
