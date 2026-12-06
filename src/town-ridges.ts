@@ -15,7 +15,7 @@ export const ridges:Ridge[]=[
   {x:40.5,z:-42.9,w:10.5,d:11.4,h:10.35,lean:2,s:6,palette:2},
   {x:45.3,z:-17.9,w:7.8,d:6.0,h:12.4,lean:-1.3,s:3.3,palette:0},
   {x:48.8,z:-28,w:6.5,d:9.5,h:7.1,lean:1.5,s:1,palette:2},
-  {x:51.4,z:25.2,w:4,d:6.3,h:4.1,lean:1.1,s:5,palette:2},
+  {x:52.9,z:20.9,w:1.28,d:1.55,h:2.5,lean:1.0,s:5,palette:2},
   {x:-47.7,z:21.9,w:4.4,d:9.05,h:4.9,lean:-.4,s:3,palette:1},
   {x:-47.0,z:-16,w:6.1,d:11.35,h:7.85,lean:-.85,s:6,palette:1},
 ];
