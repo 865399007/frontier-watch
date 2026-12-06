@@ -265,3 +265,23 @@
   #home-medals .chest {width:26px}
   #deploy {min-width:0;min-height:34px;padding:5px 12px;font-size:16px}
 }
+
+@media (min-width: 1024px) and (min-height: 600px) {
+  #battle-page {
+    --rail-width: clamp(236px, 20vw, 310px);
+    --column-gap: clamp(16px, 1.5vw, 28px);
+    --outer-margin: max(3%, calc((100% - 105dvh - var(--column-gap) - var(--rail-width)) / 2));
+    --preview-right: calc(var(--outer-margin) + var(--rail-width) + var(--column-gap));
+    --controls-bottom: max(var(--top), calc(34% - 150px));
+  }
+  #previous-map, #battle-page .preview-footer { left: var(--outer-margin) }
+  #next-map, #battle-page .preview-footer { right: var(--preview-right) }
+  #battle-page .preview-footer { gap: 4px }
+  #battle-page .mission-rail {
+    left: auto;
+    right: var(--outer-margin);
+    width: var(--rail-width);
+    top: max(10%, calc(100% - var(--controls-bottom) - 660px));
+    padding: 12px;
+  }
+}
