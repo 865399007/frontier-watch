@@ -1723,10 +1723,7 @@ export function makeTown() {
   }
   // Small groves on the dry inner bank, with an open approach to the east gate.
   for(const [z,offset,size,kind] of [
-    [-19.1,.10,.74,"spire"],[-16.9,-.08,.88,"broadleaf"],[-13.2,.14,.71,"spire"],
-    [-10.5,-.12,.84,"broadleaf"],[-8.6,.18,.67,"spire"],[-5.2,-.08,.79,"spire"],
-    [4.9,.10,.76,"broadleaf"],[7.3,-.16,.70,"spire"],[11.4,.14,.90,"broadleaf"],
-    [13.6,-.12,.72,"spire"],[16.7,.09,.82,"spire"],[19.2,-.07,.75,"broadleaf"],
+    [-16.9,-.08,.88,"broadleaf"],[-13.2,.14,.71,"spire"],[11.4,.14,.90,"broadleaf"],
   ] as const){
     const bankEdge=eastMoatX(z)-mountainRiverHalf(z)*.70;
     const x=(wallSpan+1.15+bankEdge)/2+offset;
