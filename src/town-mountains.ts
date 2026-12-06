@@ -4,7 +4,7 @@ import { mountainMist } from "./town-mist";
 import { riverSurface, cascadeSurface, mountainRiverHalf } from "./town-water";
 export { mountainRiverHalf } from "./town-water";
 import * as T from "three";
-import { batch, beam, boulder, box } from "./art";
+import { batch, beam, boulder, box, cyl } from "./art";
 import { addTownCropBed, type CropStage } from "./town-crops";
 import { addValleyMine } from "./town-mine";
 import { ridges, ridgeGeometry, rockSpurs, waterfallLedge } from "./town-ridges";
@@ -131,6 +131,23 @@ function dressing(weights:SeasonWeights) {
   const crops=new T.Group();
   for(const [x,z,a,t] of mountainFields)addTownCropBed(crops,x,z,t,a);
   terrainDetails.add(seasonBatch(batch(crops),"crop",weights));
+  for(const [x,z,yaw,coat] of [[37.7,10.3,.18,"#99583c"],[48.7,17.7,-.34,"#52736c"],[42.2,24.1,.29,"#876541"]] as const){
+    const figure=new T.Group();
+    figure.position.set(x,.12,z);figure.rotation.y=yaw;
+    box(figure,"#765437",0,.89,0,.11,1.78,.12);
+    box(figure,"#86623e",0,1.28,0,1.48,.09,.10);
+    cyl(figure,coat,0,1.09,0,.20,.28,.49,7);
+    cyl(figure,"#b69559",0,.97,0,.25,.25,.055,7);
+    for(const side of [-1,1]){
+      box(figure,coat,side*.35,1.28,0,.40,.19,.21).rotation.z=-side*.08;
+      for(let i=0;i<3;i++)
+        beam(figure,"#d7b96c",[side*.54,1.29,0],[side*(.71+.03*i),1.22+i*.055,.035*i],.045);
+    }
+    cyl(figure,"#cdac66",0,1.58,0,.18,.14,.32,8);
+    cyl(figure,"#ac8046",0,1.81,0,.045,.36,.20,9);
+    box(figure,"#99503b",0,1.47,.03,.32,.075,.29);
+    g.add(figure);
+  }
   const mining=new T.Group();mining.position.set(27.0,0,3.85);addValleyMine(mining);g.add(mining);
   const cross=westGateZ, mid=timberMid, span=timberSpan, rise=timberDeck;
   for(let i=0;i<24;i++){
