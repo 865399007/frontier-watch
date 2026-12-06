@@ -131,12 +131,12 @@ function dressing(weights:SeasonWeights) {
   trails.receiveShadow=true;terrainDetails.add(trails);
   // Broad basal leaves and upright flower spikes distinguish these herbs from grain.
   const herbs=new T.Group();
-  const patches=[[44.1,10.7],[46.5,11.2],[37.6,6.8],[-43.7,4.8],[-44.6,6.0],[-42.9,-2.6]];
+  const patches=[[44.1,10.7],[46.5,11.2],[37.6,6.8],[-42.9,-2.6]];
   // The two meadows between the valley river and the west gate lane.
   // Measure from the curving bank so the clumps follow the dry shoulder.
   const meadowPatches=[
-    [-3.6,1.8],[-1.4,3.1],[.3,2.2],[2.8,3.7],[4.1,2.9],[5.7,1.6],
-    [10.9,3.7],[12.2,4.8],[13.5,3.6],[15.1,2.1],[16.7,3.0],[19.2,4.2],
+    [-3.6,1.8],[.3,2.2],[4.1,2.9],
+    [10.9,3.7],[15.1,2.1],[19.2,4.2],
   ];
   for(const [z,inset] of meadowPatches)patches.push([mountainRiverX(z)+mountainRiverHalf(z)+inset,z]);
   for(const [x,z] of patches){
