@@ -11,7 +11,7 @@
   box-shadow:0 5px 18px #33453838;
 }
 #mission-home :is(#shop-page,#tech-page,#hero-page) h1 {
-  position:relative;align-self:flex-start;flex:none;min-height:0;margin:-1.1em 0 .3em .6em;
+  position:relative;align-self:flex-start;flex:none;min-height:0;margin:-1.1em 0 .3em 0;
   padding:.12em 1em .2em;letter-spacing:.16em;color:#fff4d7;border:2px solid #bea776;border-radius:22px 9px;
   background:#36564f;box-shadow:inset 0 0 0 2px #96afa0,0 3px 5px #58462f50;
   font:700 clamp(21px,4.6dvh,42px)/1.35 "Town Sign Song",SimSun,serif;
@@ -147,13 +147,45 @@
   #mission-home #shop-page > h1 {margin-bottom:12px}
 }
 
-#mission-home #tech-page .page-content:has(.armory-equipment:not([hidden])) {
-  overflow:clip;padding-block:1px 2px;
+#mission-home #tech-page .page-content {
+  flex:1;display:flex;flex-direction:column;overflow:clip;padding-block:1px 4px;
+  container-type:size;
+}
+#tech-page .armory-head {flex:none}
+#tech-page .armory-equipment:not([hidden]) {
+  flex:1;min-height:0;grid-template-rows:auto minmax(0,1fr);
+}
+#tech-page .armory-equipment .armory-altar {
+  display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;
+}
+#tech-page .armory-levels {
+  width:100%;gap:clamp(4px,1cqw,10px);margin:0;
+}
+#tech-page .armory-levels button {
+  flex:0 1 46px;min-width:0;
+}
+#tech-page .armory-research:not([hidden]) {
+  flex:1;min-height:0;display:flex;flex-direction:column;
+}
+#tech-page .tech-tree-board {flex:1;min-height:0;margin-bottom:3px;padding-block:3px}
+#tech-page .tech-tree-node {max-width:90%;height:clamp(23px,13cqh,56px)}
+#tech-page .tech-tower-choice {height:clamp(26px,13cqh,44px)}
+#tech-page .tech-tower-choice .tech-tree-tower-art {height:100%}
+#tech-page .tech-tree-detail {min-height:0;padding-block:2px}
+#tech-page .tech-tree-feedback {margin:0}
+@container (max-height:260px) {
+  #tech-page .armory-head {margin-bottom:3px;padding-block:0 3px}
+  #tech-page .tech-tree-header {margin-bottom:4px}
+  #tech-page .tech-tree-branches {gap:2px}
+  #tech-page .tech-tree-node {height:clamp(21px,10cqh,26px)}
+  #tech-page .tech-tree-action {min-height:28px}
+  #tech-page .tech-tree-detail > img {width:24px;height:24px}
+  #tech-page .tech-tree-lane-name {line-height:12px;margin-bottom:1px}
+
 }
 #tech-page:has(.armory-equipment:not([hidden])) .armory-head {margin-bottom:4px;padding-block:1px 4px}
 #tech-page .armory-towers {margin-bottom:4px}
 #tech-page .armory-altar {padding-block:4px}
-#tech-page .armory-levels {margin-bottom:3px}
 @media(max-height:500px) {
   #tech-page .armory-tower-choice {height:clamp(26px,9dvh,40px)}
   #tech-page .armory-altar-tower {height:clamp(38px,16dvh,72px)}

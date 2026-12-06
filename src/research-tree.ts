@@ -104,7 +104,6 @@ export function setupResearchTree(host:HTMLElement,icons:Record<string,string>,b
     host.append(status);
     status.textContent=notice;
     if(focusNode&&selected){
-      if(window.innerHeight<360)info.scrollIntoView({block:"nearest"});
       host.querySelector<HTMLButtonElement>(`[data-tech-track="${selected.track}"][data-tech-rank="${selected.level}"]`)?.focus({preventScroll:true});
     }
   }
