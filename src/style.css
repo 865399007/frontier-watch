@@ -721,3 +721,15 @@ dialog::backdrop {
   .wave-action { bottom: var(--bottom) }
   #map-tip { bottom: var(--bottom); left: 50%; right: auto; transform: translateX(-50%); max-width: 32% }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  #modal.victory h2 {animation: victory-reveal .38s ease-out both}
+  #modal.victory .stars span {display:inline-block;animation:victory-reveal .42s ease-out .15s both}
+  #modal.victory .stars span:nth-child(2) {animation-delay:.33s}
+  #modal.victory .stars span:nth-child(3) {animation-delay:.51s}
+}
+@keyframes victory-reveal {
+  from {opacity:0;transform:translateY(.4em) scale(.8)}
+  70% {opacity:1;transform:translateY(-.05em) scale(1.08)}
+  to {opacity:1;transform:none}
+}

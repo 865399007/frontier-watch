@@ -25,8 +25,9 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
     home.querySelector("#home-name")!.textContent=target.name;
     medals.replaceChildren();
     const key = recordKey(target.id,difficulty);
-    const best = bestStars(platform,target.id,difficulty);
-    const mask = readArmory().claimedChests[key] ?? 0;
+    const armory = readArmory();
+    const best = Math.max(bestStars(platform,target.id,difficulty), armory.clears[key] ?? 0);
+    const mask = armory.claimedChests[key] ?? 0;
     for (let i = 1; i <= starChests.length; i++) {
       const b = document.createElement("button");
       const claimed = Boolean(mask & (1 << (i-1)));
@@ -43,8 +44,13 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
         let message = claimed ? "已领取：" + contents : "达到 " + i + " 星可领取：" + contents;
         if (ready) {
           b.disabled = true;
-          const claim = () => changeArmory(a => claimStarChest(a,key,i,bestStars(platform,target.id,difficulty)));
-          const paid = navigator.locks ? await navigator.locks.request("frontier-star-chests",claim) : claim();
+          const claim = () => changeArmory(a => claimStarChest(a,key,i,Math.max(bestStars(platform,target.id,difficulty),a.clears[key] ?? 0)));
+          let paid;
+          try {
+            paid = navigator.locks ? await navigator.locks.request("frontier-star-chests",claim) : claim();
+          } catch {
+            paid = claim();
+          }
           message = paid ? "已领取：" + contents : "领取未成功，请检查存档后重试。";
           setPreview(target,difficulty);
           refreshArmory();
