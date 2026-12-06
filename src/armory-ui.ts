@@ -67,6 +67,13 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
   overlay.setAttribute("aria-labelledby","armory-detail-title");
   const home=document.getElementById("mission-home")!;
   home.append(overlay,status);
+  overlay.append(panel);
+  overlay.addEventListener("click",event=>{
+    if(event.target!==overlay)return;
+    const bounds=overlay.getBoundingClientRect();
+    if(event.clientX<bounds.left || event.clientX>=bounds.right ||
+       event.clientY<bounds.top || event.clientY>=bounds.bottom)overlay.close();
+  });
   let toastTimer=0;
   function notify(message:string){
     window.clearTimeout(toastTimer);
@@ -77,7 +84,6 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
     const heading=element("h2",title,"armory-detail-title");
     heading.id="armory-detail-title";
     panel.replaceChildren(heading,...body);
-    overlay.replaceChildren(iconButton("关闭详情","close",()=>overlay.close(),{className:"armory-close"}),panel);
     if(!overlay.open)overlay.showModal();
   }
   window.addEventListener("hashchange",()=>{if(overlay.open)overlay.close();status.hidden=true;});

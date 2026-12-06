@@ -163,12 +163,11 @@ body #shop-page .armory-welcome img{width:36px;height:36px}
   color:#4e392a;background:linear-gradient(155deg,#f6ebd1 0 65%,#e3d2af 66%);
   box-shadow:inset 0 0 0 3px #c4a483,0 12px 40px #25191185;
   border:1px solid #8d6c50;border-radius:5px;padding:13px 15px 16px;
-  width:min(430px,85vw);max-height:82dvh;overflow:auto;text-align:center;
+  width:min(320px,80vw);max-height:82dvh;overflow:auto;text-align:center;
 }
 .armory-overlay::backdrop{background:#3d342ba7}
-.armory-overlay .armory-close{position:absolute;right:6px;top:6px;width:36px;min-height:36px;padding:1px;background:#506667}
-.armory-overlay h2{margin:4px 32px 8px;font:700 19px Georgia,"Microsoft YaHei",serif}
-.armory-overlay p{color:#654a33;font-size:.9rem;line-height:1.55}
+.armory-overlay h2{margin:2px 0 6px;font:700 19px Georgia,"Microsoft YaHei",serif}
+.armory-overlay p{margin:6px 0;color:#654a33;font-size:.9rem;line-height:1.55}
 .armory-detail-art{width:100px;height:100px;max-height:29dvh;object-fit:contain}
 .armory-toast{
   position:absolute;z-index:20;bottom:max(var(--bottom),12px);left:50%;transform:translateX(-50%);
@@ -251,7 +250,7 @@ body #shop-page .armory-welcome img{width:36px;height:36px}
 }
 #tech-page .armory-socket {background:radial-gradient(ellipse,#4e6855,#263c34);border:1px solid #bba470;box-shadow:inset 0 0 0 4px #a997662b}
 #tech-page .armory-socket small {background:#f2e5c3}
-.armory-detail-art {width:132px;height:132px}
+.armory-overlay .armory-detail-art {width:clamp(64px,16dvh,88px);height:clamp(64px,16dvh,88px)}
 @media(max-width:800px){
   #shop-page .armory-shelf:has([data-gem]),#shop-page .armory-shelf:has([data-supply]){grid-template-columns:repeat(2,minmax(0,1fr))}
 }
