@@ -4,8 +4,8 @@
 }
 #mission-home :is(#shop-page,#tech-page,#hero-page):not([hidden]) {
   --jade:#36564f; --paper:#d3e1d9; --gold:#bea776; --ink:#304d4b;
-  position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(78%,1060px);height:auto;max-height:74%;
-  display:flex;flex-direction:column;overflow:visible;padding:clamp(12px,2.8dvh,27px) clamp(12px,2vw,36px);
+  position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(calc(73% * 2 / 3),600px);height:min(74%,680px);
+  display:flex;flex-direction:column;overflow:visible;padding:clamp(10px,2dvh,18px) clamp(12px,1.5vw,22px);
   border:2px solid #81978b;border-radius:12px;
   color:var(--ink);background:rgba(211,225,217,.96);
   box-shadow:0 5px 18px #33453838;
@@ -71,7 +71,7 @@
 #mission-home #shop-page :is(.armory-tile h2,.armory-catalog-tower,.armory-draw-sign) {color:#304d4b;text-shadow:none}
 #mission-home #shop-page :is(.item-effect,.armory-draw-sign small) {color:#375256}
 @media(max-height:460px){
-  #mission-home :is(#shop-page,#tech-page,#hero-page):not([hidden]){width:84%;max-height:75%;padding:10px 14px}
+  #mission-home :is(#shop-page,#tech-page,#hero-page):not([hidden]){height:75%}
   #mission-home #hero-page article{padding:8px}
 }
 
@@ -101,17 +101,13 @@
   width:100%;height:100%;object-fit:contain;
 }
 
-#mission-home #shop-page:not([hidden]) {
-  width:min(calc(73% * 2 / 3),600px);
-  padding:clamp(10px,2dvh,18px) clamp(12px,1.5vw,22px);
-}
 #mission-home #shop-page .armory-shelf {gap:6px}
 #mission-home #shop-page .armory-shelf .armory-tile {
   padding:6px;gap:2px 6px;grid-template-columns:minmax(44px,34%) minmax(0,1fr);
 }
 #mission-home #shop-page .armory-draw {gap:2px;padding:5px}
 @media(max-height:460px),(max-width:760px) {
-  #mission-home #shop-page:not([hidden]) {width:min(calc(80% * 2 / 3),600px);padding:8px 10px}
+  #mission-home :is(#shop-page,#tech-page,#hero-page):not([hidden]) {width:min(calc(80% * 2 / 3),600px);padding:8px 10px}
 }
 #mission-home #shop-page .armory-tile-actions {flex-wrap:wrap}
 @media (max-width:980px) {
