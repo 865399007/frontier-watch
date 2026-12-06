@@ -11,7 +11,7 @@ import rally from "./items/rally.webp";
 import slow from "./items/slow.webp";
 import jade from "./items/jade.webp";
 import ticket from "./items/ticket.webp";
-import chest from "./items/chest.webp";
+import chest from "./chest.svg";
 
 const paintedItems = { power, tempo, sight, armor, flame, splash, repair, rally, slow, jade, ticket, chest } as const;
 
