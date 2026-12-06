@@ -537,7 +537,7 @@ test("主城四季依次轮换，手选季节在刷新后保持",()=>{
   const calendar=new TownCalendar({},start);
   for(let i=0;i<=4;i++){
     const t=start+i*seasonDuration;
-    calendar.update(t);calendar.update(t+1800);
+    calendar.update(t);calendar.update(t+800);
     assert.equal(calendar.current,i%4);assert.equal(calendar.weights.value.getComponent(i%4),1);
   }
   const now=start+5*seasonDuration;
@@ -552,12 +552,12 @@ test("主城四季依次轮换，手选季节在刷新后保持",()=>{
 test("换季中途改选时从当前画面过渡，损坏的设置回到春季",()=>{
   const now=1_800_000_000_000,calendar=new TownCalendar({mode:"other",epoch:-1},now);
   assert.equal(calendar.mode,"auto");assert.equal(calendar.current,0);
-  calendar.select("winter",now);calendar.update(now+900);
+  calendar.select("winter",now);calendar.update(now+400);
   const halfway=calendar.weights.value.clone();
   assert.ok(halfway.x>0 && halfway.w>0);
-  calendar.select("autumn",now+900);
+  calendar.select("autumn",now+400);
   assert.ok(halfway.equals(calendar.weights.value));
-  calendar.update(now+2700);
+  calendar.update(now+1200);
   assert.deepEqual(calendar.weights.value.toArray(),[0,0,1,0]);
 });
 

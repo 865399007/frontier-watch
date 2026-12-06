@@ -2040,7 +2040,7 @@ export function makeTown() {
   }
   function advanceTime(now:number){
     if(progress===target)return;
-    const duration=2000*Math.abs(target-from);
+    const duration=700*Math.abs(target-from);
     const fraction=T.MathUtils.smoothstep(now-started,0,duration);
     progress=T.MathUtils.lerp(from,target,fraction);
     paintTime(progress);

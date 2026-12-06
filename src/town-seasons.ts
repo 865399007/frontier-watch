@@ -5,7 +5,7 @@ export const seasonIds=["spring","summer","autumn","winter"] as const;
 type SeasonMode="auto"|typeof seasonIds[number];
 export type SeasonWeights={value:T.Vector4};
 export const seasonDuration=4*60_000;
-const transition=1800;
+const transition=800;
 const isMode=(mode:unknown):mode is SeasonMode=>mode==="auto" || seasonIds.some(id=>id===mode);
 const vector=(index:number)=>new T.Vector4(0,0,0,0).setComponent(index,1);
 
