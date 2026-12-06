@@ -2118,6 +2118,7 @@ export function makeTown() {
   }
   // A long viewing distance keeps the side walls nearly parallel in the overview.
   let lightingReady:Promise<void>|undefined;
+  const phoneLandscape = matchMedia("(max-height: 540px) and (pointer: coarse), (max-width: 960px) and (max-height: 500px)");
   const render = (renderer:T.WebGLRenderer,dt:number,pageHeight:number,
     {angle,zoomCenter,camera}: {angle:number; zoomCenter:T.Vector2; camera:T.PerspectiveCamera})=>{
     advanceTime(performance.now());seasons.update();
@@ -2153,7 +2154,14 @@ export function makeTown() {
     // Frame the walled town on the palace–gate axis.
     const distance=135, pitch=.64, radius=distance*Math.cos(pitch);
     const targetX=0, targetY=.70, targetZ=0;
-    const half=Math.max(57,w/Math.max(1,pageHeight-48)*34);
+    // Match the approved 844 × 390 framing, fitting both axes on larger displays.
+    const referenceHalfHeight = 34 * 390 / (390 - 48);
+    const referenceHalfWidth = referenceHalfHeight * 844 / 390;
+    const aspect = w / Math.max(1, pageHeight);
+    const half = phoneLandscape.matches
+      ? Math.max(57, w / Math.max(1, pageHeight - 48) * 34)
+      : Math.max(referenceHalfWidth, aspect * referenceHalfHeight);
+    const panHeight = phoneLandscape.matches ? h : h * aspect * referenceHalfHeight / half;
     const vertical=half*h/w, yaw=angle;
     camera.position.set(targetX+radius*Math.sin(yaw),targetY+distance*Math.sin(pitch),targetZ+radius*Math.cos(yaw));
     camera.lookAt(targetX,targetY,targetZ);
@@ -2161,7 +2169,7 @@ export function makeTown() {
     camera.far=distance+210;
     camera.fov=T.MathUtils.radToDeg(2*Math.atan(vertical/distance));
     const offsetX=zoomCenter.x*w*camera.zoom/2;
-    const offsetY=-zoomCenter.y*h*camera.zoom/2+(h-pageHeight)/2;
+    const offsetY=-zoomCenter.y*panHeight*camera.zoom/2+(h-pageHeight)/2;
     camera.setViewOffset(w,h,offsetX,offsetY,w,h);
     camera.updateProjectionMatrix();
     renderer.render(scene,camera);
