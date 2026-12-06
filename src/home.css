@@ -30,24 +30,31 @@
 }
 #previous-map { left: var(--left) }
 #next-map { right: 35% }
-#home-name {
-  position: absolute;
-  top: 28%;
-  left: 67%;
-  width: 31%;
-  margin: 0;
-  text-align: center;
-  font: bold clamp(22px, 6cqw, 34px) Georgia, SimSun, serif;
-  letter-spacing: .1em;
+#battle-page .preview-footer {
+  position:absolute;left:var(--left);right:35%;bottom:var(--top);
+  display:flex;align-items:center;justify-content:center;gap:clamp(10px,2vw,34px);
+  flex-wrap:wrap;row-gap:4px;
 }
-#home-medals, .launch-row {
-  position: absolute;
-  left: 67%;
-  width: 31%;
-  display: flex;
-  justify-content: center;
+#home-name {margin:0;font:bold clamp(16px,2.4vw,30px)/1.25 Georgia,SimSun,serif}
+#home-medals {display:flex;align-items:center;gap:clamp(1px,.5vw,9px)}
+#mission-home:has(#battle-page:not([hidden])) #return-town {
+  top:var(--top);right:var(--right);bottom:auto;left:auto;
 }
-#home-medals { top: 44%; gap: clamp(2px, 1cqw, 18px) }
+#battle-page .mission-rail {
+  position:absolute;left:69%;right:var(--right);top:calc(var(--top) + 52px);bottom:var(--top);
+  display:flex;flex-direction:column;padding:clamp(9px,1.2vw,18px);
+  border:1px solid #8eaaa3;border-radius:12px;background:#d9e6e0f2;
+  box-shadow:0 3px 12px #263e3d26;pointer-events:auto;
+}
+.mission-rail h2 {margin:0 0 8px;color:#2e4c4d;font:700 clamp(15px,2vw,22px)/1.3 Georgia,SimSun,serif}
+#mission-list {min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#859f96 transparent}
+#mission-list button {
+  display:block;width:100%;min-height:36px;margin:0 0 3px;padding:7px 10px;text-align:left;
+  color:#304d4b;background:transparent;border:1px solid transparent;border-bottom-color:#9fb6ad70;
+  font-size:clamp(13px,1.5vw,17px);
+}
+#mission-list button[aria-current] {border-color:#3b5955;border-radius:5px;background:#405f5c;color:#fff3d7}
+#mission-home #battle-page a {top:40%}
 #home-medals button {
   display: grid;
   justify-items: center;
@@ -62,13 +69,13 @@
   background: url('./chest.svg') center / contain no-repeat;
 }
 .earned .chest { filter: drop-shadow(0 0 3px #cdac55) }
-.launch-row { top: 67% }
+
 #deploy, #home-close {
   padding: 10px 24px;
   font-weight: bold;
 }
 #deploy {
-  min-width: 70%;
+  min-width: 7em;
   min-height: 46px;
   font: bold clamp(18px, 4.8cqw, 26px) Georgia, SimSun, serif;
   letter-spacing: .08em;
@@ -231,4 +238,11 @@
     color-mix(in srgb, #37465b var(--town-dusk, 0%), #f3f0d9),
     color-mix(in srgb, #1b283d var(--town-dusk, 0%), #dce5cf) 61%,
     color-mix(in srgb, #101a2c var(--town-dusk, 0%), #a5bda5));
+}
+
+@media (max-height:500px),(max-width:760px) {
+  #battle-page .preview-footer {gap:8px;bottom:max(4px,env(safe-area-inset-bottom))}
+  #home-medals button {min-width:26px;padding:2px;font-size:10px}
+  #home-medals .chest {width:26px}
+  #deploy {min-width:0;min-height:34px;padding:5px 12px;font-size:16px}
 }

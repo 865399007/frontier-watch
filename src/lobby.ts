@@ -110,7 +110,7 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
     for (const page of pages) page.hidden = page.id !== selected;
     const hallOpen=halls.some(hall=>!hall.hidden);
     back.hidden = selected === "town-page" || hallOpen;
-    sound.hidden=hallOpen;
+    sound.hidden=selected!=="town-page";
     home.classList.toggle("armory-route",selected==="shop-page" || selected==="tech-page");
     home.parentElement!.classList.toggle("town-open", ["town-page","hero-page","shop-page","tech-page"].includes(selected));
     home.parentElement!.classList.toggle("lobby-subpage", selected !== "battle-page");

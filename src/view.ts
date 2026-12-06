@@ -345,7 +345,8 @@ export class View {
     }
   }
   frameMissionPreview() {
-    this.camera.zoom = 0.765;
+    this.camera.zoom = 0.68;
+    this.battleControls.zoomCenter.y = -.19 / this.camera.zoom;
     this.battleControls.zoomCenter.x = 0.36 / this.camera.zoom;
     this.resize();
   }

@@ -573,12 +573,31 @@ if (openingPicker) {
   const setPreviewLabel=setupLobby(platform,view.icons);
   let selected=mission, generation=0;
   const adjacent=(offset:number)=>missions[(missions.indexOf(selected)+offset+missions.length)%missions.length];
+  const missionButtons=missions.map(target=>{
+    const button=document.createElement("button");
+    button.type="button";button.textContent=target.name;
+    button.onclick=()=>{
+      if(target.id===selected.id)return;
+      const url=new URL(location.href);
+      url.searchParams.delete("level");url.searchParams.set("preview",target.id);url.hash="battle";
+      history.pushState(null,"",url);
+      syncPreview();
+    };
+    $("mission-list").append(button);
+    return button;
+  });
   function syncPreview(){
     const url=new URL(location.href);
     selected=missions.find(m=>m.id===url.searchParams.get("preview"))??missions[0];
     const neighbors=[adjacent(-1),adjacent(1)];
     view.showPreview(selected,neighbors);
     setPreviewLabel(selected);
+    missionButtons.forEach((button,i)=>{
+      if(missions[i]===selected){
+        button.setAttribute("aria-current","true");
+        if(!$("battle-page").hidden)button.scrollIntoView({block:"nearest",inline:"nearest"});
+      }else button.removeAttribute("aria-current");
+    });
     $("map").setAttribute("aria-label",selected.name+"立体地图预览");
     $("deploy").setAttribute("aria-label","进入"+selected.name+"驻防");
     for(const [id,target] of [["previous-map",neighbors[0]],["next-map",neighbors[1]]] as const){
