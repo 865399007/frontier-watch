@@ -88,7 +88,9 @@
 }
 .earned .chest { filter: drop-shadow(0 0 3px #cdac55) }
 
-#deploy, #home-close {
+.claimed .chest { background-image: url("./chest-open.svg") }
+
+#deploy {
   padding: 10px 24px;
   font-weight: bold;
 }
@@ -99,14 +101,8 @@
   letter-spacing: .08em;
 }
 #mission-home :is(a, button):hover { filter: brightness(1.1) }
-#home-dialog { padding: 22px; text-align: center }
-#home-dialog h2 { font-family: Georgia, SimSun, serif; margin-top: 0 }
-#home-close {
-  color: #f9efcf;
-  background: var(--panel);
-  border: 1px solid var(--gold);
-  border-radius: 8px;
-}
+#home-dialog { width: fit-content; max-width: 88vw; padding: 18px 26px; text-align: center }
+#reward-message { margin: 0 }
 
 #return-town {
   position: absolute; left: var(--left); bottom: var(--top);

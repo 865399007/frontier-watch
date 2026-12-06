@@ -5,7 +5,7 @@ import { setupArmory } from "./armory-ui";
 import { researchBudget } from "./research";
 import { setupResearchTree } from "./research-tree";
 import { heroes, heroIds, selectedHero } from "./heroes";
-import { mission, missions } from "./missions";
+import { mission } from "./missions";
 import { PlatformAdapter } from "./platform";
 
 export function setupLobby(platform: PlatformAdapter, icons: Record<string, string>) {
@@ -14,14 +14,12 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
   const stars = (id: string) => platform.bestFor?.(id) ?? (id === mission.id ? platform.best : 0);
 
   const medals = home.querySelector("#home-medals")!;
-  const results = missions.map(m => m.name + "　" + stars(m.id) + " / 3 星");
-  function openPanel(title: string, rows: string[]) {
-    panel.querySelector("h2")!.textContent = title;
-    panel.querySelector(".panel-content")!.replaceChildren(...rows.map(text => {
-      const p = document.createElement("p"); p.textContent = text; return p;
-    }));
-    panel.showModal();
-  }
+  panel.addEventListener("click", event => {
+    if (event.target !== panel) return;
+    const rect = panel.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX >= rect.right ||
+        event.clientY < rect.top || event.clientY >= rect.bottom) panel.close();
+  });
   function setPreview(target:typeof mission){
     home.querySelector("#home-name")!.textContent=target.name;
     medals.replaceChildren();
@@ -32,7 +30,8 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
       const claimed = Boolean(mask & (1 << (i-1)));
       const ready = best >= i && !claimed;
       const label = i + " 星" + (claimed ? " · 已领" : ready ? " · 领取" : "");
-      b.className = ready ? "earned" : "";
+      b.classList.toggle("claimed", claimed);
+      b.classList.toggle("earned", ready);
       b.innerHTML = '<i class="chest" aria-hidden="true"></i><span>' + label + '</span>';
       const {jade,tickets} = starChests[i-1];
       const contents = jade + " 墨玉" + (tickets ? "、" + tickets + " 寻宝签" : "");
@@ -44,16 +43,12 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
           b.disabled = true;
           const claim = () => changeArmory(a => claimStarChest(a,target.id,i,stars(target.id)));
           const paid = navigator.locks ? await navigator.locks.request("frontier-star-chests",claim) : claim();
-          message = paid ? "已领取：" + contents : "未发放，请查看领取记录或检查存档。";
+          message = paid ? "已领取：" + contents : "领取未成功，请检查存档后重试。";
           setPreview(target);
           refreshArmory();
         }
-        openPanel(i + " 星宝箱", [message]);
-        const history = document.createElement("details");
-        const summary = document.createElement("summary");
-        summary.textContent = "战役记录";
-        history.append(summary, ...results.map(row => Object.assign(document.createElement("p"), {textContent:row})));
-        panel.querySelector(".panel-content")!.append(history);
+        panel.querySelector("#reward-message")!.textContent = message;
+        panel.showModal();
       };
       medals.append(b);
     }
@@ -146,6 +141,5 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
   }
   window.addEventListener("hashchange", displayRoute);
   displayRoute();
-  home.querySelector<HTMLButtonElement>("#home-close")!.onclick = () => panel.close();
   return setPreview;
 }
