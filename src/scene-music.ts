@@ -15,33 +15,28 @@ const scores = {
       [74,0,72,0,69,0,65,0],[65,0,67,0,70,0,0,0],
       [72,0,67,0,64,67,0,0],[69,0,64,0,61,0,0,0]],
   },
-  battle: {
-    bpm: 112, roots: [50,50,46,48,50,53,48,45],
-    melody: [[62,0,65,0,69,67,65,0],[62,0,0,65,69,0,72,0],
-      [70,0,65,0,62,0,65,0],[67,0,63,65,67,0,0,0],
-      [69,0,72,0,74,72,69,0],[72,0,69,0,65,0,69,0],
-      [67,0,70,0,72,0,67,0],[69,0,64,0,61,0,0,0]],
-  },
+
 };
 
 export class SceneMusic {
   private scene: MusicScene | null = null;
-  private townTrack?: HTMLAudioElement;
+  private tracks: Partial<Record<"market" | "battle", HTMLAudioElement>> = {};
   private bus?: GainNode;
   private timer?: number;
   private step = 0;
   private next = 0;
 
   set(ctx: AudioContext | undefined, scene: MusicScene | null) {
-    if (scene === "market" && ctx) {
-      if (!this.townTrack) {
-        this.townTrack = new Audio(new URL("./town-theme.mp3", import.meta.url).href);
-        this.townTrack.loop = true;
-        this.townTrack.volume = 0.45;
-      }
-      if (this.townTrack.paused) void this.townTrack.play().catch(() => {});
-    } else {
-      this.townTrack?.pause();
+    if (this.scene !== scene && (this.scene === "market" || this.scene === "battle")) {
+      this.tracks[this.scene]?.pause();
+    }
+    if (ctx && (scene === "market" || scene === "battle")) {
+      const track = this.tracks[scene] ??= new Audio(scene === "market"
+        ? new URL("./town-theme.mp3", import.meta.url).href
+        : new URL("./battle-theme.mp3", import.meta.url).href);
+      track.loop = true;
+      track.volume = 0.45;
+      if (track.paused) void track.play().catch(() => {});
     }
     if (scene === this.scene) return;
     window.clearInterval(this.timer);
@@ -53,7 +48,7 @@ export class SceneMusic {
       this.bus = undefined;
     }
     this.scene = scene;
-    if (!ctx || !scene || scene === "market") return;
+    if (!ctx || !scene || scene === "market" || scene === "battle") return;
     const bus = ctx.createGain();
     this.bus = bus;
     bus.connect(ctx.destination);
@@ -97,10 +92,6 @@ export class SceneMusic {
       if (note) voice(note, unit * 1.9, .32, "triangle", .065);
       if (slot % 2 === 0) voice(root + [0, 7, 12, 7][slot / 2], unit * 1.8, .21, "sine", .018);
       if (slot === 0 || slot === 6) voice(44, .16, .20, "sine", .008, 48);
-    } else {
-      if (note) voice(note, unit * 1.7, .28, "triangle", .035);
-      if (slot % 2 === 0) voice(root - (slot === 6 ? 5 : 12), unit * 1.6, .30, "triangle", .015);
-      if ([0,3,4,6].includes(slot)) voice(41, .17, slot === 0 ? .43 : .20, "sine", .005, 43);
     }
   }
 }
