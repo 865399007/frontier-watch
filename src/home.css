@@ -41,7 +41,7 @@
 #battle-page #deploy {width:clamp(112px,14vw,160px)}
 #home-medals {display:flex;align-items:center;gap:clamp(1px,.5vw,9px)}
 #battle-page #return-town {
-  position:static;padding:6px 9px;min-height:34px;font-size:14px;white-space:nowrap;
+  position:static;padding:6px 9px;min-height:34px;white-space:nowrap;
 }
 #battle-page .mission-rail {
   position:absolute;
@@ -97,6 +97,8 @@
 #deploy {
   min-width: 7em;
   min-height: 46px;
+}
+#battle-page .launch-row button {
   font: bold clamp(18px, 4.8cqw, 26px) Georgia, SimSun, serif;
   letter-spacing: .08em;
 }
@@ -278,7 +280,8 @@
   #battle-page .preview-footer {gap:2px}
   #home-medals button {min-width:26px;padding:2px;font-size:10px}
   #home-medals .chest {width:26px}
-  #deploy {min-width:0;min-height:34px;padding:5px 12px;font-size:16px}
+  #deploy {min-width:0;min-height:34px;padding:5px 12px}
+  #battle-page .launch-row button {font-size:16px}
 }
 
 @media (min-width: 1024px) and (min-height: 600px) {
