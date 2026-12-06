@@ -1602,8 +1602,28 @@ export function makeTown() {
   env.add(school);
   lane(15,17.85,6.55,3.72);
   buildingSign(scene,"私 塾","school-sign",15,2.12,15.24);
+  const schoolPeople=new T.Group();
+  const tutor=civilian("#485c64",false,1,true);
+  tutor.position.set(15,.15,16.02);
+  cyl(tutor,"#364246",0,1.10,-.015,.12,.16,.14,8);
+  beam(tutor,"#485c64",[-.17,.69,.015],[-.21,.64,.22],.11);
+  rock(tutor,"#bc8968",-.21,.65,.22,.06,.06,.06);
+  const reader=box(tutor,"#e5cf9e",-.19,.72,.24,.28,.032,.20);
+  reader.rotation.x=-.48;
+  const gesture=new T.Group();gesture.position.set(.16,.69,.015);
+  beam(gesture,"#485c64",[0,0,0],[.085,-.08,.18],.11);
+  rock(gesture,"#bc8968",.085,-.066,.21,.056,.059,.066);
+  beam(gesture,"#ac895f",[.085,-.066,.21],[.14,.14,.46],.026);
+  tutor.add(gesture);schoolPeople.add(tutor);
+  const pupils:T.Group[]=[];
+  const pupilCoats=["#84956d","#a8654d","#667f97","#ab8559"];
   for(const x of [14.22,16.03]){
     for(const z of [16.9,18.2]){
+      const pupil=civilian(pupilCoats[pupils.length],false,pupils.length,false,true);
+      pupil.scale.setScalar(.64+.02*pupils.length);
+      pupil.position.set(x,.32,z+.51);
+      pupil.rotation.y=Math.PI+Math.atan2(x-15,z+.51-16.02);
+      schoolPeople.add(pupil);pupils.push(pupil);
       box(env,wood,x,.53,z,1.42,.12,.65);
       for(const dx of [-.51,.51])box(env,wood,x+dx,.27,z,.13,.47,.49);
       box(env,"#b99062",x,.24,z+.51,1.12,.16,.27);
@@ -1702,6 +1722,7 @@ export function makeTown() {
   scene.add(seasonWeather(treeSites,weights,nightAmount,mountains.groundAt));
   const daylightPeople=new T.Group();
   daylightPeople.name="town-daylight-people";scene.add(daylightPeople);
+  daylightPeople.add(schoolPeople);
   const fishFromBank=addAnglers(daylightPeople,walking);
   const chopWood=makeWoodlot(daylightPeople,scene,walking);
   const workers = ([
@@ -2099,6 +2120,10 @@ export function makeTown() {
     swim(waterClock.value);
     mountains.update();
     if(daylightPeople.visible){chopWood(waterClock.value);fishFromBank(waterClock.value);}
+    if(daylightPeople.visible){
+      gesture.rotation.x=-.20-.28*Math.sin(waterClock.value*1.2);
+      pupils.forEach((p,i)=>p.rotation.x=.047*Math.sin(waterClock.value*1.5+i*1.8));
+    }
     if(daylightPeople.visible)workers.forEach((person,i)=>person.rotation.x=.065*Math.sin(waterClock.value*2.6+i*2.4));
     birds.update(waterClock.value);
     ridgeBirds.update(waterClock.value+5);
