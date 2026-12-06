@@ -621,7 +621,10 @@ function addRiver(env:T.Group, scene:T.Scene, night:{value:number},seasons:Seaso
     const next=downstream+center.distanceTo(previous);
     strip(downstream,next);
     downstream=next;previous=center;
-    const offset=new T.Vector3(dir.z,0,-dir.x).normalize().multiplyScalar(T.MathUtils.lerp(canalWidth(wallSpan),1.9+.25*Math.sin(t*7),T.MathUtils.smoothstep(t,0,.25)));
+    // Retain dry shoulders beside the sluice and at the tree-lined bend.
+    const setback=.31*Math.exp(-((t-.28)**2)/.012)+.63*T.MathUtils.smoothstep(t,.65,.90);
+    const width=T.MathUtils.lerp(canalWidth(wallSpan),1.9+.25*Math.sin(t*7),T.MathUtils.smoothstep(t,0,.25));
+    const offset=new T.Vector3(dir.z,0,-dir.x).normalize().multiplyScalar(width-setback);
     const left=center.clone().sub(offset),right=center.clone().add(offset);
     for(const p of [left,right]){
       const valleyBank=mountainRiverX(p.z)+mountainRiverHalf(p.z);
