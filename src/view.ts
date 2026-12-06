@@ -27,8 +27,9 @@ import {
   waves,
 } from "./data";
 import { makeMap } from "./map";
-const townHomeZoom = 1.76;
-const mapPanLimit = 0.18;
+const townHomeZoom = 1.24;
+const townHomeCenter = new T.Vector2(-0.025, 0.08);
+const overviewPanLimit = 0.18;
 const initialYaw = Math.atan2(30, 15);
 const battleYaw = -.012;
 
@@ -327,7 +328,7 @@ export class View {
   // Camera-space offsets in fractions of the unzoomed view's half extents.
   private battleControls = { angle: 0, zoomCenter: new T.Vector2(), camera: this.camera };
   private battleTransition: {start:number; duration:number; yawOffset:number; zoom:number; center:T.Vector2} | null = null;
-  private townControls = { angle: 0, zoomCenter: new T.Vector2(), camera: new T.PerspectiveCamera(20,1,1,650) };
+  private townControls = { angle: 0, zoomCenter: townHomeCenter.clone(), camera: new T.PerspectiveCamera(20,1,1,650) };
   private townReset?: { start: number; angle: number; zoom: number; center: T.Vector2 };
   private town?: ReturnType<typeof makeTown>;
   drawTown(delta: number, height: number) {
@@ -337,7 +338,7 @@ export class View {
       const remaining = 1 - progress;
       this.townControls.angle = reset.angle * remaining;
       this.townControls.camera.zoom = townHomeZoom + (reset.zoom - townHomeZoom) * remaining;
-      this.townControls.zoomCenter.copy(reset.center).multiplyScalar(remaining);
+      this.townControls.zoomCenter.copy(townHomeCenter).lerp(reset.center, remaining);
       if (remaining === 0) this.townReset = undefined;
     }
     (this.town ??= makeTown()).render(this.renderer, delta, height, this.townControls);
@@ -427,6 +428,10 @@ export class View {
     const isTown = () => this.host.classList.contains("town-open");
     const isPreview = () => this.host.classList.contains("mission-home") && !isTown();
     const minMapZoom = () => isTown() ? 0.82 : 0.75;
+    const limitPan = (center: T.Vector2, zoom: number) => {
+      const limit = overviewPanLimit + 0.7 * (1 - minMapZoom() / zoom);
+      center.clampScalar(-limit, limit);
+    };
     const controls = () => isTown() ? this.townControls : this.battleControls;
     const update = () => {
       if (!isTown()) this.updateCamera(this.host.clientWidth / this.host.clientHeight);
@@ -468,7 +473,7 @@ export class View {
           (((e.clientX - bounds.left) / bounds.width) * 2 - 1) * shift;
         const centerY = isTown() ? document.getElementById("town-page")!.clientHeight / 2 : bounds.height / 2;
         state.zoomCenter.y += 2 * (centerY - (e.clientY - bounds.top)) / bounds.height * shift;
-        state.zoomCenter.clampScalar(-mapPanLimit, mapPanLimit);
+        limitPan(state.zoomCenter, next);
         state.camera.zoom = next;
         update();
         if (this.aim) this.hover = this.point(e.clientX, e.clientY);
@@ -561,8 +566,8 @@ export class View {
         if (!isPreview()) {
           state.camera.zoom = T.MathUtils.clamp(pinch.zoom * dist(a, b) / pinch.span, minMapZoom(), 3);
           // Preserve the island origin's screen position while twisting and zooming.
-          state.zoomCenter.copy(pinch.center).multiplyScalar(pinch.zoom / state.camera.zoom)
-            .clampScalar(-mapPanLimit, mapPanLimit);
+          state.zoomCenter.copy(pinch.center).multiplyScalar(pinch.zoom / state.camera.zoom);
+          limitPan(state.zoomCenter, state.camera.zoom);
         }
         update();
         return;
@@ -576,7 +581,7 @@ export class View {
         } else {
           state.zoomCenter.x -= 2 * dx / (width * state.camera.zoom);
           state.zoomCenter.y += 2 * dy / (height * state.camera.zoom);
-          state.zoomCenter.clampScalar(-mapPanLimit, mapPanLimit);
+          limitPan(state.zoomCenter, state.camera.zoom);
         }
         lastX = e.clientX;
         lastY = e.clientY;
