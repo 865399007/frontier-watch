@@ -219,13 +219,11 @@ function refresh() {
   $("map-tip").hidden = !$("map-tip").textContent;
   if (game.ended && !saved) {
     saved = true;
-    if (!game.debugEnabled) {
-      if(game.stars) {
-        const previous=bestStars(platform,mission.id,battleDifficulty);
-        reward=changeArmory(a=>rewardBattle(a,scoreKey,game.stars,previous));
-      }
-      platform.save(game.stars,scoreKey);
+    if(game.stars) {
+      const previous=bestStars(platform,mission.id,battleDifficulty);
+      reward=changeArmory(a=>rewardBattle(a,scoreKey,game.stars,previous));
     }
+    platform.save(game.stars,scoreKey);
     show("result");
   }
 }
@@ -407,8 +405,7 @@ function show(id: string) {
       " / 10　历史最佳 " +
       platform.best +
       " 星</p>" +
-      (game.debugEnabled ? "<p>调试战斗不记战绩或发放珍宝阁奖励。</p>" :
-        reward ? `<p>珍宝阁奖励：墨玉 +${reward.jade} · 寻宝签 +${reward.tickets}</p>` :
+      (reward ? `<p>珍宝阁奖励：墨玉 +${reward.jade} · 寻宝签 +${reward.tickets}</p>` :
         game.stars && reward===false ? "<p>珍宝阁奖励未能写入，请检查浏览器存储。</p>" : "");
   } else if (id === "restart") {
     title = "重新驻防？";
