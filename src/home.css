@@ -10,12 +10,10 @@
   color: var(--green);
 }
 #mission-home :is(button, a, dialog) { pointer-events: auto }
-#mission-home a, #battle-page .launch-row button {
-  color: #f9efcf;
-  background: var(--panel);
-  border: 2px solid var(--gold);
-  border-radius: 10px;
-  box-shadow: inset 0 0 0 2px #334c3d, var(--shadow);
+#battle-page .launch-row button, #battle-page :is(#previous-map,#next-map) {
+  border:1px solid;
+  border-radius:10px;
+  box-shadow:0 2px 6px #33453824;
 }
 #mission-home a {
   position: absolute;
@@ -58,16 +56,17 @@
   color:#304d4b;background:transparent;border:1px solid transparent;border-bottom-color:#526d5e38;
   font-size:clamp(13px,1.5vw,17px);
 }
-#mission-list button[aria-current] {
-  border-color:#bea776;border-radius:6px;background:#36564fea;color:#fff4d7;
+#mission-list button[aria-current], #battle-page .launch-row button, #battle-page :is(#previous-map,#next-map) {
+  border-color:#bea776;background:#36564fea;color:#fff4d7;
 }
+#mission-list button[aria-current] {border-radius:6px}
 #mission-list button.mission-locked {
   display:flex;align-items:center;justify-content:space-between;
   color:#555d59;background:#b5bab529;
 }
 #mission-list button.mission-locked[aria-current] {background:#c7ccc7;border-color:#758079}
 .mission-lock {width:22px;height:22px;flex:none;filter:grayscale(1)}
-#battle-page #deploy:disabled {filter:grayscale(1);cursor:default}
+#battle-page #deploy:disabled {background:#c7ccc7;border-color:#758079;color:#555d59;cursor:default}
 #mission-list button:focus-visible {outline:2px solid #36564f;outline-offset:-3px}
 @media (hover:hover) {
   #mission-list button:hover:not([aria-current]) {background:#f6faee65}
