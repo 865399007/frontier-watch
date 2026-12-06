@@ -1,13 +1,6 @@
 // Each phrase is one bar of eighth notes. Zero leaves space for the accompaniment.
 export type MusicScene = "market" | "campaign" | "garrison" | "battle";
 const scores = {
-  market: {
-    bpm: 94, roots: [50,55,52,50,55,57,52,50],
-    melody: [[74,0,76,78,81,0,78,76],[74,71,0,69,71,0,74,0],
-      [76,0,78,81,83,81,0,78],[76,74,0,0,69,0,71,0],
-      [78,81,0,83,86,0,83,81],[81,0,78,76,74,76,0,69],
-      [71,74,76,0,78,76,74,71],[74,0,0,0,0,69,71,0]],
-  },
   campaign: {
     bpm: 72, roots: [48,53,45,55,48,53,50,55],
     melody: [[67,0,0,69,72,0,0,0],[69,0,67,0,65,0,0,0],
@@ -33,12 +26,23 @@ const scores = {
 
 export class SceneMusic {
   private scene: MusicScene | null = null;
+  private townTrack?: HTMLAudioElement;
   private bus?: GainNode;
   private timer?: number;
   private step = 0;
   private next = 0;
 
   set(ctx: AudioContext | undefined, scene: MusicScene | null) {
+    if (scene === "market" && ctx) {
+      if (!this.townTrack) {
+        this.townTrack = new Audio(new URL("./town-theme.mp3", import.meta.url).href);
+        this.townTrack.loop = true;
+        this.townTrack.volume = 0.45;
+      }
+      if (this.townTrack.paused) void this.townTrack.play().catch(() => {});
+    } else {
+      this.townTrack?.pause();
+    }
     if (scene === this.scene) return;
     window.clearInterval(this.timer);
     if (this.bus) {
@@ -49,7 +53,7 @@ export class SceneMusic {
       this.bus = undefined;
     }
     this.scene = scene;
-    if (!ctx || !scene) return;
+    if (!ctx || !scene || scene === "market") return;
     const bus = ctx.createGain();
     this.bus = bus;
     bus.connect(ctx.destination);
@@ -69,7 +73,7 @@ export class SceneMusic {
     this.timer = window.setInterval(tick, 60);
   }
 
-  private beat(ctx: AudioContext, bus: GainNode, scene: MusicScene, at: number, step: number) {
+  private beat(ctx: AudioContext, bus: GainNode, scene: keyof typeof scores, at: number, step: number) {
     const score = scores[scene], bar = Math.floor(step / 8) % 8, slot = step % 8;
     const root = score.roots[bar], note = score.melody[bar][slot], unit = 30 / score.bpm;
     function voice(pitch: number, duration: number, gain: number, type: OscillatorType, attack: number, drop = 0) {
@@ -85,14 +89,7 @@ export class SceneMusic {
       oscillator.start(at);
       oscillator.stop(at + duration + .01);
     }
-    if (scene === "market") {
-      if (note) {
-        voice(note, unit * 1.9, .32, "triangle", .013);
-        voice(note + 12, unit * .70, .065, "sine", .008);
-      }
-      if (slot % 2 === 0) voice(root + [0,7,12,7][slot/2], unit * 2.2, .20, "sine", .014);
-      if (slot === 3 || slot === 7) voice(82, .055, .07, "triangle", .004, 360);
-    } else if (scene === "campaign") {
+    if (scene === "campaign") {
       if (note) voice(note, unit * 3.2, .32, "sine", .09);
       if (slot === 0 || slot === 4) voice(root - 12, unit * 4.4, .20, "triangle", .11);
       if (slot % 2 === 0) voice(root + [12,19,24,19][slot/2], unit * 2.3, .17, "triangle", .018);
