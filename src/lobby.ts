@@ -1,3 +1,4 @@
+import { syncGameAddress } from "./landscape";
 import { changeArmory, claimStarChest, readArmory, starChests } from "./armory";
 import { armoryImage } from "./armory-art";
 import { setupArmory } from "./armory-ui";
@@ -97,6 +98,7 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
         const url = new URL(location.href);
         url.searchParams.set("hero", id);
         history.replaceState(null, "", url);
+        syncGameAddress();
         for (const link of Array.from(home.querySelectorAll<HTMLAnchorElement>("a[href]"))) {
           const target = new URL(link.href);
           target.searchParams.set("hero", id);

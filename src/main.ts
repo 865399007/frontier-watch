@@ -1,3 +1,4 @@
+import { mountLandscapeFrame, syncGameAddress } from "./landscape";
 import { armoryImage } from "./armory-art";
 import { readResearch, researchBudget } from "./research";
 import { changeArmory, readArmory, rewardBattle, spendSupply, supplies, towerGems, type SupplyId } from "./armory";
@@ -15,7 +16,7 @@ import { svg } from "./icons";
 import { BrowserAdapter, PlatformAdapter } from "./platform";
 import {loadTowerTier} from "./tower-models";
 declare function showStartupError(): void;
-start().catch(error=>{
+if (!mountLandscapeFrame()) start().catch(error=>{
   console.error(error);
   showStartupError();
 });
@@ -595,6 +596,7 @@ if (openingPicker) {
     return button;
   });
   function syncPreview(){
+    syncGameAddress();
     const url=new URL(location.href);
     selected=missions.find(m=>m.id===url.searchParams.get("preview"))??missions[0];
     const neighbors=[adjacent(-1),adjacent(1)];
@@ -668,13 +670,14 @@ window.addEventListener("keydown", activateMusic);
 window.addEventListener("hashchange", syncMusic);
 document.addEventListener("visibilitychange", syncMusic);
 window.addEventListener("pagehide", () => platform.music?.(null));
+window.addEventListener("pageshow", syncGameAddress);
+syncGameAddress();
 window.addEventListener("pageshow", openingPicker ? syncMusic : activateMusic);
-const portraitScreen = matchMedia("(orientation: portrait)");
 function frame(now: number) {
   const delta = Math.max(0, Math.min(0.2, (now - last) / 1000));
   last = now;
-  if (portraitScreen.matches || (openingPicker && $("battle-page").hidden)) {
-    if (openingPicker && !portraitScreen.matches && !document.hidden && $("map").classList.contains("town-open")) {
+  if (openingPicker && $("battle-page").hidden) {
+    if (!document.hidden && $("map").classList.contains("town-open")) {
       view.drawTown(delta, $("mission-home").clientHeight);
     }
     requestAnimationFrame(frame);

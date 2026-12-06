@@ -707,15 +707,15 @@ dialog::backdrop {
 
 .mission-home > :is(.hud,.wave-action,.marker,#map-tip) { display:none }
 
-#rotate-prompt { display: none }
+#landscape-game {
+  position: fixed; inset: 0; display: block;
+  width: 100%; height: 100%; height: 100dvh; border: 0;
+}
 @media (orientation: portrait) {
-  #map { visibility: hidden }
-  #rotate-prompt {
-    position: fixed; inset: 0; display: grid; place-content: center;
-    justify-items: center; gap: 12px; color: #f9efcf;
+  #landscape-game {
+    inset: 0 auto auto 100%; width: 100vh; width: 100dvh; height: 100vw;
+    transform-origin: top left; transform: rotate(90deg);
   }
-  #rotate-prompt svg { width: 64px; height: 52px; color: var(--gold) }
-  #rotate-prompt strong { font: bold 24px Georgia, SimSun, serif }
 }
 @media (orientation: landscape) and (max-height: 450px) {
   .wave-action { bottom: var(--bottom) }
