@@ -102,7 +102,7 @@
 }
 
 #mission-home #shop-page:not([hidden]) {
-  width:min(73%,900px);
+  width:min(calc(73% * 2 / 3),600px);
   padding:clamp(10px,2dvh,18px) clamp(12px,1.5vw,22px);
 }
 #mission-home #shop-page .armory-shelf {gap:6px}
@@ -111,5 +111,12 @@
 }
 #mission-home #shop-page .armory-draw {gap:2px;padding:5px}
 @media(max-height:460px),(max-width:760px) {
-  #mission-home #shop-page:not([hidden]) {width:min(80%,900px);padding:8px 10px}
+  #mission-home #shop-page:not([hidden]) {width:min(calc(80% * 2 / 3),600px);padding:8px 10px}
+}
+#mission-home #shop-page .armory-tile-actions {flex-wrap:wrap}
+@media (max-width:980px) {
+  #mission-home #shop-page .armory-shelf .armory-tile {
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto;
+  }
+  #mission-home #shop-page .armory-shelf .armory-tile-art {grid-row:auto;height:56px}
 }
