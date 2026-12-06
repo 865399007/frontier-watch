@@ -11,7 +11,7 @@
   box-shadow:inset 0 0 0 2px #fffae8,0 7px #789384,0 9px #c7aa78,0 15px 28px #30261948;
 }
 #mission-home :is(#shop-page,#tech-page,#hero-page) h1 {
-  position:relative;align-self:flex-start;flex:none;min-height:0;margin:-1.1em 0 .3em 46px;
+  position:relative;align-self:flex-start;flex:none;min-height:0;margin:-1.1em 0 .3em .6em;
   padding:.12em 1em .2em;letter-spacing:.16em;color:#fff0ce;border:2px solid #d7b986;border-radius:22px 9px;
   background:linear-gradient(135deg,#688c7b,#345e55);box-shadow:inset 0 0 0 2px #96afa0,0 3px 5px #58462f50;
   font:700 clamp(21px,4.6dvh,42px)/1.35 "Town Sign Song",SimSun,serif;
@@ -35,7 +35,7 @@
 }
 #mission-home #shop-page .armory-wallet {margin-left:auto}
 #mission-home .hall-close {
-  position:absolute;top:5px;left:6px;z-index:1;width:38px;height:38px;padding:0;
+  position:absolute;top:5px;right:6px;z-index:1;width:38px;height:38px;padding:0;
   display:grid;place-items:center;border:1px solid #c4a575;border-radius:50%;
   color:#fff2d4;background:#46695d;font:400 27px/1 system-ui,sans-serif;
   box-shadow:inset 0 0 0 2px #708c7c,0 2px 3px #58462f35;
