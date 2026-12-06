@@ -519,6 +519,7 @@ function showVolume(open:boolean){
   soundButton.setAttribute("aria-expanded",String(open));
   if(open){
     volumeSlider.value=String(Math.round((platform.sound ? platform.volume ?? 1 : 0)*100));
+    volumeSlider.style.setProperty("--volume-fill",volumeSlider.value+"%");
     volumeSlider.focus();
   }
 }
@@ -526,6 +527,7 @@ soundButton.setAttribute("aria-controls","town-volume");
 showVolume(false);
 soundButton.onclick=()=>showVolume(volumeSlider.hidden);
 volumeSlider.oninput=()=>{
+  volumeSlider.style.setProperty("--volume-fill",volumeSlider.value+"%");
   const value=Number(volumeSlider.value)/100;
   if(platform.setVolume)platform.setVolume(value);
   else if(platform.sound !== (value>0))platform.toggle();
