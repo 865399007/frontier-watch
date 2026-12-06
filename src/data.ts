@@ -3,7 +3,6 @@ import { mission } from "./missions";
 export type Point = { x: number; z: number };
 export const pt = (x: number, z: number): Point => ({ x, z });
 export const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
-export const route = mission.road.map(([x, z]) => pt(x, z));
 // Round each bend with a short quadratic curve, shared by motion and road geometry.
 const mix = (a: Point, b: Point, t: number) =>
   pt(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t);
@@ -20,37 +19,43 @@ function makeRoad(route: Point[]) {
   const lengths = points.map((p,i) => i ? dist(p,points[i-1]) : 0);
   return { points, lengths, total: lengths.reduce((a,b) => a+b,0) };
 }
-const trunk = makeRoad(route);
-export const approaches = (mission.approaches ?? []).map(leg =>
-  makeRoad([...leg.map(([x,z]) => pt(x,z)), route[0]]));
-export const roads = [trunk, ...approaches];
-export const path = trunk.points, total = trunk.total;
-export function position(d: number, lane = 0) {
-  const road = d < 0 && approaches[lane] ? approaches[lane] : trunk;
-  if (road !== trunk) d += road.total;
-  for (let i=1;i<road.points.length;i++) {
-    if (d <= road.lengths[i]) return mix(road.points[i-1],road.points[i],Math.max(0,d)/road.lengths[i]);
-    d -= road.lengths[i];
-  }
-  return road.points[road.points.length-1];
-}
-// Branch distances run from a negative entrance offset to zero at the junction.
-export function roadSpot(p: Point) {
-  let best = { d: 0, lane: 0 }, min = Infinity;
-  for (const [index,road] of roads.entries()) {
-    let along = index ? -road.total : 0;
+export function mapLayout(mission:typeof import("./missions").mission) {
+  const route=mission.road.map(([x,z])=>pt(x,z));
+  const trunk = makeRoad(route);
+  const approaches = (mission.approaches ?? []).map(leg =>
+    makeRoad([...leg.map(([x,z]) => pt(x,z)), route[0]]));
+  const roads = [trunk, ...approaches];
+  const path = trunk.points, total = trunk.total;
+  function position(d: number, lane = 0) {
+    const road = d < 0 && approaches[lane] ? approaches[lane] : trunk;
+    if (road !== trunk) d += road.total;
     for (let i=1;i<road.points.length;i++) {
-      const a=road.points[i-1], b=road.points[i], length=road.lengths[i];
-      const t=Math.max(0,Math.min(1,((p.x-a.x)*(b.x-a.x)+(p.z-a.z)*(b.z-a.z))/(length*length)));
-      const gap=dist(p,mix(a,b,t));
-      if (gap<min) { min=gap; best={d:along+t*length,lane:Math.max(0,index-1)}; }
-      along+=length;
+      if (d <= road.lengths[i]) return mix(road.points[i-1],road.points[i],Math.max(0,d)/road.lengths[i]);
+      d -= road.lengths[i];
     }
+    return road.points[road.points.length-1];
   }
-  return best;
+  // Branch distances run from a negative entrance offset to zero at the junction.
+  function roadSpot(p: Point) {
+    let best = { d: 0, lane: 0 }, min = Infinity;
+    for (const [index,road] of roads.entries()) {
+      let along = index ? -road.total : 0;
+      for (let i=1;i<road.points.length;i++) {
+        const a=road.points[i-1], b=road.points[i], length=road.lengths[i];
+        const t=Math.max(0,Math.min(1,((p.x-a.x)*(b.x-a.x)+(p.z-a.z)*(b.z-a.z))/(length*length)));
+        const gap=dist(p,mix(a,b,t));
+        if (gap<min) { min=gap; best={d:along+t*length,lane:Math.max(0,index-1)}; }
+        along+=length;
+      }
+    }
+    return best;
+  }
+  const nearest = (p: Point) => roadSpot(p).d;
+  const nodes = mission.sites.map(([x, z]) => pt(x, z));
+  return {route,approaches,roads,path,total,position,roadSpot,nearest,nodes};
 }
-export const nearest = (p: Point) => roadSpot(p).d;
-export const nodes = mission.sites.map(([x, z]) => pt(x, z));
+export const activeLayout=mapLayout(mission);
+export const {route,approaches,roads,path,total,position,roadSpot,nearest,nodes}=activeLayout;
 export const towerScale = 0.765;
 export const moundSegments = 24;
 export const foundationHeight = 0.055;

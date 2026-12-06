@@ -1,6 +1,6 @@
 import * as T from "three";
 import { beam, box, cyl, rock, boulder, pine } from "./art";
-import { nodes, dist, roadSpot, position, pt, approaches, path } from "./data";
+import { activeLayout, dist, pt } from "./data";
 
 const palettes: Record<string, string[]> = {
   indigo: ["#84968a","#b7ac93","#d7c7a3","#728f7e","#97a789"],
@@ -50,7 +50,7 @@ function willow(g:T.Group,x:number,z:number,size:number,flower:boolean) {
   }
 }
 
-export function dressFrontier(g:T.Group,id:string,seed:number) {
+export function dressFrontier(g:T.Group,id:string,seed:number,{nodes,roadSpot,position,approaches,path}=activeLayout) {
   const colors=palettes[id];
   if(!colors) return;
   let state=seed;

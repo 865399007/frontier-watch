@@ -1,18 +1,18 @@
 import * as T from "three";
 import { batch, box, beam, cyl, rock } from "./art";
-import { mission } from "./missions";
+import { mission as activeMission } from "./missions";
 import { pt } from "./data";
 
-export const landmarkSite =
+export const landmarkPosition = (mission=activeMission)=>
   mission.id === "mill"
     ? pt(-11, -4.3)
     : mission.id === "stones"
       ? pt(-0.1, -2.2)
       : pt(5.7, -4.6);
-export function battlefieldLandmark() {
+export function battlefieldLandmark(mission=activeMission) {
   const g = new T.Group(),
     moving = new T.Group(),
-    site = landmarkSite;
+    site = landmarkPosition(mission);
   if (mission.id === "mill") {
     box(g, "#cbbb95", 0, 0.55, 0, 1.65, 1.1, 1.32);
     for (const x of [-0.7, 0.7])

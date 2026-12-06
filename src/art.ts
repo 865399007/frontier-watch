@@ -448,6 +448,23 @@ const surface = new T.MeshStandardMaterial({
   roughness: 0.96,
   side: T.DoubleSide,
 });
+// A discarded preview owns its baked meshes; primitive buffers and palette
+// materials are also used by the town and the other cached maps.
+export function disposeMapMeshes(root:T.Object3D){
+  const keptGeometry=new Set(geos.values());
+  const keptMaterials=new Set<T.Material>([surface,...mats.values()]);
+  root.traverse(object=>{
+    if(!(object instanceof T.Mesh))return;
+    if(!keptGeometry.has(object.geometry)){
+      object.geometry.dispose();keptGeometry.add(object.geometry);
+    }
+    for(const material of Array.isArray(object.material)?object.material:[object.material]){
+      if(keptMaterials.has(material))continue;
+      material.map?.dispose();material.dispose();keptMaterials.add(material);
+    }
+  });
+}
+
 export function batch(root: T.Object3D) {
   root.updateMatrixWorld(true);
   const parts: T.BufferGeometry[] = [];

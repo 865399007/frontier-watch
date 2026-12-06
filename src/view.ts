@@ -7,7 +7,8 @@ import {towerModel,guardModel,towerFootprint,disposeTowerRig} from "./tower-mode
 import { makeTown } from "./town";
 import { heroIds } from "./heroes";
 import { towerScale, towerShotHeight, foundationHeight } from "./data";
-import { cliffDepth } from "./biomes";
+import { mission, missions } from "./missions";
+import { disposeMapMeshes } from "./art";
 import { CombatFeedback, unitScale, attackColor } from "./combat-feedback";
 import * as T from "three";
 import { batch, creature, cyl, daylight, flag, knight, poseKnight } from "./art";
@@ -103,6 +104,8 @@ export class View {
   private ring: T.Mesh;
   private slowRing: T.Mesh;
   private environment: ReturnType<typeof makeMap>;
+  private previewMaps=new Map<string,ReturnType<typeof makeMap>>();
+  private shadowGround:T.Mesh;
   private lastEnvironmentTime = -1;
   private ray = new T.Raycaster();
   private plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
@@ -167,15 +170,16 @@ export class View {
     sun.shadow.bias = -0.00025;
     sun.shadow.normalBias = 0.035;
     this.scene.add(this.environment.model);
-    const ground = new T.Mesh(
+    const ground = this.shadowGround = new T.Mesh(
       new T.PlaneGeometry(150, 150),
       new T.ShadowMaterial({ opacity: 0.18 }),
     );
     ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -cliffDepth - 0.04;
+    ground.position.y = -this.environment.cliffDepth - 0.04;
     ground.receiveShadow = true;
     this.scene.add(ground);
-    nodes.forEach((p, i) => {
+    if(openingPicker)this.previewMaps.set(mission.id,this.environment);
+    else nodes.forEach((p, i) => {
       const site=buildSite(i);
       site.root.position.set(p.x,0,p.z);
       this.scene.add(site.root);
@@ -316,6 +320,29 @@ export class View {
     }
     this.town.render(this.renderer, delta, height, this.townControls);
     return this.town.lightingReady;
+  }
+  preparePreview(target:typeof mission){
+    let map=this.previewMaps.get(target.id);
+    if(!map){
+      map=makeMap(false,target);
+      this.previewMaps.set(target.id,map);
+    }
+    return map;
+  }
+  showPreview(target:typeof mission,neighbors:typeof missions){
+    const next=this.preparePreview(target);
+    if(next!==this.environment){
+      this.scene.remove(this.environment.model);
+      this.environment=next;
+      this.scene.add(next.model);
+      this.shadowGround.position.y=-next.cliffDepth-.04;
+      this.frameMissionPreview();
+    }
+    for(const [id,map] of this.previewMaps){
+      if(id===target.id || neighbors.some(m=>m.id===id))continue;
+      this.previewMaps.delete(id);
+      disposeMapMeshes(map.model);
+    }
   }
   frameMissionPreview() {
     this.camera.zoom = 0.765;
@@ -512,7 +539,7 @@ export class View {
         resetPinch();
       }
       const p = this.point(e.clientX, e.clientY);
-      const blank = isTown() ||
+      const blank = isTown() || isPreview() ||
         e.target !== c ||
         (!onRoad(p) && nodes.every((n) => dist(n, p) >= 1.15));
       dragMode = null;
@@ -689,6 +716,12 @@ export class View {
       this.furnaceCues.set(index,{time,motion:cue.fireMotion ?? "shot"});
   }
   draw(g: Game, delta: number) {
+    if(this.host.classList.contains("mission-home")){
+      this.ring.visible=false;
+      this.environment.update(g.time);
+      this.renderer.render(this.scene,this.camera);
+      return;
+    }
     const transition=this.battleTransition;
     if (transition) {
       const t=transition.duration ? T.MathUtils.smoothstep(performance.now()-transition.start,0,transition.duration) : 1;
@@ -777,11 +810,7 @@ export class View {
         this.aim ? this.aimRadius : t ? range(t) : this.previewRange || 1.2,
       );
     }
-    if (this.host.classList.contains("mission-home")) {
-      this.heroPosition = null;
-      this.renderer.render(this.scene, this.camera);
-      return;
-    }
+
     this.slowRing.visible=!!g.slowZone;
     if(g.slowZone)this.slowRing.position.set(g.slowZone.p.x,.13,g.slowZone.p.z);
     for (const e of g.enemies) {

@@ -1,23 +1,22 @@
+import { buildSite } from "./build-site";
 import { addSouthGate } from "./town";
 import {
   outline,
-  cliffColors,
-  cliffDepth,
-  groundColors,
+  biomeColors,
   newScenery,
   stonePaving,
 } from "./biomes";
 import { dressOuterLandscape } from "./outer-landscape";
 import { frontierMotion } from "./frontier-scenery";
-import { mission } from "./missions";
-import { battlefieldLandmark, landmarkSite } from "./landmark";
+import { mission as activeMission } from "./missions";
+import { battlefieldLandmark, landmarkPosition } from "./landmark";
 import * as T from "three";
 import { heroNavigation } from "./navigation";
 import { forestCreek } from "./creek";
 import { woodlandLife, inWildlifeClearing } from "./wildlife";
 import { forestWind } from "./environment";
 import { batch, boulder, beam, box, cyl, pine, rock } from "./art";
-import { dist, nodes, path, roads, nearest, position, Point, pt } from "./data";
+import { dist, mapLayout, Point, pt } from "./data";
 let seed = 17;
 function rand() {
   seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -54,7 +53,7 @@ function ribbon(g: T.Group, points: Point[], w: number, c: string, y: number) {
     ),
   );
 }
-function addVillageGate(g: T.Group, withGuards: boolean) {
+function addVillageGate(g: T.Group, withGuards: boolean,path:Point[]) {
   const gate = new T.Group();
   const end = path[path.length - 1], approach = path[path.length - 2];
   gate.position.set(end.x, 0, end.z);
@@ -65,7 +64,7 @@ function addVillageGate(g: T.Group, withGuards: boolean) {
 }
 
 // Broad grass tones and soft contact shade, fixed in map space as the camera turns.
-function groundWash(trees: T.Group, span: number) {
+function groundWash(trees: T.Group, span: number, seed:number, nodes:Point[]) {
   const resolution = 256;
   const pixels = new Uint8Array(resolution * resolution * 4);
   for (let i = 0; i < pixels.length; i += 4) pixels.set([255, 253, 243, 255], i);
@@ -85,7 +84,7 @@ function groundWash(trees: T.Group, span: number) {
     }
   }
   // Keep this seed independent of enemy paths and procedural scenery placement.
-  let state = mission.seed;
+  let state = seed;
   const sample = () => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296);
   for (let i = 0; i < 170; i++) {
     patch((sample() - .5) * span, (sample() - .5) * span,
@@ -105,11 +104,14 @@ function groundWash(trees: T.Group, span: number) {
   return map;
 }
 
-export function makeMap(withGateGuards = true) {
+export function makeMap(withGateGuards = true, mission=activeMission) {
+  const layout=mapLayout(mission), {nodes,path,roads,nearest,position}=layout;
+  const {cliffColors,cliffDepth,groundColors}=biomeColors(mission.id);
+  const landmarkSite=landmarkPosition(mission);
   seed = 17;
   const g = new T.Group(),
     trees = new T.Group();
-  const corners = outline();
+  const corners = mission.id==="outpost" ? outline(13.4,0) : outline(15,(mission.seed%360)*Math.PI/180);
   // Round each bend locally so authored cliff landmarks stay in place.
   const ring = corners.flatMap((p, i) => {
     const before = corners[(i + corners.length - 1) % corners.length];
@@ -206,7 +208,7 @@ export function makeMap(withGateGuards = true) {
   if (roads.length > 1) {
     cyl(g, groundColors[2], path[0].x, .054, path[0].z, .78, .78, .012, 24);
   }
-  if (mission.id === "stones") stonePaving(g);
+  if (mission.id === "stones") stonePaving(g,layout);
   else
     for (let i = 0; i < 105; i++) {
       const a = path[Math.floor(rand() * path.length)];
@@ -346,13 +348,20 @@ export function makeMap(withGateGuards = true) {
       for (const y of [0.26, 0.56])
         box(g, "#b99462", x + len / 2, y, z, len, 0.096, 0.1);
     }
-  } else newScenery(g);
-  dressOuterLandscape(g, current.land);
-  addVillageGate(g, withGateGuards);
+  } else newScenery(g,mission,layout);
+  dressOuterLandscape(g, current.land,mission,layout);
+  addVillageGate(g, withGateGuards,path);
+  if(!withGateGuards){
+    nodes.forEach((site,i)=>{
+      const mound=buildSite(i).root;
+      mound.position.set(site.x,0,site.z);
+      g.add(mound);
+    });
+  }
   const model = batch(g);
   const motion = frontierMotion(mission.id);
   if (motion) model.add(motion.model);
-  const landmark = ["mill", "stones", "beacon"].includes(mission.id) ? battlefieldLandmark() : undefined;
+  const landmark = ["mill", "stones", "beacon"].includes(mission.id) ? battlefieldLandmark(mission) : undefined;
   if (landmark) model.add(landmark.model);
   const span = 2 * Math.max(...ring.map(p => Math.max(Math.abs(p.x), Math.abs(p.z)))) + 2;
   const uv = new Float32Array(vertices.length / 3 * 2);
@@ -361,14 +370,15 @@ export function makeMap(withGateGuards = true) {
     uv[2*i + 1] = .5 - vertices[3*i + 2] / span;
   }
   geo.setAttribute("uv", new T.BufferAttribute(uv, 2));
-  terrain.material.map = groundWash(trees, span);
+  terrain.material.map = groundWash(trees, span,mission.seed,nodes);
   const wind = trees.children.length ? forestWind(trees) : undefined;
   if (wind) model.add(wind.model);
   const wildlife = mission.id === "outpost" ? woodlandLife(flowers) : undefined;
   if (wildlife) model.add(wildlife.model);
   model.add(terrain, current.model);
   return {
-    findHeroPath: heroNavigation(current.land, bridge, landmark ? [g, trees, landmark.model] : [g, trees]),
+    cliffDepth,
+    findHeroPath: withGateGuards ? heroNavigation(current.land, bridge, landmark ? [g, trees, landmark.model] : [g, trees]) : ()=>[],
     rim: ring,
     model,
     update(time: number) {

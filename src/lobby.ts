@@ -10,7 +10,7 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
   const home = document.querySelector<HTMLElement>("#mission-home")!;
   const panel = home.querySelector<HTMLDialogElement>("dialog")!;
   const stars = (id: string) => platform.bestFor?.(id) ?? (id === mission.id ? platform.best : 0);
-  home.querySelector("#home-name")!.textContent = mission.name;
+
   const medals = home.querySelector("#home-medals")!;
   const results = missions.map(m => m.name + "　" + stars(m.id) + " / 3 星");
   function openPanel(title: string, rows: string[]) {
@@ -20,13 +20,17 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
     }));
     panel.showModal();
   }
-  for (let i = 1; i <= 3; i++) {
-    const b = document.createElement("button");
-    b.className = i <= stars(mission.id) ? "earned" : "";
-    b.innerHTML = '<i class="chest" aria-hidden="true"></i><span>' + i + ' 星</span>';
-    b.setAttribute("aria-label", mission.name + " " + i + " 星记录");
-    b.onclick = () => openPanel("战役记录", results);
-    medals.append(b);
+  function setPreview(target:typeof mission){
+    home.querySelector("#home-name")!.textContent=target.name;
+    medals.replaceChildren();
+    for (let i = 1; i <= 3; i++) {
+      const b = document.createElement("button");
+      b.className = i <= stars(target.id) ? "earned" : "";
+      b.innerHTML = '<i class="chest" aria-hidden="true"></i><span>' + i + ' 星</span>';
+      b.setAttribute("aria-label", target.name + " " + i + " 星记录");
+      b.onclick = () => openPanel("战役记录", results);
+      medals.append(b);
+    }
   }
   function card(title: string, description: string, image?: string) {
     const row = document.createElement("article");
@@ -116,4 +120,5 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
   window.addEventListener("hashchange", displayRoute);
   displayRoute();
   home.querySelector<HTMLButtonElement>("#home-close")!.onclick = () => panel.close();
+  return setPreview;
 }

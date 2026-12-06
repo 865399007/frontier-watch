@@ -565,25 +565,54 @@ $("hero-select").setAttribute("aria-label", "选择" + game.profile.name);
 bind();
 refresh();
 if (openingPicker) {
-  const index = missions.indexOf(mission);
   $("map").classList.add("mission-home");
   document.title = "选择关卡 · 边境守望";
   $("map").setAttribute("aria-label", mission.name + "立体地图预览");
   $("mission-home").hidden = false;
   view.frameMissionPreview();
-  setupLobby(platform, view.icons);
-  $("deploy").setAttribute("aria-label", "进入" + mission.name + "驻防");
-  for (const [id, offset] of [["previous-map", -1], ["next-map", 1]] as const) {
-    const target = missions[(index + offset + missions.length) % missions.length];
-    const url = new URL(location.href);
-    url.searchParams.delete("level");
-    url.searchParams.set("preview", target.id);
-    url.hash = "battle";
-    const link = $(id) as HTMLAnchorElement;
-    link.href = url.href;
-    link.setAttribute("aria-label", "预览" + target.name);
+  const setPreviewLabel=setupLobby(platform,view.icons);
+  let selected=mission, generation=0;
+  const adjacent=(offset:number)=>missions[(missions.indexOf(selected)+offset+missions.length)%missions.length];
+  function syncPreview(){
+    const url=new URL(location.href);
+    selected=missions.find(m=>m.id===url.searchParams.get("preview"))??missions[0];
+    const neighbors=[adjacent(-1),adjacent(1)];
+    view.showPreview(selected,neighbors);
+    setPreviewLabel(selected);
+    $("map").setAttribute("aria-label",selected.name+"立体地图预览");
+    $("deploy").setAttribute("aria-label","进入"+selected.name+"驻防");
+    for(const [id,target] of [["previous-map",neighbors[0]],["next-map",neighbors[1]]] as const){
+      const link=$(id) as HTMLAnchorElement;
+      const dest=new URL(url);
+      dest.searchParams.delete("level");dest.searchParams.set("preview",target.id);dest.hash="battle";
+      link.href=dest.href;link.setAttribute("aria-label","预览"+target.name);
+    }
+    const token=++generation;
+    const warm=(index:number)=>{
+      if(index===neighbors.length)return;
+      const prepare=()=>{
+        if(token!==generation || document.hidden || $("battle-page").hidden)return;
+        view.preparePreview(neighbors[index]);
+        warm(index+1);
+      };
+      if(typeof window.requestIdleCallback==="function")window.requestIdleCallback(prepare,{timeout:1000});
+      else window.setTimeout(prepare,80);
+    };
+    if(!$("battle-page").hidden)warm(0);
   }
-  $("deploy").onclick = () => enterMission(mission.id);
+  for(const id of ["previous-map","next-map"]){
+    const link=$(id) as HTMLAnchorElement;
+    link.onclick=event=>{
+      if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button!==0)return;
+      event.preventDefault();
+      history.pushState(null,"",link.href);
+      syncPreview();
+    };
+  }
+  window.addEventListener("popstate",syncPreview);
+  window.addEventListener("hashchange",syncPreview);
+  syncPreview();
+  $("deploy").onclick=()=>enterMission(selected.id);
   view.ground = () => {};
   view.select = () => {};
 }

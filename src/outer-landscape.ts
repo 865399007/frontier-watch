@@ -1,7 +1,7 @@
 import * as T from "three";
 import { beam, boulder, box, cyl, pine, rock } from "./art";
-import { dist, nodes, path, position, pt, roadSpot, type Point } from "./data";
-import { mission } from "./missions";
+import { dist, activeLayout, pt, type Point } from "./data";
+import { mission as activeMission } from "./missions";
 
 type Motif = "fir" | "orchard" | "pool" | "terrace" | "ridge" | "ruin" | "crop" | "crystals" | "caps" | "bones" | "kiln" | "cloth";
 type Landscape = [soil: string, stone: string, accent: string, ...habitats: Motif[]];
@@ -55,7 +55,7 @@ function bed(g: T.Group, color: string, rx: number, rz: number, y: number, phase
   g.add(m);
 }
 
-function habitat(g: T.Group, kind: Motif, [soil, stone, accent]: Landscape, phase: number) {
+function habitat(g: T.Group, kind: Motif, [soil, stone, accent]: Landscape, phase: number, id:string) {
   bed(g, soil, 2.85, 1.95, .025, phase);
   if (kind === "pool") {
     bed(g, "#769994", 2.43, 1.57, .042, phase);
@@ -93,7 +93,7 @@ function habitat(g: T.Group, kind: Motif, [soil, stone, accent]: Landscape, phas
         for(let j=0;j<3;j++) {
           const a=j*2.1+phase, dx=.55*s*Math.cos(a), dz=.55*s*Math.sin(a);
           beam(g,"#826b50",[x,s,z],[x+dx,1.65*s,z+dz],.13*s);
-          const foliage=mission.id==="orchid" ? ["#a28aa6",accent,"#92819c"] : ["#839962","#98a873","#71885e"];
+          const foliage=id==="orchid" ? ["#a28aa6",accent,"#92819c"] : ["#839962","#98a873","#71885e"];
           rock(g,foliage[j],x+dx,1.75*s,z+dz,.83*s,.64*s,.79*s);
         }
       }
@@ -154,7 +154,7 @@ function habitat(g: T.Group, kind: Motif, [soil, stone, accent]: Landscape, phas
   }
 }
 
-export function dressOuterLandscape(g: T.Group, land: Point[][]) {
+export function dressOuterLandscape(g: T.Group, land: Point[][], mission=activeMission, {path,nodes,position,roadSpot}=activeLayout) {
   const theme=landscapes[mission.id];
   if (!theme) return;
   const village=path[path.length-1];
@@ -192,7 +192,7 @@ export function dressOuterLandscape(g: T.Group, land: Point[][]) {
       plot.rotation.y=yaw;
       plot.scale.setScalar(scale);
       g.add(plot);
-      habitat(plot,theme[3+i%6] as Motif,theme,phase+i*1.7);
+      habitat(plot,theme[3+i%6] as Motif,theme,phase+i*1.7,mission.id);
       break;
     }
   }

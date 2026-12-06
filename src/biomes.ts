@@ -1,27 +1,30 @@
 import * as T from "three";
 import { box, beam, cyl, rock } from "./art";
-import { total, position, pt } from "./data";
+import { activeLayout, pt } from "./data";
 import { mission } from "./missions";
 
 import { dressFrontier, frontierPalette } from "./frontier-scenery";
 
-const id = mission.id;
-const palette = frontierPalette(id);
-export const groundColors = palette ? palette.slice(0,3) :
-  id === "mill"
-    ? ["#a49c5c", "#cda65f", "#e4c383"]
-    : id === "stones"
-      ? ["#8e8686", "#c7b6a1", "#d8cbbb"]
-      : id === "beacon"
-        ? ["#8c9290", "#b7aea2", "#c9bfb2"]
-        : ["#9da06a", "#d4b983", "#e4c996"];
-export const cliffColors = palette ? [palette[0],palette[4],palette[0],palette[3]] :
-  id === "beacon"
-    ? ["#626e7f", "#788392", "#556472", "#89949d"]
-    : id === "stones"
-      ? ["#948982", "#a99b90", "#998d88", "#b9ab9d"]
-      : ["#a08b67", "#877961", "#b19b72", "#998964"];
-export const cliffDepth = id === "beacon" ? 2.9 : id === "mill" ? 0.96 : 1.48;
+export function biomeColors(id:string){
+  const palette = frontierPalette(id);
+  const groundColors = palette ? palette.slice(0,3) :
+    id === "mill"
+      ? ["#a49c5c", "#cda65f", "#e4c383"]
+      : id === "stones"
+        ? ["#8e8686", "#c7b6a1", "#d8cbbb"]
+        : id === "beacon"
+          ? ["#8c9290", "#b7aea2", "#c9bfb2"]
+          : ["#9da06a", "#d4b983", "#e4c996"];
+  const cliffColors = palette ? [palette[0],palette[4],palette[0],palette[3]] :
+    id === "beacon"
+      ? ["#626e7f", "#788392", "#556472", "#89949d"]
+      : id === "stones"
+        ? ["#948982", "#a99b90", "#998d88", "#b9ab9d"]
+        : ["#a08b67", "#877961", "#b19b72", "#998964"];
+  const cliffDepth = id === "beacon" ? 2.9 : id === "mill" ? 0.96 : 1.48;
+  return {groundColors,cliffColors,cliffDepth};
+}
+const id=mission.id;
 export function outline(halfWidth = id === "outpost" ? 13.4 : 15, phase = id === "outpost" ? 0 : (mission.seed % 360) * Math.PI / 180) {
   // Leave room around the outer entrances on multi-road maps.
   return Array.from({ length: 72 }, (_, i) => {
@@ -195,8 +198,9 @@ function barn(g: T.Group, x: number, z: number, s: number) {
   beam(b, "#b79c69", [-0.27, 0.12, 0.82], [0.27, 0.92, 0.82], 0.09);
   box(b, "#887a68", 0.58, 2.15, -0.25, 0.25, 0.74, 0.29);
 }
-export function newScenery(g: T.Group) {
-  dressFrontier(g,id,mission.seed);
+export function newScenery(g: T.Group, mission:typeof import("./missions").mission, layout:typeof activeLayout) {
+  const id=mission.id;
+  dressFrontier(g,id,mission.seed,layout);
   if (id === "salt") {
     for (const [x,z] of [[-5,6.4],[4,-5.6],[5,6.3]]) {
       box(g,"#998a68",x,.12,z,2.8,.23,1.5);
@@ -419,7 +423,7 @@ export function newScenery(g: T.Group) {
     }
   }
 }
-export function stonePaving(g: T.Group) {
+export function stonePaving(g: T.Group,{position,total}=activeLayout) {
   for (let d = 0.46; d < total; d += 0.88) {
     const p = position(d),
       q = position(d + 0.15),
