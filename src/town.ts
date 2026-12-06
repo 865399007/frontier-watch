@@ -1701,9 +1701,6 @@ export function makeTown() {
       beam(env,wood,[x,2.68,z],[x-s*.43,2.68,z],.073);
       lantern(env,x-s*.43,2.67,z);
     }
-    const banner=flagCloth(.59,2.08,false,true);
-    banner.position.set(s*3.82,2.88,24.16);env.add(banner);
-    box(env,"#a99575",s*3.82,2.9,24.13,.87,.08,.09);
   }
   // The west gate opens onto the bridge approach. Join the paved lane to the
   // existing bank-side trail and support the exposed stones beyond the wall.
