@@ -27,6 +27,7 @@ import {
   waves,
 } from "./data";
 import { makeMap } from "./map";
+const townHomeZoom = 1.76;
 const initialYaw = Math.atan2(30, 15);
 const battleYaw = -.012;
 
@@ -316,6 +317,7 @@ export class View {
       part.renderOrder = id === "bar" ? 8 : 9;
       this.resources.set(id, part);
     }
+    this.townControls.camera.zoom = townHomeZoom;
     this.inputs();
     this.camera.zoom = 1.15;
     new ResizeObserver(() => this.resize()).observe(host);
@@ -333,7 +335,7 @@ export class View {
       const progress = T.MathUtils.smoothstep(performance.now() - reset.start, 0, 500);
       const remaining = 1 - progress;
       this.townControls.angle = reset.angle * remaining;
-      this.townControls.camera.zoom = 1 + (reset.zoom - 1) * remaining;
+      this.townControls.camera.zoom = townHomeZoom + (reset.zoom - townHomeZoom) * remaining;
       this.townControls.zoomCenter.copy(reset.center).multiplyScalar(remaining);
       if (remaining === 0) this.townReset = undefined;
     }
@@ -423,7 +425,7 @@ export class View {
     };
     const isTown = () => this.host.classList.contains("town-open");
     const isPreview = () => this.host.classList.contains("mission-home") && !isTown();
-    const minMapZoom = 0.75;
+    const minMapZoom = () => isTown() ? 1.32 : 0.95;
     const controls = () => isTown() ? this.townControls : this.battleControls;
     const update = () => {
       if (!isTown()) this.updateCamera(this.host.clientWidth / this.host.clientHeight);
@@ -456,7 +458,7 @@ export class View {
         const previous = state.camera.zoom;
         const next = T.MathUtils.clamp(
           previous * Math.exp(-e.deltaY * unit * 0.0018),
-          minMapZoom,
+          minMapZoom(),
           3,
         );
         if (previous === next) return;
@@ -556,7 +558,7 @@ export class View {
         const [a, b] = [...touches.values()];
         state.angle = pinch.yaw + Math.atan2(b.z - a.z, b.x - a.x) - pinch.bearing;
         if (!isPreview()) {
-          state.camera.zoom = T.MathUtils.clamp(pinch.zoom * dist(a, b) / pinch.span, minMapZoom, 3);
+          state.camera.zoom = T.MathUtils.clamp(pinch.zoom * dist(a, b) / pinch.span, minMapZoom(), 3);
           // Preserve the island origin's screen position while twisting and zooming.
           state.zoomCenter.copy(pinch.center).multiplyScalar(pinch.zoom / state.camera.zoom);
         }

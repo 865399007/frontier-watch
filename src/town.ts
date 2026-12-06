@@ -2055,9 +2055,9 @@ export function makeTown() {
     cargoBoat.rotation.y=-Math.atan2(speed,.18975*Math.cos((bz-2)*.115)*speed+.15*Math.sin(voyage));
     moveResidents(dt);
     const {clientWidth:w,clientHeight:h}=renderer.domElement;
-    // Frame the gate, palace and pagoda along one axis, with the valley behind them.
-    const distance=154, pitch=.56, radius=distance*Math.cos(pitch);
-    const targetX=0, targetY=5.8, targetZ=-9.5;
+    // Frame the walled town on the palace–gate axis.
+    const distance=135, pitch=.64, radius=distance*Math.cos(pitch);
+    const targetX=0, targetY=.70, targetZ=0;
     const half=Math.max(57,w/Math.max(1,pageHeight-48)*34);
     const vertical=half*h/w, yaw=angle;
     camera.position.set(targetX+radius*Math.sin(yaw),targetY+distance*Math.sin(pitch),targetZ+radius*Math.cos(yaw));
@@ -2066,7 +2066,7 @@ export function makeTown() {
     camera.far=distance+210;
     camera.fov=T.MathUtils.radToDeg(2*Math.atan(vertical/distance));
     const offsetX=zoomCenter.x*w*camera.zoom/2;
-    const offsetY=-zoomCenter.y*h*camera.zoom/2+(h-pageHeight)/2+1.35*w/(2*half)*camera.zoom;
+    const offsetY=-zoomCenter.y*h*camera.zoom/2+(h-pageHeight)/2;
     camera.setViewOffset(w,h,offsetX,offsetY,w,h);
     camera.updateProjectionMatrix();
     renderer.render(scene,camera);
