@@ -274,12 +274,7 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
     wallet.append(tinyAmount("jade",String(a.jade),"墨石"),tinyAmount("ticket",String(a.tickets),"寻宝签"));
     const day=marketDay(),used=a.marketDay===day?a.refreshes:0;
     renderedDay=day;
-    const collection=iconButton("防御塔图鉴收藏","forge",()=>{
-      const entries=families.map(id=>element("p",towers[id].name+" · "+
-        (a.diagrams.includes(id)?"已收藏":"未收藏")+" · 建造 "+towers[id].cost+" 金币"));
-      detail("防御塔图鉴",entries);
-    },{text:"图鉴 "+a.diagrams.length+"/"+families.length});
-    marketNav.replaceChildren(collection,wallet);
+    marketNav.replaceChildren(wallet);
     const price=refreshPrices[used];
     const caption=price===undefined?"今日刷新已用完":price===0?"免费刷新":"刷新 · "+price+" 墨石";
     const refresh=iconButton(caption,"jade",()=>act(x=>refreshMarket(x,day,used),()=>"货架已刷新"),{
