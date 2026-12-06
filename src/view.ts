@@ -414,11 +414,6 @@ export class View {
     this.camera.lookAt(0, 0.11, 0);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
-    if (this.host.classList.contains("mission-home")) {
-      const point = new T.Vector3();
-      const rimTop = Math.max(...this.environment.rim.map(p => point.set(p.x, 0, p.z).project(this.camera).y));
-      this.host.style.setProperty("--preview-terrain-top", ((1 - rimTop) * 50) + "%");
-    }
   }
   private point(x: number, y: number) {
     const b = this.host.getBoundingClientRect();

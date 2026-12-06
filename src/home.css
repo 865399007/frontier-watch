@@ -281,7 +281,7 @@
     left: auto;
     right: var(--outer-margin);
     width: var(--rail-width);
-    top: max(var(--top), var(--preview-terrain-top, 10%));
+    top: max(var(--top), 10%);
     padding: 12px;
   }
 }
