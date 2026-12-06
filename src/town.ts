@@ -4,7 +4,7 @@ import { onSummitWalk, summitWalkHeight, summitArch, summitDoorX, summitPavilion
 import { eastMoatX, southBridge, eastBridge, gateBridge, moatWater } from "./town-moat";
 import { southGateBridge, townBrickColors, townPavingRepeat } from "./town-masonry";
 import { addTownFish } from "./town-fish";
-import { riverSurface } from "./town-water";
+import { riverSurface, southConfluences } from "./town-water";
 import { eastGateZ, westGateZ, westRoadJunctionX, townTileHalf, makeTownMountains, valleyWalkHeight, mountainRiverX, mountainRiverHalf, mountainTower, mountainTreeSites } from "./town-mountains";
 import { TownWalking, townWalkSpacing } from "./town-walking";
 import { harborBirds } from "./frontier-scenery";
@@ -638,6 +638,12 @@ function addRiver(env:T.Group, scene:T.Scene, night:{value:number},seasons:Seaso
     }
     lastLeft=left;lastRight=right;
   }
+  const mouthCentre=southMouth[Math.floor(southMouth.length/2)];
+  const valleyContact=outlet.getPoints(100).reduce((closest,p)=>{
+    const distance=(v:T.Vector3)=>Math.abs(v.x-mountainRiverX(v.z)-mountainRiverHalf(v.z));
+    return distance(p)<distance(closest)?p:closest;
+  });
+  southConfluences.set(mouthCentre.x,mouthCentre.z,valleyContact.x,valleyContact.z);
   const water=new T.BufferGeometry();
   water.setAttribute("position",new T.Float32BufferAttribute(vertices,3));water.computeVertexNormals();
   const clock={value:0};
