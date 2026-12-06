@@ -6,6 +6,7 @@ import { mission, missions } from "./missions";
 import "./style.css";
 import "./home.css";
 import { setupLobby } from "./lobby";
+import "./town-halls.css";
 import { TowerMenu } from "./tower-menu";
 import { Game } from "./game";
 import { enemyTypes, Point, rules, waves } from "./data";

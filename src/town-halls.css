@@ -1,0 +1,61 @@
+/* Shared lacquer plaque and paper folio for the three town interiors. */
+#mission-home:has(:is(#shop-page,#tech-page,#hero-page):not([hidden])) {
+  background:linear-gradient(#d6c5a842,#cab79847),url("./town-halls-backdrop.webp") center/cover;
+}
+#mission-home :is(#shop-page,#tech-page,#hero-page):not([hidden]) {
+  --jade:#466f62; --paper:#faf2e4; --gold:#d0ad75; --ink:#503c29;
+  position:absolute;inset:9% max(7%,var(--right)) 11% max(7%,var(--left));height:auto;
+  display:flex;flex-direction:column;overflow:visible;padding:clamp(12px,2.8dvh,27px) clamp(12px,2vw,36px);
+  border:2px solid #e7cf9f;border-radius:clamp(18px,3vw,45px) 7px clamp(18px,3vw,45px) 7px;
+  color:var(--ink);background:radial-gradient(ellipse at top left,#fffaf0,transparent 64%),linear-gradient(130deg,#f2e2cb,#fbf3e6 60%,#eee0cc);
+  box-shadow:inset 0 0 0 2px #fffae8,0 7px #789384,0 9px #c7aa78,0 15px 28px #30261948;
+}
+#mission-home :is(#shop-page,#tech-page,#hero-page) h1 {
+  position:relative;align-self:flex-start;flex:none;min-height:0;margin:-1.1em 0 .3em .6em;
+  padding:.12em 1em .2em;letter-spacing:.16em;color:#fff0ce;border:2px solid #d7b986;border-radius:22px 9px;
+  background:linear-gradient(135deg,#688c7b,#345e55);box-shadow:inset 0 0 0 2px #96afa0,0 3px 5px #58462f50;
+  font:700 clamp(21px,4.6dvh,42px)/1.35 "Town Sign Song",SimSun,serif;
+}
+#mission-home :is(#shop-page,#tech-page,#hero-page) h1::after {
+  content:"";position:absolute;pointer-events:none;left:-.26em;top:56%;width:.33em;height:1.47em;
+  background:linear-gradient(#b69961 0 24%,#659480 24% 44%,#d4ac60 44% 53%,#a04c39 54%);
+  clip-path:polygon(38% 0,65% 0,65% 23%,95% 30%,72% 45%,64% 51%,100% 97%,8% 100%,37% 52%,19% 43%,7% 31%,38% 23%);
+}
+#mission-home :is(#shop-page,#tech-page,#hero-page) .page-content {
+  width:100%;max-width:none;margin:0;min-height:0;overflow:auto;overscroll-behavior:contain;padding:3px 3px 8px;scrollbar-color:#bba88a transparent;
+}
+#mission-home :is(#shop-page,#tech-page) .armory-head {
+  padding:3px 0 8px;background:none;border:0;border-bottom:1px solid #dac7a6;border-radius:0;
+}
+#mission-home :is(#shop-page,#tech-page) .armory-tabs .armory-button {
+  color:#62492f;background:linear-gradient(#fff8e9,#efdfc3);border:1px solid #d2b78d;border-radius:9px;box-shadow:inset 0 0 0 1px #fff5df;
+}
+#mission-home :is(#shop-page,#tech-page) .armory-tabs [aria-pressed=true] {
+  background:linear-gradient(#b86d50,#994b38);color:#fff4df;border-color:#c59c5e;
+}
+#mission-home #shop-page .armory-wallet {margin-left:auto}
+#mission-home #shop-page .armory-help {margin-left:0}
+#mission-home :is(#shop-page,#tech-page,#hero-page) :is(.armory-tile,.armory-draw,.armory-inventory,.armory-altar,.tech-tree-board,article) {
+  border:1px solid #d6bd97;border-radius:12px;background:linear-gradient(135deg,#fff9ec,#f4e7d2);
+  box-shadow:inset 0 0 0 2px #fff7e8,0 2px 3px #805d3733;color:#513c28;
+}
+#mission-home #shop-page .armory-shelf .armory-tile {
+  border:1px solid #d6bd97;border-radius:12px;background:linear-gradient(135deg,#fff9ec,#f4e7d2);
+  box-shadow:inset 0 0 0 2px #fff7e8,0 2px 3px #805d3733;
+}
+#mission-home #shop-page .armory-tile-art {background:radial-gradient(ellipse,#e9d4a54f,transparent 70%)}
+#mission-home #shop-page .armory-tile-actions button:enabled,#mission-home #hero-page article button:enabled {
+  background:linear-gradient(#ffe3a7,#eac07b);color:#563c24;border:1px solid #c49255;border-radius:8px;
+}
+#mission-home :is(#shop-page,#tech-page) :is(.armory-draw,.armory-altar,.tech-tree-board)::before {display:none}
+#mission-home #tech-page .armory-socket {background:radial-gradient(ellipse,#f8f0d9,#ddccaa);border-color:#c0a572;box-shadow:inset 0 0 0 2px #fff4d7;border-radius:10px}
+#mission-home #hero-page .page-content {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:12px}
+#mission-home #hero-page article {grid-column:auto;display:flex;flex-direction:column;text-align:center;padding:14px;gap:8px}
+#mission-home #hero-page article img {width:clamp(68px,18dvh,150px);filter:drop-shadow(0 4px 4px #86673735)}
+#mission-home #hero-page article p {font-size:clamp(12px,2dvh,15px);color:#64503c;text-align:left}
+#mission-home #hero-page article button:disabled {background:#466f62;color:#fff1d3}
+#mission-home .armory-overlay {background:#faf1df;border:2px solid #d4b88d;border-radius:15px}
+@media(max-height:460px){
+  #mission-home :is(#shop-page,#tech-page,#hero-page):not([hidden]){inset:8% 4% 13%;padding:10px 14px}
+  #mission-home #hero-page article{padding:8px}
+}
