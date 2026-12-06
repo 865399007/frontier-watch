@@ -86,3 +86,11 @@
 #mission-home #tech-page :is(.tech-tree-node.is-locked,.tech-tree-node.is-funds,.armory-socket.is-locked) {
   background:#c7ccc7;color:#555d59;border-color:#929c95;
 }
+
+#mission-home #shop-page .armory-draw {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;
+}
+#shop-page .treasure-chest {width:auto;height:clamp(38px,8dvh,72px);object-fit:contain}
+#shop-page .treasure-draw-actions {display:flex;justify-content:center;gap:12px}
+#shop-page .market-refresh {display:flex;margin:9px auto 0}
+#mission-home #shop-page .armory-shelf {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}

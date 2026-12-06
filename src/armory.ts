@@ -38,12 +38,13 @@ export type Armory = {
   sockets:Partial<Record<TowerId,(GemKey|null)[]>>;
   supplies:Partial<Record<SupplyId,number>>;
   loadout:SupplyId[];
+  marketDay:string; refreshes:number; diagrams:TowerId[];
   clears:Record<string,number>;
   claimedChests:Record<string,number>;
 };
 export const armoryKey="frontier.armory.v1";
 export const emptyArmory = ():Armory => ({
-  jade:0,tickets:0,gifted:false,draws:0,rareMisses:0,gems:{},sockets:{},supplies:{},loadout:[],clears:{},claimedChests:{},
+  marketDay:"",refreshes:0,diagrams:[],jade:0,tickets:0,gifted:false,draws:0,rareMisses:0,gems:{},sockets:{},supplies:{},loadout:[],clears:{},claimedChests:{},
 });
 const count = (n:unknown) => typeof n==="number" && Number.isSafeInteger(n) && n>=0 ? Math.min(n,9999999) : 0;
 export const freeGems = (a:Armory,k:GemKey) =>
@@ -53,6 +54,9 @@ export function readArmory(store?:Pick<Storage,"getItem">):Armory {
   const a=emptyArmory();
   try {
     const s=JSON.parse((store??localStorage).getItem(armoryKey) || "{}");
+    a.marketDay=typeof s.marketDay==="string"?s.marketDay:"";
+    a.refreshes=Math.min(5,count(s.refreshes));
+    a.diagrams=families.filter(id=>Array.isArray(s.diagrams)&&s.diagrams.includes(id));
     a.jade=count(s.jade); a.tickets=count(s.tickets); a.gifted=s.gifted===true;
     a.draws=Math.min(19,count(s.draws)); a.rareMisses=Math.min(5,count(s.rareMisses));
     for(const k of allGemKeys) { const n=count(s.gems?.[k]); if(n) a.gems[k]=n; }
@@ -176,4 +180,26 @@ export function towerGems(a:Armory,stars:number):TowerGems {
     result[tower]=bonus;
   }
   return result;
+}
+
+export function marketDay(now=new Date()){
+  return new Date(now.getTime()+8*3600000).toISOString().slice(0,10);
+}
+export const refreshPrices=[0,10,20,30,40] as const;
+export function refreshMarket(a:Armory,day:string,revision:number){
+  const used=a.marketDay===day?a.refreshes:0;
+  if(day!==marketDay() || used!==revision || used>=refreshPrices.length || a.jade<refreshPrices[used])return false;
+  a.jade-=refreshPrices[used];
+  a.marketDay=day;a.refreshes=used+1;
+  return true;
+}
+export function drawTreasures(a:Armory,n:1|10,random=Math.random){
+  if(a.tickets<3*n)return false;
+  const rewards:(GemKey|SupplyId)[]=[];
+  for(let i=0;i<n;i++){
+    const result=random()<.5?drawGem(a,random):drawSupply(a,random);
+    if(!result)return false;
+    rewards.push(result);
+  }
+  return rewards;
 }

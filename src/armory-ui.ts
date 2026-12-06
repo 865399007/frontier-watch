@@ -1,5 +1,5 @@
 import {
-  allGemKeys, allowsGem, armoryKey, buyGem, buySupply, changeArmory, claimGem, drawGem, drawSupply,
+  allGemKeys, allowsGem, armoryKey, buyGem, buySupply, changeArmory, claimGem, drawTreasures, marketDay, refreshMarket, refreshPrices,
   freeGems, gemGrade, gemIds, gemKey, gems, gemType, gemValue, gradeName, mergeGems, readArmory, setGem,
   socketCount, supplies, supplyIds, toggleSupply, towerGems, type Armory, type GemKey,
 } from "./armory";
@@ -44,7 +44,6 @@ function tinyAmount(art:ArmoryArt,value:string,label?:string){
 const fmt=(n:number)=>Number(n.toFixed(3)).toString();
 const label=(k:GemKey)=>gems[gemType(k)].name+" "+gradeName[gemGrade(k)];
 const families=Object.keys(towers) as TowerId[];
-const marketTabs=[{name:"宝石",art:"power"},{name:"战备道具",art:"bag"},{name:"防御塔图鉴",art:"forge"}] as const;
 const stationTabs=[{name:"宝石镶嵌",art:"socket"},{name:"科技树",art:"forge"}] as const;
 function towerImage(icons:Record<string,string>,tower:TowerId){
   const image=new Image();
@@ -53,7 +52,7 @@ function towerImage(icons:Record<string,string>,tower:TowerId){
 }
 
 export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLElement,icons:Record<string,string>,budget:number){
-  let market=0, station=0, tower:TowerId="arrow", tier=0;
+  let station=0, tower:TowerId="arrow", tier=0;
   const campaignStars=Math.max(0,budget-3);
   const equip=element("div",undefined,"armory-equipment"), nav=element("div",undefined,"armory-head");
   const status=element("p",undefined,"armory-toast");
@@ -111,41 +110,46 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
   }
   function drawPanel(a:Armory){
     const bar=element("section",undefined,"armory-draw");
-    const art=iconButton(market===0?"抽宝石 · 3 寻宝签":"抽战备 · 3 寻宝签","chest",()=>market===0
-      ?act(drawGem,k=>"抽到了 "+label(k),k=>gemDetails(k))
-      :act(drawSupply,id=>"抽到了 "+supplies[id].name,id=>supplyDetails(id)),
-      {disabled:a.tickets<3,className:"armory-draw-button"});
-    art.append(tinyAmount("ticket","3"));
-    const title=element("div",undefined,"armory-draw-sign");
-    title.append(element("strong",market===0?"宝石寻宝":"战备寻宝"),element("small",market===0?"I — III":"随机 · 1 件"));
-    bar.append(art,title);
-    if(!a.gifted && market===0) {
-      const gift=element("div",undefined,"armory-welcome");
-      gift.append(armoryImage("gift"),element("span","开阁礼"));
-      gift.title="点任意宝石下方的礼盒领取一颗";
-      bar.append(gift);
+    bar.append(armoryImage("chest","treasure-chest"));
+    const actions=element("div",undefined,"treasure-draw-actions");
+    for(const n of [1,10] as const){
+      const name=n===1?"单抽":"十连抽";
+      actions.append(iconButton(name,"ticket",()=>act(x=>drawTreasures(x,n),()=>"寻宝完成",rewards=>{
+        const counts=new Map<string,number>();
+        for(const item of rewards){
+          const name=item.includes(":")?label(item as GemKey):supplies[item as keyof typeof supplies].name;
+          counts.set(name,(counts.get(name)??0)+1);
+        }
+        detail("寻宝所得",Array.from(counts,([name,count])=>element("p",name+" × "+count)));
+      }),{disabled:a.tickets<3*n,text:name+" · "+3*n+"签"}));
     }
+    bar.append(actions);
     return bar;
   }
-  function marketShelf(a:Armory){
+  function marketShelf(a:Armory,day:string,used:number){
+    const cycle=Math.floor(Date.parse(day)/86400000)+used;
+    function selection<T>(pool:readonly T[],size:number){
+      return Array.from({length:size},(_,i)=>pool[(cycle+i)%pool.length]);
+    }
     const grid=element("div",undefined,"armory-shelf");
-    if(market===0){
-      for(const id of gemIds){
+    {
+      for(const id of selection(gemIds,4)){
         const key=gemKey(id,1),g=gems[id],row=element("article",undefined,"armory-tile "+id);
         row.dataset.gem=id;
         const visual=tileArt("查看 "+label(key),id,()=>gemDetails(key),1);
         const actions=element("div",undefined,"armory-tile-actions");
-        actions.append(iconButton(`购买 ${g.name} · 40 墨玉`,"jade",()=>act(x=>buyGem(x,id),k=>"已购买 "+label(k)),
+        actions.append(iconButton(`购买 ${g.name} · 40 墨石`,"jade",()=>act(x=>buyGem(x,id),k=>"已购买 "+label(k)),
           {disabled:a.jade<40,text:"40"}));
         if(!a.gifted)actions.append(iconButton("领取 "+g.name,"gift",()=>act(x=>claimGem(x,id),k=>"已领取 "+label(k))));
         row.append(visual,element("h2",g.name),element("small",g.stat+" +"+gemValue(key)+(g.percent?"%":""),"item-effect"),actions);grid.append(row);
       }
-    } else {
-      for(const id of supplyIds){
+    }
+    {
+      for(const id of selection(supplyIds,3)){
         const s=supplies[id], wearing=a.loadout.includes(id),row=element("article",undefined,"armory-tile "+id);
         row.dataset.supply=id;
         const actions=element("div",undefined,"armory-tile-actions");
-        actions.append(iconButton(`购买 ${s.name} · ${s.price} 墨玉`,"jade",
+        actions.append(iconButton(`购买 ${s.name} · ${s.price} 墨石`,"jade",
           ()=>act(x=>buySupply(x,id),v=>"已购买 "+supplies[v].name),{disabled:a.jade<s.price,text:String(s.price)}),
           iconButton(wearing?"卸下 "+s.name:"携带 "+s.name,wearing?"check":"bag",
             ()=>act(x=>toggleSupply(x,id),()=>wearing?"已卸下":"已加入战备"),{
@@ -155,17 +159,18 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
         grid.append(row);
       }
     }
-    return grid;
-  }
-  function towerCatalog(){
-    const grid=element("div",undefined,"armory-shelf");
-    for(const id of families){
-      const t=towers[id], row=element("article",undefined,"armory-tile");
-      const b=element("button",undefined,"armory-button armory-catalog-tower");
-      b.type="button";b.setAttribute("aria-label",t.name+" · 建造 "+t.cost+" 金币");
-      b.append(towerImage(icons,id),element("span",t.name),element("small",t.cost+" 金币"));
-      b.onclick=()=>detail(t.name,[towerImage(icons,id),element("p",t.desc),element("p","建造 "+t.cost+" 金币")]);
-      row.append(b);grid.append(row);
+    for(const id of selection(families,2)){
+      const t=towers[id],owned=a.diagrams.includes(id);
+      const row=element("article",undefined,"armory-tile");
+      const art=element("button",undefined,"armory-tile-art");
+      art.setAttribute("aria-label","查看"+t.name+"图鉴");
+      art.append(towerImage(icons,id));art.onclick=()=>detail(t.name,[towerImage(icons,id),element("p",t.desc),element("p","建造 "+t.cost+" 金币")]);
+      const actions=element("div",undefined,"armory-tile-actions");
+      actions.append(iconButton("收藏"+t.name+"图鉴","jade",()=>act(x=>{
+        if(x.diagrams.includes(id)||x.jade<30)return false;
+        x.jade-=30;x.diagrams.push(id);return true;
+      },()=>"已收藏"+t.name+"图鉴"),{disabled:owned||a.jade<30,text:owned?"已收藏":"30"}));
+      row.append(art,element("h2",t.name+"图鉴"),element("small","防御塔图鉴","item-effect"),actions);grid.append(row);
     }
     return grid;
   }
@@ -262,18 +267,35 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
     else wrap.append(element("p","暂无宝石，可在珍宝阁领开阁礼。","armory-empty"));
     return wrap;
   }
+  let renderedDay="";
   function render(){
     const a=readArmory();
     const wallet=element("div",undefined,"armory-wallet");
-    wallet.append(tinyAmount("jade",String(a.jade),"墨玉"),tinyAmount("ticket",String(a.tickets),"寻宝签"));
-    marketNav.replaceChildren(imageTabs(marketTabs,market,i=>{market=i;status.hidden=true;render();}),wallet);
-    marketBody.replaceChildren(...(market===2?[towerCatalog()]:[drawPanel(a),marketShelf(a)]));
+    wallet.append(tinyAmount("jade",String(a.jade),"墨石"),tinyAmount("ticket",String(a.tickets),"寻宝签"));
+    const day=marketDay(),used=a.marketDay===day?a.refreshes:0;
+    renderedDay=day;
+    const collection=iconButton("防御塔图鉴收藏","forge",()=>{
+      const entries=families.map(id=>element("p",towers[id].name+" · "+
+        (a.diagrams.includes(id)?"已收藏":"未收藏")+" · 建造 "+towers[id].cost+" 金币"));
+      detail("防御塔图鉴",entries);
+    },{text:"图鉴 "+a.diagrams.length+"/"+families.length});
+    marketNav.replaceChildren(collection,wallet);
+    const price=refreshPrices[used];
+    const caption=price===undefined?"今日刷新已用完":price===0?"免费刷新":"刷新 · "+price+" 墨石";
+    const refresh=iconButton(caption,"jade",()=>act(x=>refreshMarket(x,day,used),()=>"货架已刷新"),{
+      text:caption+"（"+used+"/5）",disabled:price===undefined||a.jade<price,className:"market-refresh"
+    });
+    marketBody.replaceChildren(drawPanel(a),marketShelf(a,day,used),refresh);
     nav.replaceChildren(imageTabs(stationTabs,station,i=>{station=i;status.hidden=true;render();}));
     research.hidden=station!==1;
     equip.hidden=station!==0;
     if(station===0)equip.replaceChildren(towerTray(),altar(a),backpack(a));
   }
   render();
+  const checkDay=()=>{if(renderedDay!==marketDay())render();};
+  window.setInterval(checkDay,1000);
+  window.addEventListener("focus",checkDay);
+  window.addEventListener("hashchange",checkDay);
   window.addEventListener("storage",e=>{if(e.key===armoryKey || e.key===researchKey)render();});
   return render;
 }
