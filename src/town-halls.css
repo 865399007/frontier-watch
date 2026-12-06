@@ -161,3 +161,16 @@
   #tech-page .armory-stat {min-height:27px;padding-block:1px}
   #tech-page .armory-stat img {width:21px;height:21px}
 }
+
+#mission-home #tech-page:not([hidden]) {width:min(60%,720px)}
+#tech-page .armory-equipment:not([hidden]) {grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+#tech-page .armory-inventory .armory-picker {grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+#tech-page .armory-inventory .armory-tile-art {
+  justify-self:center;width:100%;max-width:46px;min-height:0;height:auto;aspect-ratio:1;padding:1px;
+}
+#tech-page .armory-inventory :is(.armory-grade,.armory-count) {
+  bottom:1px;padding:0 1px;min-width:0;font-size:9px;line-height:1.15;
+}
+@media(max-height:460px),(max-width:760px) {
+  #mission-home #tech-page:not([hidden]) {width:min(64%,720px)}
+}
