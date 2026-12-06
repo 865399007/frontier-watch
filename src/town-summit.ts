@@ -97,7 +97,7 @@ export function onSummitWalk(x:number,z:number,margin=0){
 // Fit rock benches around the full width of every flight. The original summit
 // remains exposed outside the stair and its shoulders.
 export function summitSpur(groundAt:HeightAt){
-  const v:number[]=[],colors:number[]=[],normal=new T.Vector3(),ab=new T.Vector3(),ac=new T.Vector3();
+  const v:number[]=[],colors:number[]=[],indices:number[]=[];
   const grass=["#84935c","#929e63","#a1a86c","#acaf77"].map(c=>new T.Color(c));
   const rock=["#938d80","#9e9888","#ada38e","#b6ac97"].map(c=>new T.Color(c));
   function height(x:number,z:number){
@@ -117,39 +117,42 @@ export function summitSpur(groundAt:HeightAt){
       bench(T.MathUtils.lerp(f.a.y,f.b.y,t),distanceToFlight(f,x,z));
     }
     for(const c of courts)bench(c[0].y,edgeDistance(x,z,c));
-    const noise=(.43*Math.sin(x*1.14-z*.81)+.32*Math.cos(z*1.42+x*.65))*T.MathUtils.smoothstep(gap,.28,1.78);
+    const noise=(.34*Math.sin(x*.59-z*.38)+.21*Math.cos(z*.74+x*.31))*T.MathUtils.smoothstep(gap,.28,1.78);
     const natural=Math.min(cut,fill+noise);
     const shoulder=T.MathUtils.lerp(grade/weight-.51,natural,T.MathUtils.smoothstep(gap,.22,1.14));
     return Math.max(ground-.16,Math.min(ceiling,shoulder));
   }
-  function tri(a:T.Vector3,b:T.Vector3,c:T.Vector3){
-    normal.crossVectors(ab.subVectors(b,a),ac.subVectors(c,a)).normalize();
-    const x=(a.x+b.x+c.x)/3,z=(a.z+b.z+c.z)/3;
-    const moss=normal.y>.77+.12*Math.sin(x*1.08-z*.69);
-    const tone=T.MathUtils.clamp(Math.floor(1.92+.93*Math.sin(x*.87+z*.34)+.85*Math.cos(z*.84-x*.32)),0,3);
-    const color=(moss?grass:rock)[tone];
-    v.push(...a.toArray(),...b.toArray(),...c.toArray());
-    for(let i=0;i<3;i++)colors.push(color.r,color.g,color.b);
-  }
-  let last:T.Vector3[]=[];
   const xs:number[]=[],zs:number[]=[];
   for(let x=-19;x<=15;x+=x>=-11&&x<=9?.35:.68)xs.push(x);
   for(let z=-22;z>=-45.5;z-=z<=-26&&z>=-41?.32:.68)zs.push(z);
   for(const [r,depth] of zs.entries()){
-    const row:T.Vector3[]=[];
     for(const [k,left] of xs.entries()){
       const x=left+.073*Math.sin(r*2.88+k*7.3),z=depth+.064*Math.cos(k*2.43+r*7.9);
-      row.push(new T.Vector3(x,height(x,z),z));
+      const i=v.length/3;
+      v.push(x,height(x,z),z);
       if(r&&k){
-        if((k+r)%2){tri(last[k-1],last[k],row[k]);tri(last[k-1],row[k],row[k-1]);}
-        else{tri(last[k-1],last[k],row[k-1]);tri(last[k],row[k],row[k-1]);}
+        const above=i-xs.length;
+        if((k+r)%2)indices.push(above-1,above,i,above-1,i,i-1);
+        else indices.push(above-1,above,i-1,above,i,i-1);
       }
     }
-    last=row;
   }
   const g=new T.BufferGeometry();
-  g.setAttribute("position",new T.Float32BufferAttribute(v,3));g.setAttribute("color",new T.Float32BufferAttribute(colors,3));
-  g.computeVertexNormals();return g;
+  g.setAttribute("position",new T.Float32BufferAttribute(v,3));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  const normals=g.getAttribute("normal"), color=new T.Color(),moss=new T.Color();
+  for(let i=0;i<normals.count;i++){
+    const x=v[3*i],z=v[3*i+2];
+    const tone=1.5+.8*Math.sin(x*.54+z*.27)+.65*Math.cos(z*.53-x*.24);
+    const lo=Math.floor(tone),mix=tone-lo;
+    color.copy(rock[lo]).lerp(rock[lo+1],mix);
+    moss.copy(grass[lo]).lerp(grass[lo+1],mix);
+    color.lerp(moss,T.MathUtils.smoothstep(normals.getY(i)+.07*Math.sin(x*.8-z*.52),.68,.87));
+    colors.push(color.r,color.g,color.b);
+  }
+  g.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+  return g;
 }
 
 export function makeSummitSteps(groundAt:HeightAt){
