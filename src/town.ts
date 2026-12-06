@@ -1941,8 +1941,22 @@ export function makeTown() {
   ];
   walking.keepConnected(0,12);
   const insideWalls=(cell:number)=>Math.abs(walking.x(cell))<wallSpan-1 && Math.abs(walking.z(cell))<wallSpan-1;
+  const carrierPack=new T.Group();
+  const wovenBasket=anglersCreel();
+  wovenBasket.scale.set(.87,1.08,.72);
+  wovenBasket.position.set(0,.36,-.25);
+  carrierPack.add(wovenBasket);
+  for(const side of [-1,1]){
+    const x=side*.13;
+    beam(carrierPack,"#88683f",[x,.77,-.21],[x,.78,.035],.033);
+    beam(carrierPack,"#88683f",[x,.78,.035],[x,.63,.135],.033);
+    beam(carrierPack,"#88683f",[x,.63,.135],[side*.20,.46,-.12],.033);
+    beam(carrierPack,"#88683f",[side*.20,.46,-.12],[x,.46,-.22],.033);
+  }
+  const packModel=batch(carrierPack);
   const walkers=Array.from({length:50},(_,i)=>{
     const model=models[i%models.length].clone();
+    if(i<40 && i%7===2)model.children[0].add(packModel.clone());
     const outdoors=i<40 && i%10>=6;
     (outdoors?daylightPeople:i<40?scene:nightLights).add(model);
     const region=(Math.floor(i/10)+i%10-6)%excursions.length;
