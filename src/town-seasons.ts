@@ -46,18 +46,53 @@ export class TownCalendar{
 }
 
 export function townSeasonControl(){
-  const key="frontier.town.seasons",select=document.querySelector<HTMLSelectElement>("#town-season")!;
+  const key="frontier.town.seasons";
+  const picker=document.getElementById("season-picker")!;
+  const trigger=document.getElementById("town-season")!;
+  const menu=document.getElementById("season-options")!;
   const map=document.getElementById("map")!;
   let saved:unknown;
   try{saved=JSON.parse(localStorage.getItem(key)??"null");}catch{}
   const calendar=new TownCalendar(saved,Date.now());
   function save(){try{localStorage.setItem(key,JSON.stringify({mode:calendar.mode,epoch:calendar.epoch}));}catch{}}
+  function setOpen(open:boolean){
+    menu.hidden=!open;
+    trigger.setAttribute("aria-expanded",String(open));
+  }
+  const modes:SeasonMode[]=["auto",...seasonIds];
+  const options=modes.map(mode=>{
+    const button=document.createElement("button");
+    button.type="button";
+    button.onclick=()=>{
+      calendar.select(mode,Date.now());
+      save();reflect();setOpen(false);trigger.focus();
+    };
+    menu.append(button);
+    return button;
+  });
   function reflect(){
-    select.options[0].textContent="自动 · "+seasonNames[calendar.current];
-    select.value=calendar.mode;
+    const current=seasonNames[calendar.current];
+    modes.forEach((mode,i)=>{
+      options[i].textContent=mode==="auto" ? "自动 · "+current : seasonNames[i-1]+"季";
+      options[i].setAttribute("aria-pressed",String(mode===calendar.mode));
+    });
+    trigger.textContent=options[modes.indexOf(calendar.mode)].textContent;
+    trigger.setAttribute("aria-label","主城季节："+trigger.textContent);
     map.dataset.season=seasonIds[calendar.current];
   }
-  select.onchange=()=>{if(isMode(select.value)){calendar.select(select.value,Date.now());save();reflect();}};
+  trigger.onclick=()=>setOpen(menu.hidden);
+  picker.addEventListener("keydown",event=>{
+    if(event.key==="Escape" && !menu.hidden){
+      event.stopPropagation();setOpen(false);trigger.focus();
+    }
+  });
+  document.addEventListener("pointerdown",event=>{
+    if(!menu.hidden && !picker.contains(event.target as Node))setOpen(false);
+  },true);
+  picker.addEventListener("focusout",event=>{
+    if(!picker.contains(event.relatedTarget as Node|null))setOpen(false);
+  });
+  window.addEventListener("hashchange",()=>setOpen(false));
   save();reflect();
   return {weights:calendar.weights,update(){
     const last=calendar.current;
