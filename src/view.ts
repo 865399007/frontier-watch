@@ -336,18 +336,17 @@ export class View {
       this.environment=next;
       this.scene.add(next.model);
       this.shadowGround.position.y=-next.cliffDepth-.04;
-      this.frameMissionPreview();
     }
+    this.frameMissionPreview();
     for(const [id,map] of this.previewMaps){
       if(id===target.id || neighbors.some(m=>m.id===id))continue;
       this.previewMaps.delete(id);
       disposeMapMeshes(map.model);
     }
   }
-  frameMissionPreview() {
+  private frameMissionPreview() {
     this.camera.zoom = 0.68;
     this.battleControls.zoomCenter.y = -.19 / this.camera.zoom;
-    this.battleControls.zoomCenter.x = 0.36 / this.camera.zoom;
     this.resize();
   }
   startBattleIntro() {
@@ -367,6 +366,19 @@ export class View {
     if (!w || !h) return;
     this.renderer.setSize(w, h, false);
     this.feedback.resize(w, h, this.renderer.getPixelRatio());
+    this.updateCamera(w / h);
+    const previous = document.getElementById("previous-map");
+    const next = document.getElementById("next-map");
+    if (!this.host.classList.contains("mission-home") || !previous?.offsetWidth || !next?.offsetWidth) return;
+    const left = previous.getBoundingClientRect();
+    const right = next.getBoundingClientRect();
+    const viewport = this.host.getBoundingClientRect();
+    const midpoint = (left.right + right.left) / 2;
+    const targetX = 2 * (midpoint - viewport.left) / viewport.width - 1;
+    const point = new T.Vector3();
+    const rimX = this.environment.rim.map(p => point.set(p.x, 0, p.z).project(this.camera).x);
+    const centerX = (Math.min(...rimX) + Math.max(...rimX)) / 2;
+    this.battleControls.zoomCenter.x += (centerX - targetX) / this.camera.zoom;
     this.updateCamera(w / h);
   }
   private updateCamera(aspect: number) {

@@ -569,7 +569,6 @@ if (openingPicker) {
   document.title = "选择关卡 · 边境守望";
   $("map").setAttribute("aria-label", mission.name + "立体地图预览");
   $("mission-home").hidden = false;
-  view.frameMissionPreview();
   const setPreviewLabel=setupLobby(platform,view.icons);
   let selected=mission, generation=0;
   const adjacent=(offset:number)=>missions[(missions.indexOf(selected)+offset+missions.length)%missions.length];
