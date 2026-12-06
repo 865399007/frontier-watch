@@ -37,7 +37,7 @@
   gap:clamp(3px,1dvh,10px);
 }
 #home-name {margin:0;font:bold clamp(16px,2.4vw,30px)/1.25 Georgia,SimSun,serif}
-#battle-page .launch-row {display:flex;align-items:center;justify-content:center;gap:8px;margin-top:clamp(2px,.8dvh,8px)}
+#battle-page .launch-row {display:flex;align-items:stretch;justify-content:center;gap:8px;margin-top:clamp(2px,.8dvh,8px)}
 #battle-page #deploy {width:clamp(112px,14vw,160px)}
 #home-medals {display:flex;align-items:center;gap:clamp(1px,.5vw,9px)}
 #battle-page #return-town {
