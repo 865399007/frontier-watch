@@ -103,22 +103,6 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
     detail(s.name,[armoryImage(id,"armory-detail-art"),element("p",s.detail),
       element("p",`库存 ${a.supplies[id]??0} · 每局最多使用一次`)]);
   }
-  function guide(kind:"market"|"forge"){
-    const lines=kind==="market" ? [
-      "墨玉购买指定 I 级宝石或战备，3 张寻宝签抽一次。",
-      "宝石寻宝掉落 I–III 级。连续未抽到时，第 6 抽保底 II 级以上，第 20 抽保底 III 级。",
-      "库存里的战备可加入携带栏，每局最多携带两种。",
-    ] : station===1 ? [
-      "每个塔系有两条独立路线。每级消耗 1 点，先点亮同路线前一级。",
-      "开局有 3 点，每新增一颗关卡最佳星再得 1 点。四个塔系共用。",
-      "点已研究的末级可免费退点。进关时使用当前研究配置。",
-    ] : [
-      "选择塔系，再点镶嵌孔。第二孔累计 12 颗关卡最佳星开启。",
-      "镶嵌对该塔系的全部防御塔和进阶生效，出战后锁定。",
-      "选择背包里的宝石可看详情。同名同级两颗未镶嵌宝石可以合成。",
-    ];
-    detail(kind==="market"?"珍宝阁 · 图例":station===1?"科技树 · 图例":"军器监 · 图例",lines.map(x=>element("p",x)));
-  }
   function tileArt(name:string,art:ArmoryArt,onClick:()=>void,grade?:number,count?:number){
     const b=iconButton(name,art,onClick,{className:"armory-tile-art"});
     if(grade)b.append(element("span",gradeName[grade],"armory-grade"));
@@ -282,11 +266,9 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
     const a=readArmory();
     const wallet=element("div",undefined,"armory-wallet");
     wallet.append(tinyAmount("jade",String(a.jade),"墨玉"),tinyAmount("ticket",String(a.tickets),"寻宝签"));
-    marketNav.replaceChildren(imageTabs(marketTabs,market,i=>{market=i;status.hidden=true;render();}),wallet,
-      iconButton("珍宝阁图例","help",()=>guide("market"),{className:"armory-help"}));
+    marketNav.replaceChildren(imageTabs(marketTabs,market,i=>{market=i;status.hidden=true;render();}),wallet);
     marketBody.replaceChildren(...(market===2?[towerCatalog()]:[drawPanel(a),marketShelf(a)]));
-    nav.replaceChildren(imageTabs(stationTabs,station,i=>{station=i;status.hidden=true;render();}),
-      iconButton("军器监图例","help",()=>guide("forge"),{className:"armory-help"}));
+    nav.replaceChildren(imageTabs(stationTabs,station,i=>{station=i;status.hidden=true;render();}));
     research.hidden=station!==1;
     equip.hidden=station!==0;
     if(station===0)equip.replaceChildren(towerTray(),altar(a),backpack(a));

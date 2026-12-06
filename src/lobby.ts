@@ -87,11 +87,26 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
   back.setAttribute("aria-label","返回城镇");
   back.replaceChildren(armoryImage("arrowBack","armory-back-image"),backLabel);
   back.onclick = () => { location.hash = "town"; };
+  const halls=pages.filter(page=>["shop-page","tech-page","hero-page"].includes(page.id));
+  const sound=home.querySelector<HTMLButtonElement>("#home-sound")!;
+  const closeHall=()=>{location.hash="town";};
+  for(const hall of halls){
+    const close=document.createElement("button");
+    close.type="button";close.className="hall-close";close.textContent="×";
+    close.setAttribute("aria-label","关闭"+hall.querySelector("h1")!.textContent);
+    close.onclick=closeHall;
+    hall.prepend(close);
+  }
+  home.addEventListener("click",event=>{
+    if(event.target===home && halls.some(hall=>!hall.hidden))closeHall();
+  });
   function displayRoute() {
     const route = location.hash.slice(1) || (new URLSearchParams(location.search).has("preview") ? "battle" : "town");
     const selected = pages.find(page => page.id === route + "-page")?.id ?? "town-page";
     for (const page of pages) page.hidden = page.id !== selected;
-    back.hidden = selected === "town-page";
+    const hallOpen=halls.some(hall=>!hall.hidden);
+    back.hidden = selected === "town-page" || hallOpen;
+    sound.hidden=hallOpen;
     home.classList.toggle("armory-route",selected==="shop-page" || selected==="tech-page");
     home.parentElement!.classList.toggle("town-open", ["town-page","hero-page","shop-page","tech-page"].includes(selected));
     home.parentElement!.classList.toggle("lobby-subpage", selected !== "battle-page");
