@@ -1717,6 +1717,17 @@ export function makeTown() {
     [-20.9,-37.4,1.13],[-12,-40.23,.94],[-6.76,-38.58,1.03],[4.65,-34.72,1.11],[39.9,1.85,1.17]]){
     if(!onSummitWalk(x,z,.97))plantTree(x,z,scale,"blossom",mountains.groundAt(x,z));
   }
+  // Small groves on the dry inner bank, with an open approach to the east gate.
+  for(const [z,offset,size,kind] of [
+    [-19.1,.10,.74,"spire"],[-16.9,-.08,.88,"broadleaf"],[-13.2,.14,.71,"spire"],
+    [-10.5,-.12,.84,"broadleaf"],[-8.6,.18,.67,"spire"],[-5.2,-.08,.79,"spire"],
+    [4.9,.10,.76,"broadleaf"],[7.3,-.16,.70,"spire"],[11.4,.14,.90,"broadleaf"],
+    [13.6,-.12,.72,"spire"],[16.7,.09,.82,"spire"],[19.2,-.07,.75,"broadleaf"],
+  ] as const){
+    const bankEdge=eastMoatX(z)-mountainRiverHalf(z)*.70;
+    const x=(wallSpan+1.15+bankEdge)/2+offset;
+    plantTree(x,z,size,kind,mountains.groundAt(x,z));
+  }
   for(const {x,z} of treeSites)walking.block(x-.18,z-.18,x+.18,z+.18);
   mountains.group.add(seasonBatch(batch(cottages),"roof",weights));
   scene.add(seasonWeather(treeSites,weights,nightAmount,mountains.groundAt));
