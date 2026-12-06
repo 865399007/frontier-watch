@@ -106,7 +106,7 @@
 #mission-home #shop-page .armory-tile-actions {flex-wrap:wrap}
 @media (max-width:980px) {
   #mission-home #shop-page .armory-shelf .armory-tile {
-    grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto;
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;
   }
   #mission-home #shop-page .armory-shelf .armory-tile-art {grid-row:auto;height:56px}
 }
@@ -126,7 +126,7 @@
   #mission-home #shop-page .treasure-draw-actions img {width:16px;height:18px}
   #mission-home #shop-page .armory-shelf {gap:4px}
   #mission-home #shop-page .armory-shelf .armory-tile {
-    grid-template-columns:minmax(0,1fr);grid-template-rows:32px auto 1fr auto;
+    grid-template-columns:minmax(0,1fr);grid-template-rows:32px 1fr auto;
     padding:4px;gap:2px;
   }
   #mission-home #shop-page .armory-shelf .armory-tile-art {height:32px;min-height:0;grid-row:auto}

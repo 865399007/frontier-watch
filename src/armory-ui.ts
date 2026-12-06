@@ -142,7 +142,7 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
         actions.append(iconButton(`购买 ${g.name} · 40 墨石`,"jade",()=>act(x=>buyGem(x,id),k=>"已购买 "+label(k)),
           {disabled:a.jade<40,text:"40"}));
         if(!a.gifted)actions.append(iconButton("领取 "+g.name,"gift",()=>act(x=>claimGem(x,id),k=>"已领取 "+label(k))));
-        row.append(visual,element("h2",g.name),element("small",g.stat+" +"+gemValue(key)+(g.percent?"%":""),"item-effect"),actions);grid.append(row);
+        row.append(visual,element("h2",g.name),actions);grid.append(row);
       }
     }
     {
@@ -152,7 +152,7 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
         const actions=element("div",undefined,"armory-tile-actions");
         actions.append(iconButton(`购买 ${s.name} · ${s.price} 墨石`,"jade",
           ()=>act(x=>buySupply(x,id),v=>"已购买 "+supplies[v].name),{disabled:a.jade<s.price,text:String(s.price)}));
-        row.append(tileArt("查看 "+s.name,id,()=>supplyDetails(id),undefined,a.supplies[id]??0),element("h2",s.name),element("small",s.detail,"item-effect"),actions);
+        row.append(tileArt("查看 "+s.name,id,()=>supplyDetails(id),undefined,a.supplies[id]??0),element("h2",s.name),actions);
         grid.append(row);
       }
     }
@@ -167,7 +167,7 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
         if(x.diagrams.includes(id)||x.jade<30)return false;
         x.jade-=30;x.diagrams.push(id);return true;
       },()=>"已收藏"+t.name+"图鉴"),{disabled:owned||a.jade<30,text:owned?"已收藏":"30"}));
-      row.append(art,element("h2",t.name+"图鉴"),element("small","防御塔图鉴","item-effect"),actions);grid.append(row);
+      row.append(art,element("h2",t.name+"图鉴"),actions);grid.append(row);
     }
     return grid;
   }
