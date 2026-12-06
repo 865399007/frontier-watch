@@ -255,3 +255,28 @@ body #shop-page .armory-welcome img{width:36px;height:36px}
 @media(max-width:800px){
   #shop-page .armory-shelf:has([data-gem]),#shop-page .armory-shelf:has([data-supply]){grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* The pavilion is a paper catalogue on a walnut counter. */
+#shop-page {
+  --hall-ink:#514238;
+  background:radial-gradient(ellipse at top,#f3eee3,#e3dbcb 68%,#d6cbb8);
+}
+#mission-home:has(#shop-page:not([hidden])) {background:#d6cbb8}
+#shop-page .armory-head {background:#55473c;border-color:#796956}
+#shop-page .armory-tabs .armory-button {background:#605246;color:#fff4df;border-color:#917f69}
+#shop-page .armory-tabs .armory-button[aria-pressed=true] {background:#984c39;color:#fff7e4;border-color:#bc8062;box-shadow:inset 0 -2px #713a2b}
+#shop-page .armory-help,#mission-home:has(#shop-page:not([hidden])) :is(#return-town,#home-sound) {background:#57483b;border-color:#a08a6a}
+#shop-page .armory-shelf:has(.armory-catalog-tower) {grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#shop-page .armory-shelf .armory-tile:has(.armory-catalog-tower) {padding:0;background:#faf5e9;border:1px solid #b8a68c;box-shadow:0 2px 4px #54412922;overflow:hidden}
+#shop-page .armory-catalog-tower {
+  border:none;border-radius:0;box-shadow:none;background:transparent;
+  color:#46372d;padding:12px 8px;gap:5px;
+}
+#shop-page .armory-catalog-tower img {width:100%;max-width:148px;height:clamp(85px,23dvh,150px);object-fit:contain}
+#shop-page .armory-catalog-tower span {border-top:1px solid #d7c8af;width:88%;padding-top:8px;font-size:16px}
+#shop-page .armory-shelf article:is([data-gem],[data-supply]) {background:#f7f0e1;border-color:#baa88b;box-shadow:0 2px 4px #54412922}
+#shop-page .armory-shelf .armory-tile h2 {color:#48392c}
+#shop-page .item-effect {color:#67533e}
+#shop-page .armory-shelf .armory-tile-actions .armory-button {background:#eee2cc;border-color:#af9776}
+#shop-page .armory-shelf .armory-tile-actions .armory-button:disabled {color:#6e6456;background:#e2d9c8;border-color:#c6bba5}
+@media(max-width:680px){#shop-page .armory-shelf:has(.armory-catalog-tower){grid-template-columns:repeat(2,minmax(0,1fr))}}
