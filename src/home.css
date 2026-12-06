@@ -349,3 +349,10 @@
   #town-season {min-width:66px;padding:0 7px;gap:6px;font-size:12px}
   #town-volume {top:calc(var(--top) + 36px)}
 }
+
+#loadout-picker {max-width:90vw;max-height:90dvh;padding:18px;color:#304d4b;background:#e2e9df;border:1px solid #81978b;border-radius:12px;text-align:center}
+#loadout-picker div {display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:12px 0}
+#loadout-picker button {padding:6px 10px;border:1px solid #81978b;border-radius:6px;margin:2px;color:#304d4b;background:#d3e1d9}
+#loadout-picker button img {width:28px;height:28px;object-fit:contain;vertical-align:middle}
+#loadout-picker button[aria-pressed=true],#loadout-picker .primary {background:#36564f;color:#fff4d7;border-color:#bea776}
+#loadout-picker button:disabled {opacity:.55}

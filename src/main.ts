@@ -2,7 +2,7 @@ import { bestStars, difficulties, difficultyFrom, difficultyName, difficultyOpen
 import { mountLandscapeFrame, syncGameAddress } from "./landscape";
 import { armoryImage } from "./armory-art";
 import { readResearch, researchBudget } from "./research";
-import { changeArmory, readArmory, rewardBattle, spendSupply, supplies, towerGems, type SupplyId } from "./armory";
+import { changeArmory, readArmory, rewardBattle, spendSupply, supplies, supplyIds, towerGems, type SupplyId } from "./armory";
 import { selectedHero } from "./heroes";
 import { mission, missions } from "./missions";
 import "./style.css";
@@ -53,7 +53,8 @@ let equipped:SupplyId[] = [], usedSupplies = new Set<SupplyId>();
 let reward: {jade:number;tickets:number}|false|undefined;
 function prepareGame(){
   const budget=researchBudget(platform), a=readArmory();
-  equipped=a.loadout.filter(id=>(a.supplies[id]??0)>0).slice(0,2);
+  const chosen = new URL(location.href).searchParams.get("carry")?.split(",") ?? [];
+  equipped=supplyIds.filter(id=>chosen.includes(id) && (a.supplies[id]??0)>0).slice(0,2);
   usedSupplies=new Set(); reward=undefined; supplyAim=false; supplyNotice="";
   return new Game(selectedHero(),readResearch(budget),towerGems(a,budget-3),enemyHealthScale[battleDifficulty]);
 }
@@ -91,7 +92,44 @@ function enterMission(id: string) {
   url.searchParams.delete("preview");
   url.hash = "";
   url.searchParams.set("level", id);
-  location.assign(url.href);
+  url.searchParams.delete("carry");
+  const inventory=readArmory().supplies;
+  const owned=supplyIds.filter(item=>(inventory[item]??0)>0);
+  if (!owned.length) { location.assign(url.href); return; }
+  if (document.getElementById("loadout-picker")) return;
+  const picker=document.createElement("dialog");
+  picker.id="loadout-picker";
+  picker.setAttribute("aria-labelledby","loadout-title");
+  picker.innerHTML='<h2 id="loadout-title">本局携带道具</h2><p>最多选择两种，也可直接出战。</p>';
+  const choices=document.createElement("div");
+  const selected=new Set<SupplyId>();
+  const buttons=owned.map(item=>{
+    const button=document.createElement("button");
+    button.append(armoryImage(item),document.createTextNode(supplies[item].name+" × "+inventory[item]));
+    button.title=supplies[item].detail;
+    button.setAttribute("aria-pressed","false");
+    button.onclick=()=>{
+      if(selected.has(item))selected.delete(item);
+      else if(selected.size<2)selected.add(item);
+      buttons.forEach((b,index)=>{
+        const on=selected.has(owned[index]);
+        b.disabled=!on && selected.size===2;
+        b.setAttribute("aria-pressed",String(on));
+      });
+    };
+    return button;
+  });
+  choices.append(...buttons);
+  const cancel=document.createElement("button"),start=document.createElement("button");
+  cancel.textContent="取消";cancel.onclick=()=>picker.close();
+  start.textContent="开始游戏";start.className="primary";
+  start.onclick=()=>{
+    if(selected.size)url.searchParams.set("carry",[...selected].join(","));
+    picker.close();location.assign(url.href);
+  };
+  picker.onclose=()=>picker.remove();
+  picker.append(choices,cancel,start);
+  document.body.append(picker);picker.showModal();
 }
 function bind() {
   game.findHeroPath = (from, to) => view.findHeroPath(from, to);

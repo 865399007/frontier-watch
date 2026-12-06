@@ -1,7 +1,7 @@
 import {
   allGemKeys, allowsGem, armoryKey, buyGem, buySupply, changeArmory, claimGem, drawTreasures, marketDay, refreshMarket, refreshPrices,
   freeGems, gemGrade, gemIds, gemKey, gems, gemType, gemValue, gradeName, mergeGems, readArmory, setGem,
-  socketCount, supplies, supplyIds, toggleSupply, towerGems, type Armory, type GemKey,
+  socketCount, supplies, supplyIds, towerGems, type Armory, type GemKey,
 } from "./armory";
 import { armoryImage, type ArmoryArt } from "./armory-art";
 import { towers, type Branch, type TowerId } from "./data";
@@ -146,15 +146,11 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
     }
     {
       for(const id of selection(supplyIds,3)){
-        const s=supplies[id], wearing=a.loadout.includes(id),row=element("article",undefined,"armory-tile "+id);
+        const s=supplies[id], row=element("article",undefined,"armory-tile "+id);
         row.dataset.supply=id;
         const actions=element("div",undefined,"armory-tile-actions");
         actions.append(iconButton(`购买 ${s.name} · ${s.price} 墨石`,"jade",
-          ()=>act(x=>buySupply(x,id),v=>"已购买 "+supplies[v].name),{disabled:a.jade<s.price,text:String(s.price)}),
-          iconButton(wearing?"卸下 "+s.name:"携带 "+s.name,wearing?"check":"bag",
-            ()=>act(x=>toggleSupply(x,id),()=>wearing?"已卸下":"已加入战备"),{
-              disabled:!wearing && (a.loadout.length>=2 || !(a.supplies[id]??0)),className:wearing?"is-equipped":"",
-            }));
+          ()=>act(x=>buySupply(x,id),v=>"已购买 "+supplies[v].name),{disabled:a.jade<s.price,text:String(s.price)}));
         row.append(tileArt("查看 "+s.name,id,()=>supplyDetails(id),undefined,a.supplies[id]??0),element("h2",s.name),element("small",s.detail,"item-effect"),actions);
         grid.append(row);
       }
