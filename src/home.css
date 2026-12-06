@@ -212,8 +212,8 @@
 #home-sound, #town-night, #town-reset, #town-season {
   position: absolute; top: var(--top); right: var(--right);
   width: 38px; height: 38px; display: grid; place-items: center;
-  background: var(--panel); color: #f9efcf; border: 1px solid var(--gold);
-  border-radius: 9px; box-shadow: var(--shadow);
+  background: linear-gradient(#e4e2d9, #cbc9bf); color: #36464c; border: 1px solid #92958e;
+  border-radius: 9px; box-shadow: inset 0 1px #f3f1ea, 0 2px 4px #343d4029;
 }
 
 #town-portal {
@@ -319,4 +319,12 @@
   width:132px;height:34px;margin:0;padding:0 10px;box-sizing:border-box;
   background:var(--panel);border:1px solid var(--gold);border-radius:8px;
   accent-color:var(--gold);pointer-events:auto;z-index:4;
+}
+
+
+:is(#town-night[aria-pressed="true"], #town-season[aria-expanded="true"], #home-sound[aria-expanded="true"]) {
+  background: #50616a;
+  color: #faf8f1;
+  border-color: #42545d;
+  box-shadow: inset 0 1px #71818a, 0 2px 4px #343d4029;
 }
