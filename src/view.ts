@@ -28,7 +28,7 @@ import {
 } from "./data";
 import { makeMap } from "./map";
 const townHomeZoom = 1.76;
-const mapPanLimit = 0.60;
+const mapPanLimit = 0.18;
 const initialYaw = Math.atan2(30, 15);
 const battleYaw = -.012;
 
