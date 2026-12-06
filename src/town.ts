@@ -446,7 +446,7 @@ function gateGuard(side: number) {
   rock(guard, dark, -side*.20,.63,.03,.074,.12,.076);
   return guard;
 }
-export function addSouthGate(g:T.Group, withGuards = true, openLeaves = false) {
+export function addSouthGate(g:T.Group, withGuards = true, openLeaves: boolean | "animated" = false) {
   const face=new T.Shape();
   face.moveTo(-2.85,0); face.lineTo(-1.17,0); face.lineTo(-1.17,1.08);
   face.absarc(0,1.08,1.17,Math.PI,0,true);
@@ -463,6 +463,7 @@ export function addSouthGate(g:T.Group, withGuards = true, openLeaves = false) {
   for(const side of [-1,1]){
     if (withGuards) g.add(gateGuard(side));
     for(let i=0;i<3;i++)box(g,"#bcaf98",side*1.30,.19+i*.36,1.035,.28,.34,.14);
+    if(openLeaves==="animated")continue;
     const leaf=new T.Group();leaf.position.set(side*(openLeaves?1.075:1.16),.14,openLeaves?-.75:.26);
     leaf.rotation.y=-side*(openLeaves?Math.PI/2:.80);g.add(leaf);
     box(leaf,"#823e31",-side*.54,.84,0,1.08,1.70,.16);
@@ -679,10 +680,10 @@ function riverBoat(covered:boolean) {
   beam(g,wood,[-.88,.53,.15],[-1.33,.08,.56],.043);
   return batch(g);
 }
-function makeSideGate(side:"east"|"west"){
+function makeSideGate(side:"east"|"west",animated=false){
   const gate=new T.Group();
   gate.name=side+"-gate";
-  addSouthGate(gate,false,true);
+  addSouthGate(gate,false,animated?"animated":true);
   gate.scale.set(1.10,1.07,1.08);
   if(side==="west"){
     for(const sign of [-1,1])lantern(gate,sign*1.66,3.64,1.22);
@@ -695,7 +696,32 @@ function makeSideGate(side:"east"|"west"){
 
 export function makeEastGate(){return makeSideGate("east");}
 
-function addCityWalls(env:T.Group, daylightPeople:T.Group) {
+function addCityWalls(env:T.Group, daylightPeople:T.Group, scene:T.Scene) {
+  const hinges:{leaf:T.Group; openAngle:number}[]=[];
+  function fitNightDoors(gate:T.Group,name:string,radius:number,spring:number){
+    gate.updateWorldMatrix(true,false);
+    const frame=new T.Group();frame.name=name+"-night-doors";
+    frame.applyMatrix4(gate.matrixWorld);scene.add(frame);
+    for(const side of [-1,1]){
+      const panel=new T.Group(),shape=new T.Shape();
+      shape.moveTo(0,.04);shape.lineTo(-side*radius,.04);
+      for(let i=0;i<=16;i++){
+        const angle=i*Math.PI/32;
+        shape.lineTo(-side*radius*(1-Math.sin(angle)),spring+radius*Math.cos(angle));
+      }
+      shape.closePath();
+      const boards=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:false}),
+        new T.MeshStandardMaterial({color:"#884534"}));
+      panel.add(boards);
+      for(const height of [.45,1.02]){
+        box(panel,dark,-side*radius*.5,height,.13,radius*.92,.09,.04);
+        for(const fraction of [.2,.5,.8])
+          rock(panel,"#cb9955",-side*radius*fraction,height,.165,.039,.039,.021);
+      }
+      const leaf=batch(panel);leaf.position.set(side*radius,0,.55);
+      frame.add(leaf);hinges.push({leaf,openAngle:-side*Math.PI/2});
+    }
+  }
   const span=wallSpan, clay="#bbab99", coping="#9a9286";
   function wall(parent:T.Group,start:number,end:number,firstCourse=0) {
     const length=end-start,mid=(start+end)/2;
@@ -768,6 +794,7 @@ function addCityWalls(env:T.Group, daylightPeople:T.Group) {
       wall(line,door+edge,center-half);
       const passage=new T.Group();passage.position.x=door;line.add(passage);
       archway(passage,edge,.93,1.16,2.77*6/7);
+      fitNightDoors(passage,"north",.93,1.16);
       wall(line,center+half,span-towerEdge);
       const sluice=new T.Group();sluice.name="northwest-water-gate";
       sluice.position.x=center;line.add(sluice);
@@ -785,7 +812,7 @@ function addCityWalls(env:T.Group, daylightPeople:T.Group) {
     }
     if(side===1||side===3){
       const west=side===3,center=west?westGateZ:-eastGateZ,halfOpening=2.82;
-      const gate=west?makeSideGate("west"):makeEastGate();
+      const gate=makeSideGate(west?"west":"east",true);
       if(west){
         // Leave the mid-wall watchtower in its existing bay north of the gate.
         wall(line,-span+towerEdge,-towerEdge);
@@ -795,6 +822,7 @@ function addCityWalls(env:T.Group, daylightPeople:T.Group) {
       }
       wall(line,center+halfOpening,span-towerEdge);
       gate.position.x=center;line.add(gate);
+      fitNightDoors(gate,west?"west":"east",1.17,1.08);
       continue;
     }
     const opening=3.13,mouth=canalX(span),width=2.85;
@@ -804,8 +832,9 @@ function addCityWalls(env:T.Group, daylightPeople:T.Group) {
     wall(line,opening,span-towerEdge);
     const center=0;
     const gate=new T.Group();gate.position.x=center;line.add(gate);
-    addSouthGate(gate,false);
+    addSouthGate(gate,false,"animated");
     gate.scale.set(1.19,1.1,1.08);
+    fitNightDoors(gate,"south",1.17,1.08);
     const guards=new T.Group();
     guards.add(gateGuard(-1),gateGuard(1));
     const sentries=batch(guards);
@@ -839,6 +868,10 @@ function addCityWalls(env:T.Group, daylightPeople:T.Group) {
       flag.position.y=4.79;tower.add(flag);
     }
   }
+  return (night:number)=>{
+    const open=1-T.MathUtils.smoothstep(night,.65,.96);
+    for(const {leaf,openAngle} of hinges)leaf.rotation.y=openAngle*open;
+  };
 }
 // A clearing in the forest across the main river, north of the wooden bridge.
 const woodcutters=[
@@ -1687,7 +1720,7 @@ export function makeTown() {
   const southSpan=southGateBridge(paving.material),eastSpan=gateBridge(eastBridge);
   southSpan.name="south-gate-moat-bridge";eastSpan.name="east-gate-moat-bridge";
   scene.add(paving,southSpan,eastSpan);
-  addCityWalls(env,daylightPeople);
+  const updateGateDoors=addCityWalls(env,daylightPeople,scene);
   const portal = new T.Group();
   portal.name="south-gate-portal";
   portal.position.set(southBridge.x,.22,wallSpan+1.82);
@@ -1914,6 +1947,7 @@ export function makeTown() {
     const lamps=T.MathUtils.smoothstep(t,.20,.92);
     nightAmount.value=t;nightLights.visible=lamps>0;
     daylightPeople.visible=t<.65;
+    updateGateDoors(t);
     paperMaterial.color.copy(unlitPaper).multiplyScalar(1-lamps);
     paperMaterial.emissiveIntensity=lamps;
     rim.opacity=1-.45*t;
