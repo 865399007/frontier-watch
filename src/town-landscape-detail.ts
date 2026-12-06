@@ -120,7 +120,7 @@ export function dressMountainLandscape(
   for(const [x,z,r,s] of [[-47.6,-25.1,3.6,7],[-45.2,-13.1,4.1,8],[-45.1,28.3,4.4,10],[-20,30.2,3,8],
     [-8.0,28.75,4.0,8],[11.5,28.2,3.8,8],[25.1,28.6,3.4,6],
     [30.4,-16.4,3.6,9],[34.0,-22.3,4.4,10],[47,-15.4,5.9,9],[51.8,-4.7,3.2,7],
-    [52.7,20.9,.72,3],[43.4,32.5,3.4,8],[-6,-29.5,5.0,11],[14.2,-29.4,5.2,12]]){
+    [52.85,21.3,1.12,4],[43.4,32.5,3.4,8],[-6,-29.5,5.0,11],[14.2,-29.4,5.2,12]]){
     for(let i=0;i<s;i++){
       const a=i*2.3999+x,d=r*(.25+.73*Math.sqrt((i+.4)/s)),px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d*.73;
       if(nearMoat(px,pz,.68)||onSummitWalk(px,pz,1.0)||Math.abs(px-riverX(pz))<streamHalf(pz)+.57||!onValleyGround(px,pz,.65)||
@@ -132,7 +132,7 @@ export function dressMountainLandscape(
   // Wind-shaped pines grow in ledge clusters with space between their flat crowns.
   const planted:T.Vector2[]=[];
   for(const [cx,cz] of [[-43,-47],[-30,-46],[-22,-44],[-13,-47],[5,-44],[17,-47],
-    [29,-42],[40,-44],[48,-30],[45,-19],[-47,-18],[-46,22],[52.6,20.9]]){
+    [29,-42],[40,-44],[48,-30],[45,-19],[-47,-18],[-46,22],[52.8,20.2]]){
     for(let i=0;i<7;i++){
       const a=i*2.4+cx,r=Math.sqrt(i)*2.0;
       // Search across the rib for a ledge wide enough to support the trunk.
