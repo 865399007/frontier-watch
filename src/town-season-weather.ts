@@ -11,7 +11,7 @@ export function seasonWeather(trees:TreeSite[],weights:SeasonWeights,night:{valu
   function particle(x:number,y:number,z:number,s:number,h:number){
     positions.push(x,y,z);seeds.push(s,h,rand(),rand());
   }
-  for(const [i,n] of [108,72,125,430].entries())for(let k=0;k<n;k++){
+  for(const [i,n] of [108,72,200,645].entries())for(let k=0;k<n;k++){
     const sites=i===0?flowers:leaves;
     if(i<3 && sites.length){
       const t=sites[Math.floor(rand()*sites.length)],r=i===1?2.6:1.5;
