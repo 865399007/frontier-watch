@@ -10,7 +10,7 @@
   color: var(--green);
 }
 #mission-home :is(button, a, dialog) { pointer-events: auto }
-#mission-home a, #deploy {
+#mission-home a, #battle-page .launch-row button {
   color: #f9efcf;
   background: var(--panel);
   border: 2px solid var(--gold);
