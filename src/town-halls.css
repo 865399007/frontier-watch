@@ -1,19 +1,19 @@
-/* Slate and stone tones for the three town interiors. */
+/* Slate panel and celadon glaze for the three town interiors. */
 #mission-home:has(:is(#shop-page,#tech-page,#hero-page):not([hidden])) {
   background:#324d532a;backdrop-filter:blur(2px);pointer-events:auto;
 }
 #mission-home :is(#shop-page,#tech-page,#hero-page):not([hidden]) {
-  --jade:#565c63; --paper:#d6d8d8; --gold:#d0ad75; --ink:#233e41;
+  --jade:#466f62; --paper:#ccdedb; --gold:#d0ad75; --ink:#233e41;
   position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(78%,1060px);height:auto;max-height:74%;
   display:flex;flex-direction:column;overflow:visible;padding:clamp(12px,2.8dvh,27px) clamp(12px,2vw,36px);
   border:2px solid #9eb3ad;border-radius:clamp(18px,3vw,45px) 7px clamp(18px,3vw,45px) 7px;
-  color:var(--ink);background:radial-gradient(ellipse at top left,#83878b,transparent 64%),linear-gradient(130deg,#6b7075,#565c62 60%,#494e54);
+  color:var(--ink);background:radial-gradient(ellipse at top left,#60818a,transparent 64%),linear-gradient(130deg,#4b6973,#415f67 60%,#354f59);
   box-shadow:inset 0 0 0 2px #a6c3bd66,0 7px #304d55,0 9px #97aea7,0 15px 28px #30261948;
 }
 #mission-home :is(#shop-page,#tech-page,#hero-page) h1 {
   position:relative;align-self:flex-start;flex:none;min-height:0;margin:-1.1em 0 .3em .6em;
   padding:.12em 1em .2em;letter-spacing:.16em;color:#fff0ce;border:2px solid #d7b986;border-radius:22px 9px;
-  background:linear-gradient(135deg,#62686e,#41474d);box-shadow:inset 0 0 0 2px #a6a6a4,0 3px 5px #58462f50;
+  background:linear-gradient(135deg,#416368,#28494f);box-shadow:inset 0 0 0 2px #96afa0,0 3px 5px #58462f50;
   font:700 clamp(21px,4.6dvh,42px)/1.35 "Town Sign Song",SimSun,serif;
 }
 #mission-home :is(#shop-page,#tech-page,#hero-page) h1::after {
@@ -28,30 +28,30 @@
   padding:3px 0 8px;background:none;border:0;border-bottom:1px solid #90aaa9;border-radius:0;
 }
 #mission-home :is(#shop-page,#tech-page) .armory-tabs .armory-button {
-  color:#253f42;background:linear-gradient(#e5e5e3,#c8cbcc);border:1px solid #94b4b0;border-radius:9px;box-shadow:inset 0 0 0 1px #dfefea;
+  color:#253f42;background:linear-gradient(#dbe7e4,#b5ceca);border:1px solid #94b4b0;border-radius:9px;box-shadow:inset 0 0 0 1px #dfefea;
 }
 #mission-home :is(#shop-page,#tech-page) .armory-tabs .armory-button[aria-pressed=true] {
-  background:linear-gradient(#60666e,#434a50);color:#f1faf7;border-color:#c59c5e;
+  background:linear-gradient(#315e63,#25484d);color:#f1faf7;border-color:#c59c5e;
 }
 #mission-home #shop-page .armory-wallet {margin-left:auto}
 #mission-home .hall-close {
   position:absolute;top:5px;right:6px;z-index:1;width:38px;height:38px;padding:0;
   display:grid;place-items:center;border:1px solid #c4a575;border-radius:50%;
-  color:#fff2d4;background:#53595f;font:400 27px/1 system-ui,sans-serif;
-  box-shadow:inset 0 0 0 2px #83868a,0 2px 3px #58462f35;
+  color:#fff2d4;background:#46695d;font:400 27px/1 system-ui,sans-serif;
+  box-shadow:inset 0 0 0 2px #708c7c,0 2px 3px #58462f35;
 }
 #mission-home :is(#return-town,#home-sound)[hidden] {display:none}
 #mission-home :is(#shop-page,#tech-page,#hero-page) :is(.armory-tile,.armory-draw,.armory-inventory,.armory-altar,.tech-tree-board,article) {
-  border:1px solid #9bb5b4;border-radius:12px;background:linear-gradient(135deg,#e8e8e6,#d2d3d2);
+  border:1px solid #9bb5b4;border-radius:12px;background:linear-gradient(135deg,#dce9e5,#bed4d1);
   box-shadow:inset 0 0 0 2px #e8f3ef88,0 2px 3px #182f3740;color:#243e41;
 }
 #mission-home #shop-page .armory-shelf .armory-tile {
-  border:1px solid #9bb5b4;border-radius:12px;background:linear-gradient(135deg,#e8e8e6,#d2d3d2);
+  border:1px solid #9bb5b4;border-radius:12px;background:linear-gradient(135deg,#dce9e5,#bed4d1);
   box-shadow:inset 0 0 0 2px #e8f3ef88,0 2px 3px #182f3740;
 }
 #mission-home #shop-page .armory-tile-art {background:radial-gradient(ellipse,#99bbba55,transparent 70%)}
 #mission-home #shop-page .armory-tile-actions button:enabled,#mission-home #hero-page article button:enabled {
-  background:linear-gradient(#656c73,#495057);color:#f1faf5;border:1px solid #7b9c99;border-radius:8px;
+  background:linear-gradient(#497477,#365d62);color:#f1faf5;border:1px solid #7b9c99;border-radius:8px;
 }
 #mission-home :is(#shop-page,#tech-page) :is(.armory-draw,.armory-altar,.tech-tree-board)::before {display:none}
 #mission-home #tech-page .armory-socket {background:radial-gradient(ellipse,#e1efeb,#aac6c4);border-color:#809e9e;box-shadow:inset 0 0 0 2px #d1e2dd;border-radius:10px}
@@ -59,11 +59,11 @@
 #mission-home #hero-page article {grid-column:auto;display:flex;flex-direction:column;text-align:center;padding:14px;gap:8px}
 #mission-home #hero-page article img {width:clamp(68px,18dvh,150px);filter:drop-shadow(0 4px 4px #86673735)}
 #mission-home #hero-page article p {font-size:clamp(12px,2dvh,15px);color:#344f52;text-align:left}
-#mission-home #hero-page article button:disabled {background:#565c63;color:#fff1d3}
-#mission-home .armory-overlay {background:#e3e4e2;border:2px solid #8aa7a3;border-radius:15px}
+#mission-home #hero-page article button:disabled {background:#466f62;color:#fff1d3}
+#mission-home .armory-overlay {background:#dae8e3;border:2px solid #8aa7a3;border-radius:15px}
 #mission-home #shop-page .armory-wallet .armory-amount,
 #mission-home #shop-page :is(.armory-grade,.armory-count,.armory-draw-button) {
-  background:#d9dbda;border-color:#91aaa7;color:#283f41;
+  background:#c9ddda;border-color:#91aaa7;color:#283f41;
 }
 #mission-home #shop-page .armory-shelf .armory-tile-actions .armory-button:disabled {
   background:#b3c7c5;border-color:#9bb0ae;color:#405456;
