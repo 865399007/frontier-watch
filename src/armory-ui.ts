@@ -154,7 +154,7 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
         actions.append(iconButton(`购买 ${g.name} · 40 墨玉`,"jade",()=>act(x=>buyGem(x,id),k=>"已购买 "+label(k)),
           {disabled:a.jade<40,text:"40"}));
         if(!a.gifted)actions.append(iconButton("领取 "+g.name,"gift",()=>act(x=>claimGem(x,id),k=>"已领取 "+label(k))));
-        row.append(visual,element("h2",g.name),actions);grid.append(row);
+        row.append(visual,element("h2",g.name),element("small",g.stat+" +"+gemValue(key)+(g.percent?"%":""),"item-effect"),actions);grid.append(row);
       }
     } else {
       for(const id of supplyIds){
@@ -167,7 +167,7 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
             ()=>act(x=>toggleSupply(x,id),()=>wearing?"已卸下":"已加入战备"),{
               disabled:!wearing && (a.loadout.length>=2 || !(a.supplies[id]??0)),className:wearing?"is-equipped":"",
             }));
-        row.append(tileArt("查看 "+s.name,id,()=>supplyDetails(id),undefined,a.supplies[id]??0),element("h2",s.name),actions);
+        row.append(tileArt("查看 "+s.name,id,()=>supplyDetails(id),undefined,a.supplies[id]??0),element("h2",s.name),element("small",s.detail,"item-effect"),actions);
         grid.append(row);
       }
     }

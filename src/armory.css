@@ -220,3 +220,38 @@ body #shop-page .armory-welcome img{width:36px;height:36px}
   #shop-page,#tech-page { padding-inline:max(4vw,var(--left),var(--right)) }
   .armory-shelf { grid-template-columns:repeat(3,minmax(0,1fr)) }
 }
+
+/* Three display cases per shelf, with the object and its effect read together. */
+#shop-page .armory-shelf:has([data-gem]),#shop-page .armory-shelf:has([data-supply]) {
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;
+}
+#shop-page .armory-shelf article:is([data-gem],[data-supply]) {
+  display:grid;grid-template-columns:minmax(66px,42%) minmax(0,1fr);
+  grid-template-rows:auto auto 1fr;align-content:center;align-items:center;
+  padding:10px;gap:2px 10px;
+  border:1px solid #887957;border-radius:5px;
+  background:linear-gradient(115deg,#304e47,#203832);
+  box-shadow:inset 0 0 0 3px #cfb57912,0 3px 6px #192b2560;
+}
+#shop-page .armory-shelf article:is([data-gem],[data-supply]) .armory-tile-art {
+  grid-row:1/4;height:100%;min-height:96px;aspect-ratio:auto;
+  background:radial-gradient(ellipse,#98ae813d,transparent 71%);
+}
+#shop-page .armory-shelf .armory-tile h2 {color:#fff2d4;text-align:left;align-self:end;font-size:17px}
+.item-effect {color:#d4d8c2;font-size:12px;line-height:1.4}
+.armory-tile-actions {justify-content:start;align-self:end}
+#shop-page .armory-shelf .armory-tile-actions .armory-button {
+  border-color:#a99265;background:#ebdfbb;color:#473a29;min-height:32px;
+}
+#shop-page .armory-shelf .armory-tile-actions .armory-button:disabled {color:#c2c8b4;background:#30443c;border-color:#69765d}
+#tech-page .armory-altar,.tech-tree-board {
+  background-color:#314942;
+  background-image:linear-gradient(#b7c7a711 1px,transparent 1px),linear-gradient(90deg,#b7c7a711 1px,transparent 1px);
+  background-size:20px 20px;
+}
+#tech-page .armory-socket {background:radial-gradient(ellipse,#4e6855,#263c34);border:1px solid #bba470;box-shadow:inset 0 0 0 4px #a997662b}
+#tech-page .armory-socket small {background:#f2e5c3}
+.armory-detail-art {width:132px;height:132px}
+@media(max-width:800px){
+  #shop-page .armory-shelf:has([data-gem]),#shop-page .armory-shelf:has([data-supply]){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
