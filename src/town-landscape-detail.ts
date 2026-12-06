@@ -90,7 +90,7 @@ export function dressMountainLandscape(
     Math.abs(groundAt(x+r,z)-y),Math.abs(groundAt(x-r,z)-y),
     Math.abs(groundAt(x,z+r)-y),Math.abs(groundAt(x,z-r)-y));
   for(const [z,side,s] of [[-31,-1,.99],[-26,1,1.01],[-16,-1,.80],[-5,1,.97],[2,-1,.91],
-    [13,1,.99],[15,-1,1.01],[23,1,.86],[29,-1,.97],[31,1,.88]]){
+    [13,1,.99],[15,-1,1.01],[23,1,.86],[29,-1,.97],[28.3,1,.88]]){
     const x=riverX(z)+side*(streamHalf(z)+1.36);
     willow(g,x,z,s,z*.73);
   }
@@ -99,7 +99,7 @@ export function dressMountainLandscape(
     const z=-33.3+i*.536;
     if(z>33.9||Math.abs(z-8.2)<1.6||Math.abs(z+28)<1.4)continue;
     const side=Math.sin(i*3.16+i%3)<0?-1:1, drift=.9+.42*Math.sin(i*3.77);
-    if(side===1 && Math.abs(z+32)<2.3)continue;
+    if(side===1 && (Math.abs(z+32)<2.3 || Math.abs(z-31.5)<2.1))continue;
     const x=riverX(z)+side*(streamHalf(z)+drift);
     if(i%5===0)boulder(g,i%2?"#9a997b":"#afab86",x,.13,z,.47,.24+.10*Math.sin(i),.38);
     else if(i%2===0)bush(g,x,.022,z,.50+.25*(.5+.5*Math.sin(i*9.1)),i%5);
