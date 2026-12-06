@@ -68,25 +68,30 @@ async function loadModel(path:string) {
   scene.animations = animations;
   return scene;
 }
-export async function preloadTowerModels(){
-  for(const type of Object.keys(family) as TowerId[]){
-    await Promise.all(["lv1","lv2","lv3","lv4a","lv4b"].map(async (tier,index)=>{
-      const id=family[type]+"/"+tier;
-      const scene = await loadModel(id);
-      if(type==="barracks"){
-        guards.set(id,await Promise.all([1,2,3].map(n=>loadModel("puppets/"+tier+"-"+n))));
-      }
-      const structure = type==="mage" ? scene.getObjectByName("tower")! : scene;
-      const model=normalized(scene,2.15+.12*Math.min(index,3),structure);
-      model.animations=scene.animations;
-      footprints.set(id,baseFootprint(model,structure));
-      if (type==="mage") {
-        scene.traverse(part => { if (part.userData.battleProjectilePreview) part.visible=false; });
-        model.userData.glowSamples=scene.userData.glowSamples;
-      }
-      models.set(id,model);
-    }));
-  }
+const pending=new Map<string,Promise<void>>();
+export function loadTowerTier(type:TowerId, level:number, branch?:Branch){
+  const id=key(type,level,branch);
+  if(models.has(id))return Promise.resolve();
+  const active=pending.get(id);
+  if(active)return active;
+  const tier=id.split("/")[1];
+  const load=Promise.all([
+    loadModel(id),
+    type==="barracks" ? Promise.all([1,2,3].map(n=>loadModel("puppets/"+tier+"-"+n))) : [],
+  ]).then(([scene,puppets])=>{
+    const structure=type==="mage" ? scene.getObjectByName("tower")! : scene;
+    const model=normalized(scene,2.15+.12*Math.min(level-1,3),structure);
+    model.animations=scene.animations;
+    footprints.set(id,baseFootprint(model,structure));
+    if(type==="mage"){
+      scene.traverse(part=>{if(part.userData.battleProjectilePreview)part.visible=false;});
+      model.userData.glowSamples=scene.userData.glowSamples;
+    }
+    if(puppets.length)guards.set(id,puppets);
+    models.set(id,model);
+  }).finally(()=>pending.delete(id));
+  pending.set(id,load);
+  return load;
 }
 export function towerModel(type:TowerId,level=1,branch?:Branch){
   return cloneRig(models.get(key(type,level,branch))!) as T.Group;

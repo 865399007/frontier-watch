@@ -5,7 +5,7 @@ import { CatapultAnimation, catapultHandoff } from "./catapult-animation";
 import { buildSite } from "./build-site";
 import {towerModel,guardModel,towerFootprint,disposeTowerRig} from "./tower-models";
 import { makeTown } from "./town";
-import { heroIds, isHeroId } from "./heroes";
+import { heroIds } from "./heroes";
 import { towerScale, towerShotHeight, foundationHeight } from "./data";
 import { cliffDepth } from "./biomes";
 import { CombatFeedback, unitScale, attackColor } from "./combat-feedback";
@@ -73,7 +73,6 @@ export class View {
   renderer = new T.WebGLRenderer({
     antialias: true,
     alpha: true,
-    preserveDrawingBuffer: true,
   });
   scene = new T.Scene();
   camera = new T.OrthographicCamera();
@@ -94,7 +93,10 @@ export class View {
   private catapultCues = new Map<number, { target: Point; time: number }>();
   private stoneOrigins = new WeakMap<Point, T.Vector3>();
   private keys = nodes.map(() => "");
-  icons: Record<string, string> = {};
+  readonly icons: Record<string,string> = Object.fromEntries(
+    Object.entries(import.meta.glob<string>("./unit-icons/*.png",{eager:true,query:"?url",import:"default"}))
+      .map(([path,url])=>[path.slice(path.lastIndexOf("/")+1,-4),url])
+  );
   private pools = new Map<string, T.Object3D[]>();
   private counts = new Map<string, number>();
   private resources = new Map<string, T.Object3D>();
@@ -153,40 +155,6 @@ export class View {
     const c = r.domElement;
     c.id = "battlefield";
     this.host.prepend(c);
-    const iconScene = new T.Scene();
-    daylight(iconScene);
-    const cam = new T.OrthographicCamera(-1.7, 1.7, 1.7, -1.7, 0.1, 40);
-    r.setSize(156, 156, false);
-    for (const key of [
-      ...Object.keys(towers),
-      ...heroIds,
-      "goblin",
-      "wolf",
-      "orc",
-      "bat",
-      "stone",
-      "king",
-    ]) {
-      let obj =
-        isHeroId(key)
-          ? knight(true, "soldier", 1, undefined, key)
-          : key in towers
-            ? towerModel(key as TowerId)
-            : creature(key);
-      iconScene.add(obj);
-      const bounds = new T.Box3().setFromObject(obj),
-        middle = bounds.getCenter(new T.Vector3());
-      const half = bounds.getSize(new T.Vector3()).length() * 0.425;
-      cam.left = cam.bottom = -half;
-      cam.top = cam.right = half;
-      cam.position.copy(middle).add(new T.Vector3(3, 2.3, 5));
-      cam.lookAt(middle);
-      cam.updateProjectionMatrix();
-      r.render(iconScene, cam);
-      this.icons[key] = c.toDataURL();
-      iconScene.remove(obj);
-      if (key in towers) disposeTowerRig(obj);
-    }
     const { sun } = daylight(this.scene);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -341,7 +309,13 @@ export class View {
       this.townControls.zoomCenter.copy(townHomeCenter).lerp(reset.center, remaining);
       if (remaining === 0) this.townReset = undefined;
     }
-    (this.town ??= makeTown()).render(this.renderer, delta, height, this.townControls);
+    if(!this.town){
+      this.town=makeTown();
+      // The portal opens this existing scene in the same WebGL context.
+      void this.renderer.compileAsync(this.scene,this.camera).catch(console.warn);
+    }
+    this.town.render(this.renderer, delta, height, this.townControls);
+    return this.town.lightingReady;
   }
   frameMissionPreview() {
     this.camera.zoom = 0.765;

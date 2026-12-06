@@ -1817,7 +1817,7 @@ export function makeTown() {
   let markerZoom=0;
   const loader=new GLTFLoader();
   const shrubsPerBed=6;
-  loader.loadAsync(new URL("./shrubs/Rounded.glb",import.meta.url).href).then(({scene:model})=>{
+  const shrubsReady=loader.loadAsync(new URL("./shrubs/Rounded.glb",import.meta.url).href).then(({scene:model})=>{
     const source=model.children[0] as T.Mesh;
     const shrubs=new T.InstancedMesh(source.geometry,seasonMaterial(source.material as T.MeshStandardMaterial,"grove",weights),shrubBeds.length*shrubsPerBed);
     shrubs.name=source.name;
@@ -1836,7 +1836,7 @@ export function makeTown() {
     }
     scene.add(shrubs);
   }).catch(error=>console.error("Town shrub model could not be loaded",error));
-  Promise.all([
+  const treesReady=Promise.all([
     loader.loadAsync(new URL("./trees/Broadleaf.glb",import.meta.url).href),
     loader.loadAsync(new URL("./trees/Spire.glb",import.meta.url).href),
     loader.loadAsync(new URL("./trees/Blossom.glb",import.meta.url).href)
@@ -2105,6 +2105,7 @@ export function makeTown() {
     }
   }
   // A long viewing distance keeps the side walls nearly parallel in the overview.
+  let lightingReady:Promise<void>|undefined;
   const render = (renderer:T.WebGLRenderer,dt:number,pageHeight:number,
     {angle,zoomCenter,camera}: {angle:number; zoomCenter:T.Vector2; camera:T.PerspectiveCamera})=>{
     advanceTime(performance.now());seasons.update();
@@ -2152,6 +2153,17 @@ export function makeTown() {
     camera.setViewOffset(w,h,offsetX,offsetY,w,h);
     camera.updateProjectionMatrix();
     renderer.render(scene,camera);
+    lightingReady??=Promise.all([shrubsReady,treesReady]).then(async ()=>{
+      // Include asynchronously planted trees as well as the lamps. Each light
+      // count needs its own programs, but neither compile pass draws a frame.
+      await renderer.compileAsync(scene,camera);
+      const visible=nightLights.visible;
+      nightLights.visible=!visible;
+      let alternate;
+      try{alternate=renderer.compileAsync(scene,camera);}
+      finally{nightLights.visible=visible;}
+      await alternate;
+    }).catch(console.warn);
     if(markerZoom!==camera.zoom){
       markerZoom=camera.zoom;
       townPage.style.setProperty("--marker-scale",String(Math.min(markerZoom,1.65)));
@@ -2168,5 +2180,5 @@ export function makeTown() {
     portalButton.style.setProperty("--portal-radius",portalRadius+"px");
   };
   const targets = facilities.map(f => f.model.children[0]);
-  return {render, pick: (ray:T.Raycaster) => ray.intersectObjects(targets,false)[0]?.object.name};
+  return {render, get lightingReady(){return lightingReady;}, pick: (ray:T.Raycaster) => ray.intersectObjects(targets,false)[0]?.object.name};
 }

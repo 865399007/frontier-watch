@@ -9,13 +9,13 @@ import { setupLobby } from "./lobby";
 import "./town-halls.css";
 import { TowerMenu } from "./tower-menu";
 import { Game } from "./game";
-import { enemyTypes, Point, rules, waves } from "./data";
+import { enemyTypes, Point, rules, waves, towers, type TowerId } from "./data";
 import { View } from "./view";
 import { svg } from "./icons";
 import { BrowserAdapter, PlatformAdapter } from "./platform";
-import {preloadTowerModels} from "./tower-models";
+import {loadTowerTier} from "./tower-models";
 declare function showStartupError(): void;
-preloadTowerModels().then(start).catch(error=>{
+start().catch(error=>{
   console.error(error);
   showStartupError();
 });
@@ -42,6 +42,7 @@ let game = prepareGame(),
   modal = "",
   saved = false;
 const openingPicker = new URLSearchParams(location.search).get("level") !== mission.id;
+if (!openingPicker) await Promise.all((Object.keys(towers) as TowerId[]).map(type=>loadTowerTier(type,1)));
 const view = new View($("map"), openingPicker),
   dialog = $<HTMLDialogElement>("dialog");
 const menu = new TowerMenu($("wheel"), $("catalog"), view.icons);
@@ -250,12 +251,33 @@ $("dismiss").onclick = () => {
   clear();
   refresh();
 };
-$("catalog").onclick = (e) => {
-  const b = (e.target as Element).closest<HTMLButtonElement>("button");
-  if (b && !b.disabled) {
-    menu.act(game, b.dataset.act as Parameters<TowerMenu["act"]>[1]);
-    refresh();
+$("catalog").onclick = async (e) => {
+  const button=(e.target as Element).closest<HTMLButtonElement>("button");
+  if(!button || button.disabled)return;
+  const action=button.dataset.act as Parameters<TowerMenu["act"]>[1];
+  const slot=menu.index, tower=game.slots[slot];
+  if(tower && (action==="upgrade" || action==="first" || action==="second")){
+    const branch=action==="upgrade"?undefined:action==="first"?0:1;
+    const loading=loadTowerTier(tower.type,branch===undefined?tower.level+1:4,branch);
+    if(menu.pending===action){
+      const revision=menu.revision;
+      $("map-tip").hidden=false;
+      $("map-tip").textContent="正在准备升级模型…";
+      try{await loading;}
+      catch{
+        if(menu.revision!==revision)return;
+        $("map-tip").hidden=false;
+        $("map-tip").textContent="模型加载失败，请再次确认升级";
+        return;
+      }
+      if(menu.revision!==revision || game.slots[slot]!==tower)return;
+    }else{
+      // Selecting previews the upgrade. Confirmation reuses the same request.
+      void loading.catch(()=>{});
+    }
   }
+  menu.act(game,action);
+  refresh();
 };
 $("intel").onclick = () => {
   const el = $("enemy-info");
@@ -613,7 +635,7 @@ await Promise.all([
 ]);
 await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
 if (!openingPicker) view.startBattleIntro();
-if (openingPicker && $("map").classList.contains("town-open")) view.drawTown(0, $("mission-home").clientHeight);
+if (openingPicker && $("map").classList.contains("town-open")) await view.drawTown(0, $("mission-home").clientHeight);
 else if (!openingPicker || !$("battle-page").hidden) view.draw(game, 0);
 last = performance.now();
 $("map").inert = false;

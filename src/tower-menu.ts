@@ -11,6 +11,7 @@ const positions = ["nw", "ne", "sw", "se"];
 const priorities = ["最前", "最近", "最高生命", "最低生命"];
 export class TowerMenu {
   index = -1;
+  revision = 0;
   pending: Action | null = null;
   private signature = "";
   constructor(
@@ -19,10 +20,12 @@ export class TowerMenu {
     private icons: Record<string, string>,
   ) {}
   select(i: number) {
+    this.revision++;
     this.index = this.index === i ? -1 : i;
     this.pending = null;
   }
   close() {
+    this.revision++;
     this.index = -1;
     this.pending = null;
   }
@@ -32,6 +35,7 @@ export class TowerMenu {
       : 0;
   }
   act(g: Game, id: Action) {
+    this.revision++;
     if (this.index < 0 || g.ended || g.paused) return;
     const t = g.slots[this.index];
     if (id === "priority") {
