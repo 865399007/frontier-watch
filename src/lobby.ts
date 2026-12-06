@@ -124,13 +124,6 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
   const halls=pages.filter(page=>["shop-page","tech-page","hero-page"].includes(page.id));
   const sound=home.querySelector<HTMLButtonElement>("#home-sound")!;
   const closeHall=()=>{location.hash="town";};
-  for(const hall of halls){
-    const close=document.createElement("button");
-    close.type="button";close.className="hall-close";close.textContent="×";
-    close.setAttribute("aria-label","关闭"+hall.querySelector("h1")!.textContent);
-    close.onclick=closeHall;
-    hall.prepend(close);
-  }
   home.addEventListener("click",event=>{
     if(event.target===home && halls.some(hall=>!hall.hidden))closeHall();
   });
