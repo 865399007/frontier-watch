@@ -25,6 +25,14 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
 document
   .querySelectorAll<HTMLElement>("[data-icon]")
   .forEach((e) => (e.innerHTML = svg(e.dataset.icon!)));
+function progress(percent:number,message:string){
+  const bar=$("startup-progress");
+  bar.style.setProperty("--progress",percent+"%");
+  bar.setAttribute("aria-valuenow",String(percent));
+  $("startup-percent").textContent=percent+"%";
+  if($("startup-message").textContent!==message)$("startup-message").textContent=message;
+}
+progress(10,"正在准备场景…");
 const platform =
   (window as Window & { frontierPlatform?: PlatformAdapter })
     .frontierPlatform ?? new BrowserAdapter();
@@ -42,7 +50,14 @@ let game = prepareGame(),
   modal = "",
   saved = false;
 const openingPicker = new URLSearchParams(location.search).get("level") !== mission.id;
-if (!openingPicker) await Promise.all((Object.keys(towers) as TowerId[]).map(type=>loadTowerTier(type,1)));
+if (!openingPicker){
+  const families=Object.keys(towers) as TowerId[];
+  let ready=0;
+  await Promise.all(families.map(async type=>{
+    await loadTowerTier(type,1);
+    progress(10+Math.round(30*++ready/families.length),"正在准备驻防模型…");
+  }));
+}
 const view = new View($("map"), openingPicker),
   dialog = $<HTMLDialogElement>("dialog");
 const menu = new TowerMenu($("wheel"), $("catalog"), view.icons);
@@ -628,15 +643,24 @@ function frame(now: number) {
 }
 // Keep the stage laid out behind the loading screen so cameras and labels
 // use their real dimensions for the first visible frame.
-await Promise.all([
+progress(55,"正在准备图像与字体…");
+const visualAssets=[
   ...Array.from(document.querySelectorAll<HTMLImageElement>("#map img[src]"), image => image.decode()),
   document.fonts.ready,
   ...(openingPicker ? [document.fonts.load('700 16px "Town Sign Song"', "酒馆珍宝阁军器监")] : []),
-]);
+];
+let decoded=0;
+await Promise.all(visualAssets.map(async asset=>{
+  await asset;
+  progress(55+Math.round(20*++decoded/visualAssets.length),"正在准备图像与字体…");
+}));
+progress(82,"正在绘制场景…");
 await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
 if (!openingPicker) view.startBattleIntro();
 if (openingPicker && $("map").classList.contains("town-open")) await view.drawTown(0, $("mission-home").clientHeight);
 else if (!openingPicker || !$("battle-page").hidden) view.draw(game, 0);
+progress(100,"加载完成");
+await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
 last = performance.now();
 $("map").inert = false;
 $("startup").remove();
