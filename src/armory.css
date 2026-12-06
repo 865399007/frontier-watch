@@ -1,24 +1,26 @@
 /* Treat the armory as a pair of market stalls in the playable town. The
    background is a render of that town; the stall materials echo its signs. */
-#shop-page,#tech-page{
-  --paper:#f2e6c7; --paper-light:#fbf0d3; --ink:#493727; --muted:#6b563e;
-  --edge:#8d7255; --stone:#c9b899; --beam:#865238; --roof:#405b60;
+#shop-page,#tech-page {
+  --paper:#f6eedb; --paper-light:#fff8e8; --ink:#384739; --muted:#645b48;
+  --edge:#a68a60; --stone:#c9b899; --beam:#865238; --roof:#405b60;
+  --hall-scene:url("./shop-hall.webp"); --hall-ink:#263d33;
   color:var(--ink);
-  background-color:#cdd4b8;
-  background-image:linear-gradient(180deg,#f2e6cad9 0,#e9e0c08a 39%,#d1cfada8 100%),url("./armory-town.jpg");
-  background-size:cover;
-  background-position:center 47%;
-  padding:clamp(9px,2.6dvh,26px) max(6vw,var(--left)) 72px;
+  background:linear-gradient(135deg,#465c4a,#293c34 70%);
+  height:calc(100% - max(53px, var(--top) + 41px));
+  padding:clamp(10px,2.4dvh,24px) max(7vw,var(--left),var(--right)) 16px;
 }
-#shop-page h1,#tech-page h1{
-  width:max-content;margin:0 0 .3em;padding:.14em .61em .19em;
-  color:var(--ink);text-shadow:0 1px #fff4d6;
-  border:1px solid #806249;background:#f4e9cd;
-  box-shadow:inset 0 0 0 2px #c8ad87,2px 3px 0 #72503c6b;
-  clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px);
-  letter-spacing:.12em;font-family:"Town Sign Song",SimSun,Georgia,serif;
+#tech-page { --hall-scene:url("./tech-hall.webp"); --hall-ink:#443a2e }
+#mission-home.armory-route, .armory-route #mission-home { background-color:#293c34 }
+#shop-page h1,#tech-page h1 {
+  box-sizing:border-box; max-width:900px; margin:0 auto 10px;
+  min-height:clamp(52px,13dvh,84px); display:flex; align-items:center;
+  padding:.42em .85em; border:1px solid #b59e70; border-radius:4px;
+  color:#fff0cd; letter-spacing:.14em;
+  font:700 clamp(24px,5dvh,38px)/1.2 "Town Sign Song",SimSun,serif;
+  background:linear-gradient(90deg,var(--hall-ink) 7%,color-mix(in srgb,var(--hall-ink) 90%,transparent) 30%,transparent 78%),
+    var(--hall-scene) center 48% / cover no-repeat;
+  box-shadow:inset 0 0 0 3px #ebd39d26;
 }
-@media(min-width:1024px){#shop-page h1,#tech-page h1{margin-left:max(0px,calc((100% - 900px)/2))}}
 #shop-page .page-content,#tech-page .page-content{display:block}
 #shop-page .page-content img,#tech-page .page-content img,.armory-overlay img{
   flex:none;object-fit:contain;user-select:none;-webkit-user-drag:none;
@@ -197,3 +199,24 @@ body #shop-page .armory-welcome img{width:36px;height:36px}
 .armory-catalog-tower{display:flex;flex-direction:column;width:100%;padding:.4rem;gap:.2rem}
 .armory-catalog-tower .armory-tower-image{width:min(100%,106px);height:clamp(55px,20dvh,106px)}
 .armory-catalog-tower small{color:var(--muted)}
+
+/* Paper display cases and dark-green controls echo the town gate signs. */
+.armory-head { padding:6px 9px; background:#243b32; border:1px solid #877853; border-radius:4px }
+.armory-tabs .armory-button { background:#344d40; color:#f4e5c5; border-color:#718169; box-shadow:none }
+.armory-tabs .armory-button[aria-pressed="true"] { background:#f3e5c5; color:#3e4635; border-color:#d6bc85; box-shadow:inset 0 -3px #ae905d }
+.armory-draw,.armory-altar,.armory-inventory,.armory-overlay { background:linear-gradient(125deg,#fbf4df,#e8d9b9); border-color:#b39a70 }
+#shop-page .armory-shelf .armory-tile { padding:6px; gap:5px; background:#f3e7ca; border-color:#bea57d; box-shadow:0 2px 5px #17281e55 }
+#shop-page .armory-tile h2 { font:700 clamp(14px,2.7dvh,18px)/1.4 SimSun,serif; text-align:center; margin:0; color:#473c2c }
+#shop-page .armory-tile-art { border:0; background:radial-gradient(ellipse at 50% 65%,var(--tile-light),#f7efdc 70%); box-shadow:none }
+#shop-page .armory-tile-actions .armory-button { background:#385240; color:#fff2d4; border-color:#7a8267; box-shadow:none }
+#shop-page .armory-tile-actions .armory-button:disabled { background:#e0d7c2; color:#645d4e; opacity:1; border-color:#c4b89f }
+.armory-towers { padding:4px 0 }
+.armory-tower-choice[aria-pressed="true"],.armory-levels button[aria-pressed="true"] { background:#425b48; color:#fff2cf; border-color:#c5a66a; box-shadow:inset 0 -2px #cbad73 }
+.armory-inventory { border-radius:4px }
+.armory-route #return-town { width:auto; display:flex; gap:4px; align-items:center; padding:2px 10px 2px 3px; height:38px }
+.armory-route #return-town .armory-back-image { width:31px;height:31px }
+.armory-route #return-town .armory-back-label { display:inline }
+@media(max-width:760px) {
+  #shop-page,#tech-page { padding-inline:max(4vw,var(--left),var(--right)) }
+  .armory-shelf { grid-template-columns:repeat(3,minmax(0,1fr)) }
+}

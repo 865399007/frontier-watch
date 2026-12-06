@@ -94,3 +94,14 @@
   .tech-tree-lane-name{margin-bottom:2px}
   .tech-tree-action{padding-right:5px}
 }
+
+#tech-page .tech-tree-board { background:linear-gradient(120deg,#faf2da,#e8dbc0); border-color:#b39a70 }
+#tech-page .tech-tree-detail { background:#f3e8d0; border-color:#b39a70 }
+#tech-page .tech-tree-node.is-ready { background:#f7e4b2; border-color:#a07737 }
+#tech-page .tech-tree-node.is-learned { background:#c7d8b9; border-color:#638361 }
+#tech-page .tech-tree-node[aria-pressed="true"],#tech-page .tech-tower-choice[aria-pressed="true"] {
+  outline:2px solid #d5b470; outline-offset:1px;
+}
+#tech-page .tech-tree-action { background:#385240; color:#fff2d4; border-color:#988658; box-shadow:none }
+
+#tech-page .tech-tree-feedback { color:#f2dfb7 }
