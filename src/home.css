@@ -254,16 +254,16 @@
 #season-options {
   position:absolute; right:0; top:calc(100% + 4px); min-width:104px; padding:4px;
   max-height:calc(100dvh - var(--top) - 50px); overflow-y:auto;
-  background:var(--panel); color:#f9efcf; border:1px solid var(--gold);
+  background:#e4e2d9; color:#36464c; border:1px solid #92958e;
   border-radius:8px; box-shadow:var(--shadow);
 }
 #season-options button {
   display:flex; justify-content:space-between; align-items:center;
-  width:100%; padding:7px 9px; min-height:32px; border-radius:4px; background:transparent;
+  width:100%; padding:7px 9px; min-height:32px; border-radius:4px; color:inherit; background:transparent;
 }
-#season-options button[aria-pressed="true"] { color:#ffe6a7; background:#50654e }
+#season-options button[aria-pressed="true"] { color:#faf8f1; background:#50616a }
 #season-options button[aria-pressed="true"]::after { content:"✓" }
-#season-picker button:focus-visible { outline:2px solid #ffdb8c; outline-offset:-2px }
+#season-picker button:focus-visible { outline:2px solid #889fa9; outline-offset:-2px }
 #town-reset { right: calc(var(--right) + 90px) }
 #town-night { right: calc(var(--right) + 45px) }
 #town-night .sun, #town-night[aria-pressed="true"] .moon { display: none }
@@ -316,9 +316,9 @@
 
 #town-volume {
   position:absolute;right:var(--right);top:calc(var(--top) + 44px);
-  width:132px;height:34px;margin:0;padding:0 10px;box-sizing:border-box;
-  background:var(--panel);border:1px solid var(--gold);border-radius:8px;
-  accent-color:var(--gold);pointer-events:auto;z-index:4;
+  width:132px;height:34px;margin:0;padding:0;box-sizing:border-box;
+  appearance:none;background:linear-gradient(#64747a,#64747a) center / calc(100% - 16px) 5px no-repeat;border:0;touch-action:none;
+  pointer-events:auto;z-index:4;
 }
 
 
@@ -327,4 +327,15 @@
   color: #faf8f1;
   border-color: #42545d;
   box-shadow: inset 0 1px #71818a, 0 2px 4px #343d4029;
+}
+
+#town-volume::-webkit-slider-runnable-track { height:16px;background:transparent }
+#town-volume::-webkit-slider-thumb {
+  appearance:none;width:16px;height:16px;border-radius:50%;
+  background:#e4e2d9;border:2px solid #50616a;
+}
+#town-volume::-moz-range-track { height:16px;background:transparent }
+#town-volume::-moz-range-thumb {
+  box-sizing:border-box;width:16px;height:16px;border-radius:50%;
+  background:#e4e2d9;border:2px solid #50616a;
 }
