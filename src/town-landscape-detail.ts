@@ -5,6 +5,8 @@ import { plungeFoam } from "./town-water";
 import * as T from "three";
 import { batch, beam, boulder, box, cyl } from "./art";
 
+export const westLookout={x:-24.3,z:-43.64};
+
 const foliageGeometry = new T.IcosahedronGeometry(1,1);
 const foliageMats = ["#789153","#89a351","#a6b65f","#587442","#6f8848","#b6b96d"].map(color=>
   new T.MeshStandardMaterial({color,roughness:.98}));
@@ -140,7 +142,7 @@ export function dressMountainLandscape(
       let bestGrade=.53,site:T.Vector3|undefined;
       for(const [dx,dz] of [[0,0],[.79,.35],[-.68,.55],[.27,-.88],[-.78,-.56]]){
         const x=cx+r*Math.cos(a)+dx,z=cz+r*Math.sin(a)+dz,y=groundAt(x,z);
-        if(y<1.5 || Math.hypot(x+4.65,z+42.8)<3.7 || onSummitWalk(x,z,.9) ||
+        if(y<1.5 || Math.hypot(x-westLookout.x,z-westLookout.z)<3.1 || Math.hypot(x+4.65,z+42.8)<3.7 || onSummitWalk(x,z,.9) ||
           (Math.abs(x+36)<2.55 && z>-46 && z<-37) ||
           planted.some(p=>Math.hypot(x-p.x,z-p.y)<2.25))continue;
         const grade=ledgeGrade(x,y,z,.48);

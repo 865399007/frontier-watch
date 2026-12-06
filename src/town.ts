@@ -7,6 +7,7 @@ import { addTownFish } from "./town-fish";
 import { confluenceDepth } from "./town-confluence-depth";
 import { riverSurface, southConfluences, junctionDepth } from "./town-water";
 import { eastGateZ, westGateZ, westRoadJunctionX, townTileHalf, makeTownMountains, valleyWalkHeight, mountainRiverX, mountainRiverHalf, mountainTower, mountainTreeSites } from "./town-mountains";
+import { westLookout } from "./town-landscape-detail";
 import { TownWalking, townWalkSpacing } from "./town-walking";
 import { harborBirds } from "./frontier-scenery";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -1709,7 +1710,10 @@ export function makeTown() {
   box(trailGate,vermilion,0,1.96,0,2.57,.25,.29);
   roof(trailGate,2.99,1.33,2.06,.47,roofColors);
   cottages.add(trailGate);
-  for(const [x,z,scale] of [[-21.8,-39.14,.71],[14.3,-34.23,.77],[-20.1,32.0,.82],[23.18,32.95,.72]]){
+  const lookout=riversidePavilion(westLookout.x,mountains.groundAt(westLookout.x,westLookout.z)+.12,westLookout.z,.14,.71);
+  box(lookout,"#9d9680",0,-.24,0,2.80,.47,2.56);
+  cottages.add(lookout);
+  for(const [x,z,scale] of [[16.3,-35.73,.77],[-20.1,32.0,.82],[23.18,32.95,.72]]){
     cottages.add(riversidePavilion(x,mountains.groundAt(x,z),z,-.10,scale));
   }
   for(const [x,z,scale] of [[-45,-28.4,1.45],[-28.1,-21.2,1.23],[-43.7,24.3,1.32],[-25.4,26.6,1.35],
