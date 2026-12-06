@@ -1,10 +1,11 @@
 import { seasonMaterial, seasonBatch, type SeasonWeights } from "./town-seasons";
 import { nearMoat, eastBridge, gateDeckHeight, southBridge } from "./town-moat";
+import { woodlandLife } from "./wildlife";
 import { mountainMist } from "./town-mist";
 import { riverSurface, cascadeSurface, mountainRiverHalf } from "./town-water";
 export { mountainRiverHalf } from "./town-water";
 import * as T from "three";
-import { batch, beam, boulder, box, cyl } from "./art";
+import { batch, beam, boulder, box, cyl, rock } from "./art";
 import { addTownCropBed, type CropStage } from "./town-crops";
 import { addValleyMine } from "./town-mine";
 import { ridges, ridgeGeometry, rockSpurs, waterfallLedge } from "./town-ridges";
@@ -128,6 +129,22 @@ function dressing(weights:SeasonWeights) {
   });
   const trails=new T.Mesh(meshData(verts,undefined,uv),new T.MeshStandardMaterial({color:"#b4a679",side:T.DoubleSide}));
   trails.receiveShadow=true;terrainDetails.add(trails);
+  // Broad basal leaves and upright flower spikes distinguish these herbs from grain.
+  const herbs=new T.Group();
+  for(const [x,z] of [[44.1,10.7],[46.5,11.2],[37.6,6.8],[-43.7,4.8],[-44.6,6.0],[-42.9,-2.6]]){
+    for(let i=0;i<4;i++){
+      const a=i*2.4+x,px=x+.46*Math.cos(a),pz=z+.38*Math.sin(a);
+      for(let j=0;j<5;j++){
+        const yaw=a+j*Math.PI*2/5;
+        const leaf=rock(herbs,j%2?"#568557":"#779759",px+.12*Math.sin(yaw),.17,pz+.12*Math.cos(yaw),.087,.054,.24);
+        leaf.rotation.order="YXZ";leaf.rotation.set(-.36,yaw,0);
+      }
+      const h=.43+.08*i;
+      beam(herbs,"#698552",[px,.07,pz],[px+.05,h,pz],.034);
+      for(let j=0;j<3;j++)rock(herbs,x>0?"#ac88bd":"#e8d092",px+.05,h+j*.066,pz,.078-j*.014,.068,.074-j*.012);
+    }
+  }
+  terrainDetails.add(seasonBatch(batch(herbs),"grove",weights));
   const crops=new T.Group();
   for(const [x,z,a,t] of mountainFields)addTownCropBed(crops,x,z,t,a);
   terrainDetails.add(seasonBatch(batch(crops),"crop",weights));
@@ -309,6 +326,8 @@ export function makeTownMountains(night:Clock,clock:Clock,weights:SeasonWeights=
   spur.name="summit-terraced-spur";spur.castShadow=true;spur.receiveShadow=true;
   hills.add(spur.clone());
   mountains.add(spur);group.add(mountains);
+  const fauna=woodlandLife([], [{x:45.1,z:10.85},{x:-43.4,z:4.2}]);
+  group.add(fauna.model);
   const stream=waterfalls(clock,night,mountains,weights);
   const spray=waterfallPool(clock,night,stream.landing);
   group.add(stream.group,spray.group,dressing(weights),
@@ -318,6 +337,7 @@ export function makeTownMountains(night:Clock,clock:Clock,weights:SeasonWeights=
   group.add(mountainMist(windClock,night));
   return {group,groundAt,update(){
     windClock.value=(performance.now()-windStart)*.001;
+    fauna.update(clock.value);
     spray.update();
   }};
 }

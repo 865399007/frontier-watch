@@ -94,7 +94,7 @@ function mammal(fox: boolean) {
   return { model, head, tail };
 }
 
-export function woodlandLife(flowers: Point[]) {
+export function woodlandLife(flowers: Point[], sites: readonly Point[] = clearings) {
   const model = new T.Group();
   const rabbits = [mammal(false), mammal(false)],
     fox = mammal(true);
@@ -120,9 +120,9 @@ export function woodlandLife(flowers: Point[]) {
         jump = Math.abs(Math.sin(progress * 2 * Math.PI));
       const f = leg ? 1 - progress : progress;
       rabbit.model.position.set(
-        clearings[0].x + (f - 0.5) * 1.18 + i * 0.46,
+        sites[0].x + (f - 0.5) * 1.18 + i * 0.46,
         0.015 + 0.18 * jump,
-        clearings[0].z + i * 0.51 + f * 0.23,
+        sites[0].z + i * 0.51 + f * 0.23,
       );
       rabbit.model.rotation.y =
         (leg ? -1.76 : 1.38) + 0.12 * Math.sin(time + i);
@@ -135,9 +135,9 @@ export function woodlandLife(flowers: Point[]) {
       walk = Math.min(1, (t % 7) / 2.8),
       out = t < 7 ? walk : 1 - walk;
     fox.model.position.set(
-      clearings[1].x + 0.55 * out,
+      sites[1].x + 0.55 * out,
       0.015 + 0.042 * Math.abs(Math.sin(walk * 4 * Math.PI)),
-      clearings[1].z + 0.94 * out,
+      sites[1].z + 0.94 * out,
     );
     fox.model.rotation.y = t < 7 ? 0.53 : 0.53 + Math.PI;
     fox.head.rotation.y = walk === 1 ? 0.55 * Math.sin(time * 1.5) : 0;
