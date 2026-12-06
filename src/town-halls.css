@@ -146,3 +146,18 @@
   #mission-home #shop-page > .armory-head {top:3px;right:8px}
   #mission-home #shop-page > h1 {margin-bottom:12px}
 }
+
+#mission-home #tech-page .page-content:has(.armory-equipment:not([hidden])) {
+  overflow:clip;padding-block:1px 2px;
+}
+#tech-page:has(.armory-equipment:not([hidden])) .armory-head {margin-bottom:4px;padding-block:1px 4px}
+#tech-page .armory-towers {margin-bottom:4px}
+#tech-page .armory-altar {padding-block:4px}
+#tech-page .armory-levels {margin-bottom:3px}
+@media(max-height:500px) {
+  #tech-page .armory-tower-choice {height:clamp(26px,9dvh,40px)}
+  #tech-page .armory-altar-tower {height:clamp(38px,16dvh,72px)}
+  #tech-page .armory-socket {height:clamp(36px,14dvh,60px)}
+  #tech-page .armory-stat {min-height:27px;padding-block:1px}
+  #tech-page .armory-stat img {width:21px;height:21px}
+}
