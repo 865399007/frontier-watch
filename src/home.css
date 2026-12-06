@@ -339,3 +339,14 @@
   box-sizing:border-box;width:16px;height:16px;border-radius:50%;
   background:#e4e2d9;border:2px solid #50616a;
 }
+
+@media (pointer:coarse) and (max-height:600px) {
+  #home-sound, #town-night, #town-reset, #town-season {height:32px;border-radius:7px}
+  #home-sound, #town-night, #town-reset {width:32px;padding:0}
+  :is(#home-sound,#town-night,#town-reset) svg {width:18px;height:18px}
+  #town-night {right:calc(var(--right) + 38px)}
+  #town-reset {right:calc(var(--right) + 76px)}
+  #season-picker {right:calc(var(--right) + 114px)}
+  #town-season {min-width:66px;padding:0 7px;gap:6px;font-size:12px}
+  #town-volume {top:calc(var(--top) + 36px)}
+}
