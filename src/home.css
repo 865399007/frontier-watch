@@ -46,7 +46,7 @@
 #battle-page .mission-rail {
   position:absolute;
   left:68%;right:max(var(--right),5%);bottom:var(--controls-bottom);
-  height:min(58%,560px);
+  top:max(11%,var(--top));
   display:flex;flex-direction:column;padding:clamp(9px,1.2vw,18px);
   border:1px solid #81978b80;border-radius:12px;background:rgba(211,225,217,.54);
   box-shadow:0 4px 16px #33453816;pointer-events:auto;
