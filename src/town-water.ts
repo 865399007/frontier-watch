@@ -12,6 +12,7 @@ export function mountainRiverHalf(z:number){
 // The river uses normalized width and downstream distance. The waterfall uses
 // scene units on both axes so the same foam mark fits every part of the sheet.
 // Centres of the two southern confluences, set from the channel geometry.
+export const junctionDepth={value:null as T.DataTexture|null};
 export const southConfluences = new T.Vector4();
 const vertexShader = `
   varying vec2 river;
@@ -38,10 +39,11 @@ const paint = `
   }`;
 
 export function riverSurface(clock:Uniform,night:Uniform,seasons:SeasonWeights,valley=false,mouths?:T.Vector4){
-  return new T.ShaderMaterial({side:T.DoubleSide, defines:mouths?{MOAT_BRANCHES:1}:{}, uniforms:{clock,night,seasons,joins:{value:southConfluences},valley:{value:valley},mouths:{value:mouths}},vertexShader,
+  return new T.ShaderMaterial({side:T.DoubleSide, defines:mouths?{MOAT_BRANCHES:1}:{}, uniforms:{clock,night,seasons,junctionDepth,joins:{value:southConfluences},valley:{value:valley},mouths:{value:mouths}},vertexShader,
     fragmentShader:`${paint}
     varying vec2 surfaceXZ;
     uniform vec4 joins;
+    uniform sampler2D junctionDepth;
     uniform bool valley;
     #ifdef MOAT_BRANCHES
     uniform vec4 mouths;
@@ -67,6 +69,11 @@ export function riverSurface(clock:Uniform,night:Uniform,seasons:SeasonWeights,v
       right+=.48*opening;
       #endif
       float edge=min(left,right);
+      float delta=min(distance(surfaceXZ,joins.xy),distance(surfaceXZ,joins.zw));
+      if(delta<5.){
+        float shoreDistance=3.*texture2D(junctionDepth,(surfaceXZ-vec2(-40.,20.))/vec2(36.,19.)).r;
+        edge=mix(shoreDistance/3.6+.009*sin(surfaceXZ.y*1.4-clock*.21),edge,smoothstep(2.9,5.,delta));
+      }
       vec3 color=mix(vec3(.025,.32,.36),vec3(.054,.42,.43),inside(edge-.24));
       color=mix(color,vec3(.135,.54,.48),inside(edge-.087));
 
@@ -79,17 +86,10 @@ export function riverSurface(clock:Uniform,night:Uniform,seasons:SeasonWeights,v
       color=mix(color,vec3(.51,.81,.72),streak*step(.48,pick));
       float scallop=inside(abs(edge-.038)-.012);
       color=mix(color,vec3(.53,.76,.63),scallop*smoothstep(.53,.85,sin(flow*.9+u*6.)));
-      // Neighbouring ribbons have different UV directions. Use a common
-      // world-space surface at their mouths, feathering back into each bank.
-      float delta=min(distance(surfaceXZ,joins.xy),distance(surfaceXZ,joins.zw));
-      float merge=1.-smoothstep(2.45,4.35,delta);
-      vec2 eddy=surfaceXZ*vec2(.46,.57)+vec2(clock*.10,-clock*.065);
-      float ripple=glint(fract(eddy)-.5,.17,.025)*step(.80,hashCell(floor(eddy)));
-      color=mix(color,mix(vec3(.025,.32,.36),vec3(.37,.69,.64),ripple),merge);
       vec3 winterWater=color*vec3(.61,.58,.72)+vec3(.054,.052,.087);
       float rimWidth=.030+.020*sin(v*1.15)+.012*cos(v*3.2);
       float bankIce=1.-smoothstep(rimWidth,rimWidth+.014,edge);
-      winterWater=mix(winterWater,vec3(.47,.65,.70),bankIce*.82*(1.-merge));
+      winterWater=mix(winterWater,vec3(.47,.65,.70),bankIce*.82);
       gl_FragColor=vec4(inMoonlight(mix(color,winterWater,seasons.w)),1.);
       #include <colorspace_fragment>
     }`});

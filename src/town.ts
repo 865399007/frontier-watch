@@ -4,7 +4,8 @@ import { onSummitWalk, summitWalkHeight, summitArch, summitDoorX, summitPavilion
 import { eastMoatX, southBridge, eastBridge, gateBridge, moatWater } from "./town-moat";
 import { southGateBridge, townBrickColors, townPavingRepeat } from "./town-masonry";
 import { addTownFish } from "./town-fish";
-import { riverSurface, southConfluences } from "./town-water";
+import { confluenceDepth } from "./town-confluence-depth";
+import { riverSurface, southConfluences, junctionDepth } from "./town-water";
 import { eastGateZ, westGateZ, westRoadJunctionX, townTileHalf, makeTownMountains, valleyWalkHeight, mountainRiverX, mountainRiverHalf, mountainTower, mountainTreeSites } from "./town-mountains";
 import { TownWalking, townWalkSpacing } from "./town-walking";
 import { harborBirds } from "./frontier-scenery";
@@ -632,6 +633,16 @@ function addRiver(env:T.Group, scene:T.Scene, night:{value:number},seasons:Seaso
     if(atMoat)southMouth.unshift(right);
     if(i===southJoin[0])mouths.z=next;
     if(i===southJoin[1])mouths.w=next;
+    // Carry the dry bank down to the main river, leaving the moat mouth open.
+    for(const [side,bank,priorBank] of [[-1,left,lastLeft],[1,right,lastRight]] as const){
+      if(side===1 && i>southJoin[0] && i<=southJoin[1])continue;
+      if(bank.x<mountainRiverX(bank.z)+mountainRiverHalf(bank.z)+.28)continue;
+      const dx=bank.x-priorBank.x,dz=bank.z-priorBank.z;
+      const len=Math.hypot(dx,dz);
+      const lip=box(env,"#b4a17b",(bank.x+priorBank.x)/2+side*dz/len*.10,
+        (bank.y+priorBank.y)/2+.014,(bank.z+priorBank.z)/2-side*dx/len*.10,.23,.07,len+.025);
+      lip.rotation.y=Math.atan2(dx,dz);
+    }
     if(i<38 && i%2===0){
       for(const [j,bank] of [left,right].entries())if(!(j===1 && atMoat))
         boulder(env,j?"#aaa68e":"#9a9987",bank.x,bank.y+.05,bank.z,.42+.18*Math.sin(i),.22,.47);
@@ -650,6 +661,7 @@ function addRiver(env:T.Group, scene:T.Scene, night:{value:number},seasons:Seaso
   water.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
   const moatMaterial=riverSurface(clock,night,seasons);
   const moat=new T.Mesh(moatWater(northMouth,southMouth,env),moatMaterial);
+  junctionDepth.value=confluenceDepth([water,moat.geometry],mountainRiverX,mountainRiverHalf);
   moat.name="town-moat";scene.add(moat);
   const canal=new T.Mesh(water,riverSurface(clock,night,seasons,false,mouths));
   canal.name="northwest-inlet-and-city-canal";scene.add(canal);
