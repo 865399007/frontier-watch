@@ -596,8 +596,8 @@ if (openingPicker) {
     const url=new URL(location.href);
     selected=missions.find(m=>m.id===url.searchParams.get("preview"))??missions[0];
     const neighbors=[adjacent(-1),adjacent(1)];
-    view.showPreview(selected,neighbors);
     setPreviewLabel(selected);
+    view.showPreview(selected,neighbors);
     missionButtons.forEach((button,i)=>{
       if(missions[i]===selected){
         button.setAttribute("aria-current","true");

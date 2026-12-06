@@ -345,8 +345,9 @@ export class View {
     }
   }
   private frameMissionPreview() {
+    this.battleControls.angle = -initialYaw;
     this.camera.zoom = 0.68;
-    this.battleControls.zoomCenter.y = -.19 / this.camera.zoom;
+    this.battleControls.zoomCenter.y = -.25 / this.camera.zoom;
     this.resize();
   }
   startBattleIntro() {
@@ -379,6 +380,12 @@ export class View {
     const rimX = this.environment.rim.map(p => point.set(p.x, 0, p.z).project(this.camera).x);
     const centerX = (Math.min(...rimX) + Math.max(...rimX)) / 2;
     this.battleControls.zoomCenter.x += (centerX - targetX) / this.camera.zoom;
+    const title = document.getElementById("home-name")!;
+    const baseY = Math.min(...this.environment.rim.map(p =>
+      point.set(p.x, -this.environment.cliffDepth, p.z).project(this.camera).y));
+    const baseBottom = viewport.top + (1 - baseY) * viewport.height / 2;
+    const lift = Math.max(0, baseBottom + 16 - title.getBoundingClientRect().top);
+    this.battleControls.zoomCenter.y -= 2 * lift / (viewport.height * this.camera.zoom);
     this.updateCamera(w / h);
   }
   private updateCamera(aspect: number) {
