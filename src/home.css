@@ -30,8 +30,9 @@
 }
 #previous-map { left: var(--left) }
 #next-map { right: 35% }
+#battle-page {--controls-bottom:var(--top)}
 #battle-page .preview-footer {
-  position:absolute;left:var(--left);right:35%;bottom:var(--top);
+  position:absolute;left:var(--left);right:35%;bottom:var(--controls-bottom);
   display:flex;flex-direction:column;align-items:center;text-align:center;
   gap:clamp(3px,1dvh,10px);
 }
@@ -44,8 +45,8 @@
 }
 #battle-page .mission-rail {
   position:absolute;
-  left:68%;right:max(var(--right),5%);top:40%;
-  height:min(58%,560px);transform:translateY(-50%);
+  left:68%;right:max(var(--right),5%);bottom:var(--controls-bottom);
+  height:min(58%,560px);
   display:flex;flex-direction:column;padding:clamp(9px,1.2vw,18px);
   border:1px solid #81978b80;border-radius:12px;background:rgba(211,225,217,.54);
   box-shadow:0 4px 16px #33453816;pointer-events:auto;
@@ -251,7 +252,8 @@
 }
 
 @media (max-height:500px),(max-width:760px) {
-  #battle-page .preview-footer {gap:2px;bottom:max(4px,env(safe-area-inset-bottom))}
+  #battle-page {--controls-bottom:max(4px,env(safe-area-inset-bottom))}
+  #battle-page .preview-footer {gap:2px}
   #home-medals button {min-width:26px;padding:2px;font-size:10px}
   #home-medals .chest {width:26px}
   #deploy {min-width:0;min-height:34px;padding:5px 12px;font-size:16px}
