@@ -556,7 +556,7 @@ function showVolume(open:boolean){
   volumeSlider.hidden=!open;
   soundButton.setAttribute("aria-expanded",String(open));
   if(open){
-    volumeSlider.value=String(Math.round((platform.sound ? platform.volume ?? 0.35 : 0)*100));
+    volumeSlider.value=String(Math.round((platform.sound ? platform.volume ?? 0.15 : 0)*100));
     volumeSlider.style.setProperty("--volume-fill",volumeSlider.value+"%");
     volumeSlider.focus();
   }

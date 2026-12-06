@@ -316,7 +316,7 @@
 #town-volume {
   position:absolute;right:var(--right);top:calc(var(--top) + 44px);
   width:132px;height:34px;margin:0;padding:0;box-sizing:border-box;
-  appearance:none;background:linear-gradient(to right,#36564f var(--volume-fill,35%),#d3e1d9 var(--volume-fill,35%)) center / calc(100% - 16px) 5px no-repeat;border:0;touch-action:none;
+  appearance:none;background:linear-gradient(to right,#36564f var(--volume-fill,15%),#d3e1d9 var(--volume-fill,15%)) center / calc(100% - 16px) 5px no-repeat;border:0;touch-action:none;
   pointer-events:auto;z-index:4;
 }
 

@@ -16,20 +16,24 @@ export interface PlatformAdapter {
 export class BrowserAdapter implements PlatformAdapter {
   best = 0;
   sound = true;
-  volume = 0.35;
+  volume = 0.15;
+  private effectsVolume = 0.35;
+  private musicOutput?: GainNode;
   private output?: GainNode;
   private master(ctx:AudioContext) {
     if (!this.output) {
       this.output=ctx.createGain();
       this.output.connect(ctx.destination);
     }
-    this.output.gain.value=this.volume;
+    this.output.gain.value=this.effectsVolume;
     return this.output;
   }
   setVolume(value:number) {
     this.volume=Math.max(0,Math.min(1,value));
+    this.effectsVolume=this.volume;
+    if(this.musicOutput)this.musicOutput.gain.value=this.volume;
     this.sound=this.volume>0;
-    if(this.output)this.output.gain.value=this.volume;
+    if(this.output)this.output.gain.value=this.effectsVolume;
   }
   private audio?: AudioContext;
   private last = new Map<string, number>();
@@ -44,6 +48,7 @@ export class BrowserAdapter implements PlatformAdapter {
           ? s.records
           : { outpost: s.best || 0 };
       if(typeof s.volume==="number")this.setVolume(s.volume);
+      if(typeof s.effectsVolume==="number")this.effectsVolume=Math.max(0,Math.min(1,s.effectsVolume));
       this.sound = s.sound !== false;
       this.best = this.bestFor(this.missionKey);
     } catch {}
@@ -67,18 +72,24 @@ export class BrowserAdapter implements PlatformAdapter {
           records: this.records,
           sound: this.sound,
           volume:this.volume,
+          effectsVolume:this.effectsVolume,
         }),
       );
     } catch {}
   }
   toggle() {
     this.sound = !this.sound;
-    if(this.sound && !this.volume)this.setVolume(0.35);
+    if(this.sound && !this.volume)this.setVolume(0.15);
     this.save(this.best);
     this.play("build");
   }
   music(scene: MusicScene | null) {
-    this.score.set(this.audio, this.sound && this.audio ? scene : null,this.audio && this.master(this.audio));
+    if(this.audio && !this.musicOutput){
+      this.musicOutput=this.audio.createGain();
+      this.musicOutput.gain.value=this.volume;
+      this.musicOutput.connect(this.audio.destination);
+    }
+    this.score.set(this.audio, this.sound && this.audio ? scene : null,this.musicOutput);
   }
   unlockAudio() {
     if (!this.sound) return;
