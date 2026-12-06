@@ -21,7 +21,7 @@ const contacts: Record<Exclude<Strike, "ice">, Timbre> = {
 };
 export class CombatAudio {
   private noise?: AudioBuffer;
-  play(a: AudioContext, id: string) {
+  play(a: AudioContext, id: string,output:AudioNode=a.destination) {
     const [stage, key] = id.split("-"),
       spec = (stage === "hurt" ? contacts : launches)[key === "ice" ? "mage" : key as Exclude<Strike, "ice">];
     if (!spec) return;
@@ -35,7 +35,7 @@ export class CombatAudio {
     tone.type = shape;
     tone.frequency.setValueAtTime(from, now);
     tone.frequency.exponentialRampToValueAtTime(to, now + seconds);
-    tone.connect(env).connect(a.destination);
+    tone.connect(env).connect(output);
     tone.start(now);
     tone.stop(now + seconds + 0.004);
     tone.onended = () => {
@@ -62,7 +62,7 @@ export class CombatAudio {
     filter.frequency.exponentialRampToValueAtTime(cutoff * 0.28, now + seconds);
     gain.gain.setValueAtTime(level * 0.9, now);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds * 0.82);
-    noise.connect(filter).connect(gain).connect(a.destination);
+    noise.connect(filter).connect(gain).connect(output);
     noise.start(now);
     noise.stop(now + seconds);
     noise.onended = () => {

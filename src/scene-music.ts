@@ -21,12 +21,13 @@ const scores = {
 export class SceneMusic {
   private scene: MusicScene | null = null;
   private tracks: Partial<Record<"market" | "battle", HTMLAudioElement>> = {};
+  private connected = new WeakSet<HTMLAudioElement>();
   private bus?: GainNode;
   private timer?: number;
   private step = 0;
   private next = 0;
 
-  set(ctx: AudioContext | undefined, scene: MusicScene | null) {
+  set(ctx: AudioContext | undefined, scene: MusicScene | null, output=ctx?.destination as AudioNode|undefined) {
     if (this.scene !== scene && (this.scene === "market" || this.scene === "battle")) {
       this.tracks[this.scene]?.pause();
     }
@@ -35,7 +36,12 @@ export class SceneMusic {
         ? new URL("./town-theme.mp3", import.meta.url).href
         : new URL("./battle-theme.mp3", import.meta.url).href);
       track.loop = true;
-      track.volume = 0.45;
+      if (!this.connected.has(track)) {
+        const gain=ctx.createGain();
+        gain.gain.value=.45;
+        ctx.createMediaElementSource(track).connect(gain).connect(output!);
+        this.connected.add(track);
+      }
       if (track.paused) void track.play().catch(() => {});
     }
     if (scene === this.scene) return;
@@ -51,7 +57,7 @@ export class SceneMusic {
     if (!ctx || !scene || scene === "market" || scene === "battle") return;
     const bus = ctx.createGain();
     this.bus = bus;
-    bus.connect(ctx.destination);
+    bus.connect(output!);
     bus.gain.setValueAtTime(0, ctx.currentTime);
     bus.gain.linearRampToValueAtTime(.25, ctx.currentTime + .35);
     this.step = 0;

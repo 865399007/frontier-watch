@@ -313,3 +313,10 @@
 #difficulty-pages button[aria-pressed="true"] { background:#36564f; color:#fff4d7; border-color:#bea776 }
 #difficulty-pages button:disabled { color:#656e68; background:#bbc4bd42 }
 .difficulty-lock { width:15px; height:15px; filter:grayscale(1) }
+
+#town-volume {
+  position:absolute;right:var(--right);top:calc(var(--top) + 44px);
+  width:132px;height:34px;margin:0;padding:0 10px;box-sizing:border-box;
+  background:var(--panel);border:1px solid var(--gold);border-radius:8px;
+  accent-color:var(--gold);pointer-events:auto;z-index:4;
+}

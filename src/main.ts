@@ -172,8 +172,8 @@ function refresh() {
   for (const id of ["sound", "home-sound"]) {
     const control = $(id);
     control.innerHTML = svg(platform.sound ? "sound" : "mute");
-    control.setAttribute("aria-pressed", String(platform.sound));
-    control.title = platform.sound ? "关闭音乐和音效" : "开启音乐和音效";
+    if(id==="sound")control.setAttribute("aria-pressed", String(platform.sound));
+    control.title = id==="home-sound" ? "调节音量" : platform.sound ? "关闭音乐和音效" : "开启音乐和音效";
   }
   $("pause").innerHTML = svg(game.paused ? "play" : "pause");
   updateSmall();
@@ -512,7 +512,35 @@ $("pause").onclick = () => show("pause");
 $("speed").onclick = () => game.toggleSpeed();
 view.callWave = () => game.start();
 $("start").onclick = view.callWave;
-$("home-sound").onclick = $("sound").onclick = () => {
+const volumeSlider=$<HTMLInputElement>("town-volume");
+const soundButton=$("home-sound");
+function showVolume(open:boolean){
+  volumeSlider.hidden=!open;
+  soundButton.setAttribute("aria-expanded",String(open));
+  if(open){
+    volumeSlider.value=String(Math.round((platform.sound ? platform.volume ?? 1 : 0)*100));
+    volumeSlider.focus();
+  }
+}
+soundButton.setAttribute("aria-controls","town-volume");
+showVolume(false);
+soundButton.onclick=()=>showVolume(volumeSlider.hidden);
+volumeSlider.oninput=()=>{
+  const value=Number(volumeSlider.value)/100;
+  if(platform.setVolume)platform.setVolume(value);
+  else if(platform.sound !== (value>0))platform.toggle();
+  activateMusic();
+  refresh();
+};
+volumeSlider.onchange=()=>platform.save(platform.best,scoreKey);
+document.addEventListener("pointerdown",e=>{
+  if(!volumeSlider.hidden && e.target!==volumeSlider && !soundButton.contains(e.target as Node))showVolume(false);
+},true);
+volumeSlider.onkeydown=e=>{
+  if(e.key==="Escape"){showVolume(false);soundButton.focus();}
+};
+window.addEventListener("hashchange",()=>showVolume(false));
+$("sound").onclick = () => {
   platform.toggle();
   activateMusic();
   refresh();

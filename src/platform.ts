@@ -5,6 +5,8 @@ export interface PlatformAdapter {
   best: number;
   bestFor?(id: string): number;
   sound: boolean;
+  volume?: number;
+  setVolume?(value:number):void;
   save(stars: number, recordId?: string): void;
   music?(scene: MusicScene | null): void;
   toggle(): void;
@@ -14,6 +16,21 @@ export interface PlatformAdapter {
 export class BrowserAdapter implements PlatformAdapter {
   best = 0;
   sound = true;
+  volume = 1;
+  private output?: GainNode;
+  private master(ctx:AudioContext) {
+    if (!this.output) {
+      this.output=ctx.createGain();
+      this.output.connect(ctx.destination);
+    }
+    this.output.gain.value=this.volume;
+    return this.output;
+  }
+  setVolume(value:number) {
+    this.volume=Math.max(0,Math.min(1,value));
+    this.sound=this.volume>0;
+    if(this.output)this.output.gain.value=this.volume;
+  }
   private audio?: AudioContext;
   private last = new Map<string, number>();
   private score = new SceneMusic();
@@ -26,6 +43,7 @@ export class BrowserAdapter implements PlatformAdapter {
         s.schemaVersion === 2 && s.records && typeof s.records === "object"
           ? s.records
           : { outpost: s.best || 0 };
+      if(typeof s.volume==="number")this.setVolume(s.volume);
       this.sound = s.sound !== false;
       this.best = this.bestFor(this.missionKey);
     } catch {}
@@ -48,17 +66,19 @@ export class BrowserAdapter implements PlatformAdapter {
           schemaVersion: 2,
           records: this.records,
           sound: this.sound,
+          volume:this.volume,
         }),
       );
     } catch {}
   }
   toggle() {
     this.sound = !this.sound;
+    if(this.sound && !this.volume)this.setVolume(1);
     this.save(this.best);
     this.play("build");
   }
   music(scene: MusicScene | null) {
-    this.score.set(this.audio, this.sound && this.audio ? scene : null);
+    this.score.set(this.audio, this.sound && this.audio ? scene : null,this.audio && this.master(this.audio));
   }
   unlockAudio() {
     if (!this.sound) return;
@@ -83,7 +103,7 @@ export class BrowserAdapter implements PlatformAdapter {
       if (a.currentTime - (this.last.get(key) ?? -1) < 0.055) return;
       this.last.set(key, a.currentTime);
       if (channel !== "event") {
-        this.combatAudio.play(a, id);
+        this.combatAudio.play(a, id,this.master(a));
         return;
       }
       const osc = a.createOscillator(),
@@ -107,7 +127,7 @@ export class BrowserAdapter implements PlatformAdapter {
       );
       gain.gain.setValueAtTime(0.037, a.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.0002, a.currentTime + 0.19);
-      osc.connect(gain).connect(a.destination);
+      osc.connect(gain).connect(this.master(a));
       osc.start();
       osc.stop(a.currentTime + 0.2);
     } catch {}
