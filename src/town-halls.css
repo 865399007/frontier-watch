@@ -1,10 +1,10 @@
 /* Shared lacquer plaque and paper folio for the three town interiors. */
 #mission-home:has(:is(#shop-page,#tech-page,#hero-page):not([hidden])) {
-  background:linear-gradient(#d6c5a842,#cab79847),url("./town-halls-backdrop.webp") center/cover;
+  background:#c9bda32e;backdrop-filter:blur(2px);pointer-events:auto;
 }
 #mission-home :is(#shop-page,#tech-page,#hero-page):not([hidden]) {
   --jade:#466f62; --paper:#faf2e4; --gold:#d0ad75; --ink:#503c29;
-  position:absolute;inset:9% max(7%,var(--right)) 11% max(7%,var(--left));height:auto;
+  position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(78%,1060px);height:auto;max-height:74%;
   display:flex;flex-direction:column;overflow:visible;padding:clamp(12px,2.8dvh,27px) clamp(12px,2vw,36px);
   border:2px solid #e7cf9f;border-radius:clamp(18px,3vw,45px) 7px clamp(18px,3vw,45px) 7px;
   color:var(--ink);background:radial-gradient(ellipse at top left,#fffaf0,transparent 64%),linear-gradient(130deg,#f2e2cb,#fbf3e6 60%,#eee0cc);
@@ -56,6 +56,6 @@
 #mission-home #hero-page article button:disabled {background:#466f62;color:#fff1d3}
 #mission-home .armory-overlay {background:#faf1df;border:2px solid #d4b88d;border-radius:15px}
 @media(max-height:460px){
-  #mission-home :is(#shop-page,#tech-page,#hero-page):not([hidden]){inset:8% 4% 13%;padding:10px 14px}
+  #mission-home :is(#shop-page,#tech-page,#hero-page):not([hidden]){width:84%;max-height:75%;padding:10px 14px}
   #mission-home #hero-page article{padding:8px}
 }

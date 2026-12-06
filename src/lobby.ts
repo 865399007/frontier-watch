@@ -93,7 +93,7 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
     for (const page of pages) page.hidden = page.id !== selected;
     back.hidden = selected === "town-page";
     home.classList.toggle("armory-route",selected==="shop-page" || selected==="tech-page");
-    home.parentElement!.classList.toggle("town-open", selected === "town-page");
+    home.parentElement!.classList.toggle("town-open", ["town-page","hero-page","shop-page","tech-page"].includes(selected));
     home.parentElement!.classList.toggle("lobby-subpage", selected !== "battle-page");
     const title = selected === "battle-page" ? "选择关卡" : home.querySelector("#" + selected + " h1")!.textContent;
     document.title = title + " · 边境守望";

@@ -578,8 +578,8 @@ function frame(now: number) {
   const delta = Math.max(0, Math.min(0.2, (now - last) / 1000));
   last = now;
   if (portraitScreen.matches || (openingPicker && $("battle-page").hidden)) {
-    if (openingPicker && !portraitScreen.matches && !document.hidden && !$("town-page").hidden) {
-      view.drawTown(delta, $("town-page").clientHeight);
+    if (openingPicker && !portraitScreen.matches && !document.hidden && $("map").classList.contains("town-open")) {
+      view.drawTown(delta, $("mission-home").clientHeight);
     }
     requestAnimationFrame(frame);
     return;
@@ -613,7 +613,7 @@ await Promise.all([
 ]);
 await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
 if (!openingPicker) view.startBattleIntro();
-if (openingPicker && !$("town-page").hidden) view.drawTown(0, $("town-page").clientHeight);
+if (openingPicker && $("map").classList.contains("town-open")) view.drawTown(0, $("mission-home").clientHeight);
 else if (!openingPicker || !$("battle-page").hidden) view.draw(game, 0);
 last = performance.now();
 $("map").inert = false;
