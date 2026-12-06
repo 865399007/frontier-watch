@@ -44,17 +44,23 @@
 #battle-page .mission-rail {
   position:absolute;left:69%;right:var(--right);top:calc(var(--top) + 52px);bottom:var(--top);
   display:flex;flex-direction:column;padding:clamp(9px,1.2vw,18px);
-  border:1px solid #8eaaa3;border-radius:12px;background:#d9e6e0f2;
-  box-shadow:0 3px 12px #263e3d26;pointer-events:auto;
+  border:1px solid #81978b80;border-radius:12px;background:rgba(211,225,217,.54);
+  box-shadow:0 4px 16px #33453816;pointer-events:auto;
 }
 .mission-rail h2 {margin:0 0 8px;color:#2e4c4d;font:700 clamp(15px,2vw,22px)/1.3 Georgia,SimSun,serif}
 #mission-list {min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#859f96 transparent}
 #mission-list button {
   display:block;width:100%;min-height:36px;margin:0 0 3px;padding:7px 10px;text-align:left;
-  color:#304d4b;background:transparent;border:1px solid transparent;border-bottom-color:#9fb6ad70;
+  color:#304d4b;background:transparent;border:1px solid transparent;border-bottom-color:#526d5e38;
   font-size:clamp(13px,1.5vw,17px);
 }
-#mission-list button[aria-current] {border-color:#3b5955;border-radius:5px;background:#405f5c;color:#fff3d7}
+#mission-list button[aria-current] {
+  border-color:#bea776;border-radius:6px;background:#36564fea;color:#fff4d7;
+}
+#mission-list button:focus-visible {outline:2px solid #36564f;outline-offset:-3px}
+@media (hover:hover) {
+  #mission-list button:hover:not([aria-current]) {background:#f6faee65}
+}
 #mission-home #battle-page a {top:40%}
 #home-medals button {
   display: grid;
