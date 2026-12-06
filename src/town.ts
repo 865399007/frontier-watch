@@ -1411,17 +1411,23 @@ export function makeTown() {
 
   env.add(roadsideInn(),grainDepot());
   buildingSign(scene,"粮 仓","granary-sign",16.5,1.98,-14.65);
+  // Keep the west-bank cottages between the battered wall and the canal.
+  for(const [x,z,w,h,yaw] of [
+    [-19.85,-16,3.2,1.85,1.53],[-19.45,-8.8,3.8,2.17,1.40],
+    [-19.10,3.8,3.3,2.05,.39],[-19.78,13.3,2.67,1.80,1.50]
+  ]){
+    const home=house(x,z,w,h);home.rotation.y=yaw;env.add(home);
+  }
   // Shopfronts cluster around the square, with working yards on the outer streets.
   for(const [x,z,w,h,yaw,stock] of [
-    [-20,-16,3.2,1.85,1.15],[-20,-8.8,3.8,2.17,1.02],[-20,3.8,3.3,2.05,.39],
-    [-20,13,2.67,1.80,1.36],[-16,13,2.4,1.50,.22],[-8,0,2.92,1.80,Math.PI/2,"wine"],
+    [-16,13,2.4,1.50,.22],[-8,0,2.92,1.80,Math.PI/2,"wine"],
     [-3.2,-.9,2.08,1.65,.18],[4.8,-8.1,3.13,2.1,-.08,"wares"],[8.85,-4.4,2.15,2.0,-.28],
     [-4.10,8.1,2.5,1.82,.18,"cloth"],[4.5,14.4,2.48,1.95,1.18],[-5.3,19.5,2.85,1.76,.06],
     [6.15,19.7,2.38,1.64,-.06],
     [20.0,4.6,2.22,1.56,.20],[20.2,15.3,2.3,1.61,-.09]
   ] as const){
     const home=house(x,z,w,h);home.rotation.y=yaw;env.add(home);
-    if(w>=3 && x!==-20){
+    if(w>=3){
       if(stock!=="wares"){
         const wing=house(w*.53,.28,1.46,h*.77);
         home.add(wing);
