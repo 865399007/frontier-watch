@@ -98,11 +98,10 @@ export function setupResearchTree(host:HTMLElement,icons:Record<string,string>,b
         b.append(armoryImage(action==="learn"?"check":"arrowBack"),e("span",undefined,actionLabel[action]));
         info.append(b);
       }
-    } else {
-      info.classList.add("tech-tree-tip");
-      info.append(armoryImage("help"),e("p",undefined,"点科技图标查看。每级 1 点，可从路线末端免费退点。"));
     }
-    host.replaceChildren(heading,board,info,status);
+    host.replaceChildren(heading,board);
+    if(selected)host.append(info);
+    host.append(status);
     status.textContent=notice;
     if(focusNode&&selected){
       if(window.innerHeight<360)info.scrollIntoView({block:"nearest"});
