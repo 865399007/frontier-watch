@@ -108,7 +108,7 @@ function resourceLabel(value: number) {
   return value === Infinity ? "∞" : String(value);
 }
 function updateSmall() {
-  $("hp").innerHTML = game.debugEnabled ? "∞" : game.hp + "<em> / 20</em>";
+  $("hp").innerHTML = game.debugEnabled ? "∞" : game.hp + "<em> / " + rules.hp + "</em>";
   $("gold").textContent = resourceLabel(game.gold);
   $("hero-hp").textContent =
     game.hero.hp > 0
@@ -382,7 +382,7 @@ function show(id: string) {
       "★".repeat(game.stars) +
       "☆".repeat(3 - game.stars) +
       "</div><p>城镇生命 " +
-      (game.debugEnabled ? "∞" : game.hp + " / 20") +
+      (game.debugEnabled ? "∞" : game.hp + " / " + rules.hp) +
       "　击败 " +
       game.kills +
       " 名敌人<br>战斗波次 " +
@@ -424,6 +424,7 @@ function show(id: string) {
               nextMission.name +
               "</button>"
             : "") +
+          (game.stars && !game.debugEnabled ? '<button class="secondary" data-action="chests">查看星级宝箱</button>' : "") +
           '<button class="secondary" data-action="home">返回城镇</button><button class="secondary" data-action="campaign">选择地图</button><button class="secondary" data-action="reset">再次驻防</button>'
         : id === "restart"
           ? '<button class="primary" data-action="reset">重新开始</button><button class="secondary" data-action="resume">返回战场</button>'
@@ -467,6 +468,7 @@ $("modal").onclick = (e) => {
   }
   const a = button.dataset.action;
   if (a === "home") returnHome();
+  if (a === "chests") returnHome("battle");
   if (a === "campaign") show("campaign");
   if (a === "back") leavePicker();
   if (a === "reset") reset();
@@ -483,7 +485,7 @@ dialog.oncancel = (e) => {
   if (modal === "campaign") leavePicker();
   else resume();
 };
-function returnHome() {
+function returnHome(route = "town") {
   const inProgress = !game.ended && (game.phase !== "ready" || game.slots.some(Boolean));
   if (inProgress && !window.confirm("返回城镇将结束本次驻防，确定离开吗？")) {
     last = performance.now();
@@ -492,7 +494,7 @@ function returnHome() {
   const url = new URL(location.href);
   url.searchParams.delete("level");
   url.searchParams.set("preview", mission.id);
-  url.hash = "town";
+  url.hash = route;
   location.assign(url.href);
 }
 $("help").onclick = () => show("guide");

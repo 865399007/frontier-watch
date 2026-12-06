@@ -169,7 +169,7 @@ export const waves: Group[][] = mission.assaults.length
     ];
 export const rules = {
   gold: 500,
-  hp: 20,
+  hp: 5,
   refund: 0.6,
   rest: 12,
   waveReward: 35,

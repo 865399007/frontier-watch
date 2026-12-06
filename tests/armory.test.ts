@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {
-  armoryKey,buyGem,buySupply,changeArmory,claimGem,drawGem,drawSupply,emptyArmory,freeGems,
+  armoryKey,buyGem,buySupply,changeArmory,claimStarChest,claimGem,drawGem,drawSupply,emptyArmory,freeGems,
   gemKey,mergeGems,readArmory,rewardBattle,setGem,socketCount,spendSupply,toggleSupply,towerGems,
 } from "../src/armory";
 import {Game,attackInterval,attackMultiplier,guardHP,range,splashRadius} from "../src/game";
@@ -97,8 +97,8 @@ test("卫兵生命、投石范围和战备效果都进入实战规则",()=>{
   g.start();
   assert.equal(g.useSupply("repair",()=>spendSupply(a,"repair")),false);
   assert.equal(a.supplies.repair,1);
-  g.hp=17;
-  assert.equal(g.useSupply("repair",()=>spendSupply(a,"repair")),true);assert.equal(g.hp,19);
+  g.hp=rules.hp-1;
+  assert.equal(g.useSupply("repair",()=>spendSupply(a,"repair")),true);assert.equal(g.hp,rules.hp);
   assert.equal(a.supplies.repair,0);
   g.armies[0].hp=0;
   assert.equal(g.useSupply("rally",()=>spendSupply(a,"rally")),true);assert.equal(g.armies[0].hp,72);
@@ -155,4 +155,16 @@ test("千钧碎石台的 0.90 边缘仅受碎岳石影响，仍不打空中且�
     assert.equal(hits.filter(id=>id===501).length,gem?2:0);
     assert.ok(!hits.includes(502));
   }
+});
+
+test("星级宝箱按档领取，重读存档后也不能重复领取",()=>{
+  const a=emptyArmory();
+  assert.equal(claimStarChest(a,"outpost",3,2),false);
+  assert.deepEqual(claimStarChest(a,"outpost",2,2),{jade:40,tickets:1});
+  const saved=readArmory({getItem:()=>JSON.stringify(a)});
+  assert.equal(claimStarChest(saved,"outpost",2,3),false);
+  assert.deepEqual(claimStarChest(saved,"outpost",1,3),{jade:20,tickets:0});
+  assert.deepEqual(claimStarChest(saved,"outpost",3,3),{jade:60,tickets:2});
+  assert.equal(saved.jade,120);
+  assert.equal(saved.tickets,3);
 });

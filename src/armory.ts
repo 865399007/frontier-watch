@@ -39,10 +39,11 @@ export type Armory = {
   supplies:Partial<Record<SupplyId,number>>;
   loadout:SupplyId[];
   clears:Record<string,number>;
+  claimedChests:Record<string,number>;
 };
 export const armoryKey="frontier.armory.v1";
 export const emptyArmory = ():Armory => ({
-  jade:0,tickets:0,gifted:false,draws:0,rareMisses:0,gems:{},sockets:{},supplies:{},loadout:[],clears:{},
+  jade:0,tickets:0,gifted:false,draws:0,rareMisses:0,gems:{},sockets:{},supplies:{},loadout:[],clears:{},claimedChests:{},
 });
 const count = (n:unknown) => typeof n==="number" && Number.isSafeInteger(n) && n>=0 ? Math.min(n,9999999) : 0;
 export const freeGems = (a:Armory,k:GemKey) =>
@@ -59,6 +60,8 @@ export function readArmory(store?:Pick<Storage,"getItem">):Armory {
     if(Array.isArray(s.loadout)) a.loadout=supplyIds.filter(id=>s.loadout.includes(id)).slice(0,2);
     for(const [id,stars] of Object.entries(s.clears??{}))
       if(/^[a-z0-9-]+$/.test(id)) a.clears[id]=Math.min(3,count(stars));
+    for(const [id,mask] of Object.entries(s.claimedChests??{}))
+      if(/^[a-z0-9-]+$/.test(id)) a.claimedChests[id]=count(mask)&7;
     for(const id of families) {
       const slots=s.sockets?.[id];
       if(!Array.isArray(slots)) continue;
@@ -137,6 +140,19 @@ export function spendSupply(a:Armory,id:SupplyId){
   if(!(a.supplies[id]??0)) return false;
   a.supplies[id]=a.supplies[id]!-1;
   return true;
+}
+export const starChests = [
+  {jade:20,tickets:0}, {jade:40,tickets:1}, {jade:60,tickets:2},
+] as const;
+export function claimStarChest(a:Armory,id:string,tier:number,best:number){
+  if(!Number.isInteger(tier) || tier<1 || tier>starChests.length || !(best>=tier)) return false;
+  const bit=1<<(tier-1), mask=a.claimedChests[id]??0;
+  if(mask&bit) return false;
+  const reward=starChests[tier-1];
+  a.jade+=reward.jade;
+  a.tickets+=reward.tickets;
+  a.claimedChests[id]=mask|bit;
+  return reward;
 }
 export function rewardBattle(a:Armory,id:string,stars:number,previousBest=0){
   if(!Number.isInteger(stars) || stars<=0 || stars>3) return false;

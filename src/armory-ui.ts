@@ -275,4 +275,5 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
   }
   render();
   window.addEventListener("storage",e=>{if(e.key===armoryKey || e.key===researchKey)render();});
+  return render;
 }

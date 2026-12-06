@@ -70,7 +70,7 @@ test("固定波次回归，可从准备阶段守完十波", (context) => {
     return seed/4294967296;
   });
   const g = new Game("frost");
-  const plan=[[5,"cannon"],[3,"arrow"],[6,"cannon"],[7,"arrow"],[0,"mage"]] as const;
+  const plan=[[6,"arrow"],[1,"arrow"],[4,"barracks"],[3,"barracks"],[7,"barracks"]] as const;
   for(let w=1;w<=10;w++){
     for(const [i,id] of plan) if(!g.slots[i])g.build(i,id);
     for(const [i] of plan){g.upgrade(i);g.upgrade(i);g.specialize(i,1);g.learn(i,1);}
