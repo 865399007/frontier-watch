@@ -573,22 +573,12 @@ document.addEventListener("visibilitychange", syncMusic);
 window.addEventListener("pagehide", () => platform.music?.(null));
 window.addEventListener("pageshow", openingPicker ? syncMusic : activateMusic);
 const portraitScreen = matchMedia("(orientation: portrait)");
-let hallFrameWidth = 0;
-let hallFrameHeight = 0;
 function frame(now: number) {
   const delta = Math.max(0, Math.min(0.2, (now - last) / 1000));
   last = now;
   if (portraitScreen.matches || (openingPicker && $("battle-page").hidden)) {
     if (openingPicker && !portraitScreen.matches && !document.hidden && !$("town-page").hidden) {
       view.drawTown(delta, $("town-page").clientHeight);
-      hallFrameWidth = 0;
-    } else if (openingPicker && !portraitScreen.matches && !document.hidden && $("map").classList.contains("hall-open")) {
-      const { clientWidth, clientHeight } = $("mission-home");
-      if (clientWidth !== hallFrameWidth || clientHeight !== hallFrameHeight) {
-        view.drawTown(0, clientHeight);
-        hallFrameWidth = clientWidth;
-        hallFrameHeight = clientHeight;
-      }
     }
     requestAnimationFrame(frame);
     return;
