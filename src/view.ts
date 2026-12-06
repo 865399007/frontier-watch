@@ -28,8 +28,8 @@ import {
   waves,
 } from "./data";
 import { makeMap } from "./map";
-const townHomeZoom = 1.24;
-const townHomeCenter = new T.Vector2(0, 0.08);
+const townHomeZoom = 1.235;
+const townHomeCenter = new T.Vector2(0, 0.244);
 const overviewPanLimit = 0.18;
 const initialYaw = Math.atan2(30, 15);
 const battleYaw = -.012;
