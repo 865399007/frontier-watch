@@ -170,7 +170,7 @@
   background: #365342; color: #fff4cd; font-weight: bold;
 }
 #hero-page article button:disabled { background: #dbe1cc; color: #476047 }
-#tech-page .page-content > header {
+#tech-page .armory-research > header {
   grid-column: 1/-1; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 18px;
   background: #354f40; color: #f5eed6; border-radius: 8px; padding: 10px 14px;
 }

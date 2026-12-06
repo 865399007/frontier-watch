@@ -1,5 +1,9 @@
 import {stages,stats,skillsFor} from "./tower-stats";
-import { canRally, Game, power, range, rangeBonus } from "./game";
+import { canRally, Game, attackMultiplier, range, rangeBonus, type Tower } from "./game";
+function displayPower(t:Tower){
+  const {min,max}=stats(t);
+  return Number(((min+max)/2*attackMultiplier(t)).toFixed(2));
+}
 import { TowerId, towers, rules, branches } from "./data";
 import { svg } from "./icons";
 type Action = TowerId | "upgrade" | "sell" | "priority" | "first" | "second" | "skill0" | "skill1" | "skill2";
@@ -198,9 +202,9 @@ export class TowerMenu {
         "升至 " +
         (t!.level + 1) +
         " 级 · 伤害 " +
-        power(t!) +
+        displayPower(t!) +
         " → " +
-        power({ ...t!, level: t!.level + 1 }) +
+        displayPower({ ...t!, level: t!.level + 1 }) +
         " · 再点确认"
       );
     if (this.pending && this.pending in towers) {
@@ -218,7 +222,7 @@ export class TowerMenu {
           " " +
           t.level +
           " 级 · 伤害 " +
-          power(t) +
+          displayPower(t) +
           " · 射程 " +
           range(t).toFixed(1) +
           (" · 索敌 " + priorities[t.priority])

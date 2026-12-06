@@ -1,3 +1,4 @@
+import type { GemBonuses, SupplyId, TowerGems } from "./armory";
 import { stats, stages, form, roll, skillsFor } from "./tower-stats";
 import type { Research, Training } from "./research";
 import { heroes, type HeroId } from "./heroes";
@@ -75,6 +76,7 @@ type Soldier = {
 };
 export type Tower = {
   training?: Training;
+  gemBonus?: GemBonuses;
   beam?: {target:number;held:number;next:number};
   ranks?: number[];
   ready?: number[];
@@ -140,10 +142,16 @@ export const effectLifetime = 0.65;
 export type Effect = { p: Point; type: string; age: number };
 export const rangeBonus = (type: TowerId, training?: Training) =>
   type === "mage" || type === "barracks" ? .3 * (training?.specialty ?? 0) : 0;
-const attackMultiplier = (training?: Training) => 1 + .1 * (training?.power ?? 0);
-export const range = (t:Tower) => stats(t).range + rangeBonus(t.type,t.training);
-export const power = (t:Tower) => Math.round((stats(t).min+stats(t).max)/2*attackMultiplier(t.training));
-const rolledPower = (t:Tower) => roll(stats(t).min,stats(t).max)*attackMultiplier(t.training);
+export const attackMultiplier = (t:Tower) => 1 + .1 * (t.training?.power ?? 0) + (t.gemBonus?.power ?? 0);
+export const range = (t:Tower) =>
+  stats(t).range + rangeBonus(t.type,t.training) + (t.gemBonus?.sight ?? 0) + (t.gemBonus?.flame ?? 0);
+export const attackInterval = (t:Tower) => stats(t).interval * (1 - Math.min(.35,
+  (t.type === "arrow" ? .05 * (t.training?.specialty ?? 0) : 0) + (t.gemBonus?.tempo ?? 0)));
+export const splashRadius = (t:Tower) => stats(t).splash + (t.type==="cannon" && t.branch!==1 ? .2 * (t.training?.specialty ?? 0) : 0) + (t.gemBonus?.splash ?? 0);
+export const guardHP = (t:Tower) =>
+  ([60,110,180,300,240][form(t)]+(t.branch===0 ? 30*(t.ranks?.[1]??0) : 0)) * (1 + (t.gemBonus?.armor ?? 0));
+export const power = (t:Tower) => Math.round((stats(t).min+stats(t).max)/2*attackMultiplier(t));
+const rolledPower = (t:Tower) => roll(stats(t).min,stats(t).max)*attackMultiplier(t);
 const rank = (t:Tower|undefined, i:number) => t?.ranks?.[i] ?? 0;
 const controlScale = (e:Enemy) => e.type==="king" ? 0 : e.type==="stone" ? .5 : 1;
 const energyResistance:Record<EnemyId,number>={goblin:0,orc:0,bat:.1,wolf:.1,stone:.2,king:.2};
@@ -193,7 +201,7 @@ export class Game {
   onSound = (_id: string) => {};
   private barrierUntil = 0;
   get profile() { return heroes[this.heroId]; }
-  constructor(readonly heroId: HeroId = "hero", readonly research: Research = {}) {
+  constructor(readonly heroId: HeroId = "hero", readonly research: Research = {}, readonly towerLoadout: TowerGems = {}) {
     this.hero.hp = this.profile.hp;
     validate();
   }
@@ -214,7 +222,7 @@ export class Game {
     if (this.ended || this.paused || !nodes[i] || this.slots[i] || this.gold < t.cost)
       return false;
     this.gold -= t.cost;
-    this.slots[i] = { type, training: this.research[type], level: 1, spent: t.cost, cd: 0, priority: 0 };
+    this.slots[i] = { type, training: this.research[type], gemBonus: this.towerLoadout[type], level: 1, spent: t.cost, cd: 0, priority: 0 };
     if (type === "barracks")
       for (let j = 0; j < 3; j++)
         this.soldier(i, position(nearest(nodes[i]) + j * 0.7, roadSpot(nodes[i]).lane), 1, Infinity, j === 0 ? "soldier" : "pike", j);
@@ -250,7 +258,7 @@ export class Game {
   soldierMax(s:Soldier) {
     const t=this.slots[s.home];
     if(!t) return R.soldierHP*s.level;
-    return [60,110,180,300,240][form(t)]+(t.branch===0 ? 30*rank(t,1) : 0);
+    return guardHP(t);
   }
   private updateSquad(i:number,change:()=>void){
     const squad=this.armies.filter(s=>s.home===i);
@@ -383,7 +391,7 @@ export class Game {
       facing: -0.6,
       level,
       expires,
-      hp: home<0 ? R.soldierHP : 60,
+      hp: home<0 ? R.soldierHP : guardHP(this.slots[home]!),
       timer: 0,
       cd: 0,
     });
@@ -580,14 +588,14 @@ export class Game {
       }
       impacts.push(point);
       this.shots.push(this.shotPool.acquire({type:"cannon",branch:1,level:3,barrel:j,a:{...p},b:{...point},
-        target:center.id,damage:fixedDamage??rolledPower(t),t:0,duration:.45,volleyHits}));
+        target:center.id,damage:fixedDamage??rolledPower(t),t:0,duration:.45,volleyHits,blastBonus:t.gemBonus?.splash??0}));
     }
     this.attack("cannon",p,center.p,towerShotHeight,3,1);
   }
   private beam(t:Tower,p:Point,targets:Enemy[],dt:number){
     const e=targets.find(e=>e.id===t.beam?.target)??targets[0];
     if(!e){t.beam=undefined;return;}
-    if(t.beam?.target!==e.id)t.beam={target:e.id,held:0,next:.25};
+    if(t.beam?.target!==e.id)t.beam={target:e.id,held:0,next:attackInterval(t)};
     const lock=t.beam!;
     lock.held+=dt;
     while(lock.held+1e-8>=lock.next && e.hp>0){
@@ -599,7 +607,7 @@ export class Game {
         e.debuffs.push({source:t,armor,resist,until:this.time+3});
       }
       this.hit(e,rolledPower(t),true,"mage",p,3,1);
-      lock.next+=.25;
+      lock.next+=attackInterval(t);
     }
   }
   private activateSkills(t:Tower,slotIndex:number,targets:Enemy[]){
@@ -675,9 +683,32 @@ export class Game {
       if(cooldown)t.ready[slot]=this.time+cooldown;
     }
   }
+  slowZone?:{p:Point;until:number};
+  useSupply(id:SupplyId,spend:()=>boolean,spot?:Point){
+    if(this.paused || this.phase!=="fight") return false;
+    const fallen=id==="rally" ? this.armies.filter(s=>s.home>=0 && s.hp<=0) : [];
+    if((id==="repair" && this.hp>=R.hp) ||
+      (id==="rally" && !fallen.length) ||
+      (id==="slow" && (!spot || !Number.isFinite(spot.x) || !Number.isFinite(spot.z)))) return false;
+    if(!spend()) return false;
+    if(id==="repair"){
+      this.hp=Math.min(R.hp,this.hp+2);
+      this.onSound("heal");
+    } else if(id==="rally"){
+      for(const s of fallen){
+        s.hp=this.soldierMax(s); s.timer=0; this.effect(s.p,"heal");
+      }
+    } else if(spot){
+      this.slowZone={p:{...spot},until:this.time+4};
+      this.effect(spot,"shield");
+    }
+    this.onChange();
+    return true;
+  }
   step(dt: number) {
     if (this.paused || this.ended) return;
     this.time += dt;
+    if(this.slowZone && this.slowZone.until<=this.time) this.slowZone=undefined;
     this.cd = this.cd.map((c) => Math.max(0, c - dt));
     this.fx.forEach((f) => (f.age += dt));
     this.fx = this.fx.filter((f) => {
@@ -842,7 +873,7 @@ export class Game {
         const amount=tower ? rolledPower(tower)+(scout?5*rank(tower,0):0) : s.role==="hammer"?12:7;
         this.hit(foe,amount,false,"melee",s.stance,s.level,tower?.branch);
         if(!tower && s.role==="hammer") foe.stun=Math.max(foe.stun,.45*controlScale(foe));
-        s.cd=tower?stats(tower).interval:s.role==="hammer"?1.6:1;
+        s.cd=tower?attackInterval(tower):s.role==="hammer"?1.6:1;
         const r=rank(tower,2);
         if(r && this.time>=s.specialReady && (heavy || (scout && Math.random()<.05+.05*r))){
           for(const e of this.enemies.filter(e=>e.hp>0 && e.type!=="bat" && dist(e.p,s.stance)<=1.2)){
@@ -879,7 +910,7 @@ export class Game {
       }
       if(t.type==="cannon" && t.branch===1){
         this.scatter(t,nodes[i],live,5+rank(t,0));
-        t.cd=stats(t).interval;
+        t.cd=attackInterval(t);
         return;
       }
       const dual=t.type==="arrow" && t.branch===0;
@@ -891,7 +922,7 @@ export class Game {
           t.type==="arrow" ? {slot:i,barrel,tower:t,targetId:e.id,flying:e.type==="bat"} : undefined);
         this.shots.push(
           this.shotPool.acquire({
-            blastBonus: .2 * (t.training?.specialty ?? 0),
+            blastBonus: t.type==="cannon" ? splashRadius(t)-stats(t).splash : 0,
             launchHeight: towerShotHeight,
             a: source,
             b: { ...e.p },
@@ -904,7 +935,7 @@ export class Game {
           }),
         );
       }
-      t.cd=stats(t).interval*(t.type==="arrow"?1-.05*(t.training?.specialty??0):1);
+      t.cd=attackInterval(t);
     });
     for (const s of this.shots) {
       const e = this.enemies.find((e) => e.id === s.target && e.hp > 0);
@@ -914,7 +945,7 @@ export class Game {
       if(s.volleyHits){
         for(const foe of this.enemies){
           const n=s.volleyHits.get(foe.id)??0, d=dist(foe.p,s.b);
-          if(foe.hp<=0 || foe.type==="bat" || d>.8 || n>=2)continue;
+          if(foe.hp<=0 || foe.type==="bat" || d>.8+(s.blastBonus??0) || n>=2)continue;
           this.hit(foe,s.damage*(d<=.4?1:.6),false,"cannon",s.b,3,1,.5);
           s.volleyHits.set(foe.id,n+1);
         }
@@ -950,7 +981,8 @@ export class Game {
       }
       e.flash = Math.max(0, e.flash - dt);
       e.stun = Math.max(0, e.stun - dt);
-      if (!blocked.has(e.id) && !e.stun && (e.rootUntil??0)<=this.time) e.d += types[e.type].speed * dt;
+      const slow=this.slowZone && this.slowZone.until>this.time && e.type!=="bat" && dist(e.p,this.slowZone.p)<=2.5;
+      if (!blocked.has(e.id) && !e.stun && (e.rootUntil??0)<=this.time) e.d += types[e.type].speed * dt * (slow ? .65 : 1);
       const next = position(e.d,e.lane);
       e.facing = heading(e.p, next, e.facing);
       e.p = next;
