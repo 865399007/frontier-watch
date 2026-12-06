@@ -281,3 +281,13 @@
     padding: 12px;
   }
 }
+
+#difficulty-pages { display:flex; gap:3px; margin-bottom:8px }
+#difficulty-pages button {
+  flex:1; display:flex; align-items:center; justify-content:center; gap:2px;
+  min-width:0; padding:6px 0; border-radius:5px; font-weight:600;
+  color:#344f48; background:transparent; border:1px solid #81978b80;
+}
+#difficulty-pages button[aria-pressed="true"] { background:#36564f; color:#fff4d7; border-color:#bea776 }
+#difficulty-pages button:disabled { color:#656e68; background:#bbc4bd42 }
+.difficulty-lock { width:15px; height:15px; filter:grayscale(1) }

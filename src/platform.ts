@@ -5,7 +5,7 @@ export interface PlatformAdapter {
   best: number;
   bestFor?(id: string): number;
   sound: boolean;
-  save(stars: number): void;
+  save(stars: number, recordId?: string): void;
   music?(scene: MusicScene | null): void;
   toggle(): void;
   play(id: string): void;
@@ -19,7 +19,7 @@ export class BrowserAdapter implements PlatformAdapter {
   private score = new SceneMusic();
   private combatAudio = new CombatAudio();
   private records: Record<string, number> = {};
-  constructor() {
+  constructor(private readonly missionKey = mission.id) {
     try {
       const s = JSON.parse(localStorage.getItem("frontier.watch") || "{}");
       this.records =
@@ -27,7 +27,7 @@ export class BrowserAdapter implements PlatformAdapter {
           ? s.records
           : { outpost: s.best || 0 };
       this.sound = s.sound !== false;
-      this.best = this.bestFor(mission.id);
+      this.best = this.bestFor(this.missionKey);
     } catch {}
   }
   bestFor(id: string) {
@@ -39,8 +39,8 @@ export class BrowserAdapter implements PlatformAdapter {
       if (latest.schemaVersion === 2)
         Object.assign(this.records, latest.records);
     } catch {}
-    this.best = Math.max(this.best, this.bestFor(mission.id), stars);
-    this.records[mission.id] = this.best;
+    this.best = Math.max(this.best, this.bestFor(this.missionKey), stars);
+    this.records[this.missionKey] = this.best;
     try {
       localStorage.setItem(
         "frontier.watch",

@@ -1,3 +1,4 @@
+import { bestStars, difficulties, difficultyFrom, difficultyName, difficultyOpen, enemyHealthScale, levelOpen, recordKey } from "./difficulty";
 import { mountLandscapeFrame, syncGameAddress } from "./landscape";
 import { armoryImage } from "./armory-art";
 import { readResearch, researchBudget } from "./research";
@@ -34,9 +35,19 @@ function progress(percent:number,message:string){
   if($("startup-message").textContent!==message)$("startup-message").textContent=message;
 }
 progress(10,"正在准备场景…");
+const battleDifficulty = difficultyFrom(new URL(location.href));
+const scoreKey = recordKey(mission.id,battleDifficulty);
 const platform =
   (window as Window & { frontierPlatform?: PlatformAdapter })
-    .frontierPlatform ?? new BrowserAdapter();
+    .frontierPlatform ?? new BrowserAdapter(scoreKey);
+const initialURL = new URL(location.href);
+if (initialURL.searchParams.has("level") && !levelOpen(platform,mission.id,battleDifficulty)) {
+  initialURL.searchParams.delete("level");
+  initialURL.searchParams.set("preview",mission.id);
+  initialURL.hash="battle";
+  location.replace(initialURL.href);
+  return;
+}
 let supplyAim = false, supplyNotice = "";
 let equipped:SupplyId[] = [], usedSupplies = new Set<SupplyId>();
 let reward: {jade:number;tickets:number}|false|undefined;
@@ -44,7 +55,7 @@ function prepareGame(){
   const budget=researchBudget(platform), a=readArmory();
   equipped=a.loadout.filter(id=>(a.supplies[id]??0)>0).slice(0,2);
   usedSupplies=new Set(); reward=undefined; supplyAim=false; supplyNotice="";
-  return new Game(selectedHero(),readResearch(budget),towerGems(a,budget-3));
+  return new Game(selectedHero(),readResearch(budget),towerGems(a,budget-3),enemyHealthScale[battleDifficulty]);
 }
 let game = prepareGame(),
   aim = -1,
@@ -70,12 +81,13 @@ const skills = [...game.profile.skills, "王国援军", "皇家轰炸"],
     "点选区域，造成范围伤害",
   ];
 $("map").setAttribute("aria-label", mission.name + "战场");
-document.title = mission.name + " · 微境王国";
+const battleName = battleDifficulty === "normal" ? mission.name : difficultyName[battleDifficulty]+" · "+mission.name;
+document.title = battleName + " · 微境王国";
 const nextMission = missions[missions.indexOf(mission) + 1];
 let pickerReturn = "";
 function enterMission(id: string) {
-  if (!missions.some((m) => m.id === id)) return;
   const url = new URL(location.href);
+  if (!levelOpen(platform,id,difficultyFrom(url))) return;
   url.searchParams.delete("preview");
   url.hash = "";
   url.searchParams.set("level", id);
@@ -209,10 +221,10 @@ function refresh() {
     saved = true;
     if (!game.debugEnabled) {
       if(game.stars) {
-        const previous=platform.bestFor?.(mission.id)??platform.best;
-        reward=changeArmory(a=>rewardBattle(a,mission.id,game.stars,previous));
+        const previous=bestStars(platform,mission.id,battleDifficulty);
+        reward=changeArmory(a=>rewardBattle(a,scoreKey,game.stars,previous));
       }
-      platform.save(game.stars);
+      platform.save(game.stars,scoreKey);
     }
     show("result");
   }
@@ -351,13 +363,12 @@ function show(id: string) {
             return '<polyline points="' + points + '" />';
           }).join("");
           const stars =
-            platform.bestFor?.(m.id) ??
-            (m.id === mission.id ? platform.best : 0);
+            bestStars(platform,m.id,battleDifficulty);
           return (
             '<button class="mission-card" data-level="' +
             m.id +
             '" ' +
-            (!openingPicker && m.id === mission.id ? "disabled" : "") +
+            ((!levelOpen(platform,m.id,battleDifficulty) || (!openingPicker && m.id === mission.id)) ? "disabled" : "") +
             '><svg aria-hidden="true" viewBox="0 0 30 18" fill="none" stroke="#ba9a59" stroke-width="1.5" stroke-linejoin="round">' + diagram + '</svg><span><strong>' +
             m.name +
             "</strong><small>" +
@@ -377,7 +388,7 @@ function show(id: string) {
     body =
       "<p>守住当前关卡的 10 波进攻。可从暂停菜单返回城镇切换关卡。点击空塔位，在圆盘上选择塔型，再点同一按钮确认建造。点击已建塔，上方升级，三级可从两个方向中选择一个进阶，下方出售，均需再次点击确认。点空白处或按 Esc 收起圆盘。</p><p>连弩楼和墨火机关塔可对空。机关卫所派出三名驻军，霹雳投石台覆盖地面敌群。进阶后可分别购买三级专精技能。</p><p>鼠标在空白处按住左键左右拖动可旋转地图，按住右键拖动可平移，也可以在空白处按住 Shift 加左键平移。触屏上单指拖动战场空白处可平移，双指转动可旋转，张开或捏合可缩放。先点击英雄或其头像，再点击道路或空地移动。Q、W 释放英雄技能，按 1 或 2 再点击战场释放援军或轰炸。出兵口的圆环显示下一波倒计时，点击圆环或按空格可提前迎敌。Esc 暂停。</p>";
   } else if (id === "result") {
-    title = game.stars ? mission.name + "守住了" : "防线失守";
+    title = game.stars ? battleName + "守住了" : "防线失守";
     body =
       '<div class="stars">' +
       "★".repeat(game.stars) +
@@ -575,16 +586,32 @@ if (openingPicker) {
   const setPreviewLabel=setupLobby(platform,view.icons);
   let selected=mission, generation=0;
   const adjacent=(offset:number)=>missions[(missions.indexOf(selected)+offset+missions.length)%missions.length];
-  const cleared = missions.map(m => (platform.bestFor?.(m.id) ?? (m.id === mission.id ? platform.best : 0)) > 0);
-  const unlocked = cleared.map((done, i) => i === 0 || done || cleared[i - 1]);
-  const missionButtons=missions.map((target,i)=>{
+  const difficultyButtons = difficulties.map(d => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = difficultyName[d];
+    const available = difficultyOpen(platform,d);
+    button.disabled = !available;
+    if (!available) {
+      button.append(armoryImage("lock","difficulty-lock"));
+      button.title = "通关" + difficultyName[difficulties[difficulties.indexOf(d)-1]] + "全部关卡后解锁";
+      button.setAttribute("aria-label",difficultyName[d]+"，"+button.title);
+    }
+    button.onclick = () => {
+      const url = new URL(location.href);
+      if (difficultyFrom(url) === d) return;
+      url.searchParams.set("difficulty",d);
+      url.searchParams.set("preview",missions[0].id);
+      url.hash="battle";
+      history.pushState(null,"",url);
+      syncPreview();
+    };
+    $("difficulty-pages").append(button);
+    return button;
+  });
+  const missionButtons=missions.map(target=>{
     const button=document.createElement("button");
     button.type="button";button.textContent=target.name;
-    if (!unlocked[i]) {
-      button.classList.add("mission-locked");
-      button.append(armoryImage("lock","mission-lock"));
-      button.setAttribute("aria-label",target.name+"，未解锁，可预览");
-    }
     button.onclick=()=>{
       if(target.id===selected.id)return;
       const url=new URL(location.href);
@@ -596,13 +623,28 @@ if (openingPicker) {
     return button;
   });
   function syncPreview(){
-    syncGameAddress();
     const url=new URL(location.href);
+    let difficulty = difficultyFrom(url);
+    if (!difficultyOpen(platform,difficulty)) {
+      difficulty = difficulties.filter(d => difficultyOpen(platform,d)).pop() ?? "normal";
+      url.searchParams.set("difficulty",difficulty);
+      history.replaceState(null,"",url);
+    }
+    syncGameAddress();
+    difficultyButtons.forEach((button,i)=>button.setAttribute("aria-pressed",String(difficulties[i]===difficulty)));
     selected=missions.find(m=>m.id===url.searchParams.get("preview"))??missions[0];
     const neighbors=[adjacent(-1),adjacent(1)];
-    setPreviewLabel(selected);
+    setPreviewLabel(selected,difficulty);
     view.showPreview(selected,neighbors);
     missionButtons.forEach((button,i)=>{
+      const target = missions[i];
+      const locked = !levelOpen(platform,target.id,difficulty);
+      if (button.classList.contains("mission-locked") !== locked) {
+        button.classList.toggle("mission-locked",locked);
+        button.textContent = target.name;
+        if (locked) button.append(armoryImage("lock","mission-lock"));
+      }
+      button.setAttribute("aria-label",target.name+(locked ? "，未解锁，可预览" : ""));
       if(missions[i]===selected){
         button.setAttribute("aria-current","true");
         if(!$("battle-page").hidden)button.scrollIntoView({block:"nearest",inline:"nearest"});
@@ -610,7 +652,7 @@ if (openingPicker) {
     });
     $("map").setAttribute("aria-label",selected.name+"立体地图预览");
     const deploy = $<HTMLButtonElement>("deploy");
-    deploy.disabled = !unlocked[missions.indexOf(selected)];
+    deploy.disabled = !levelOpen(platform,selected.id,difficulty);
     deploy.textContent = deploy.disabled ? "未解锁" : "开始游戏";
     deploy.setAttribute("aria-label",deploy.disabled ? "通关上一关后解锁" : "进入"+selected.name+"驻防");
     for(const [id,target] of [["previous-map",neighbors[0]],["next-map",neighbors[1]]] as const){

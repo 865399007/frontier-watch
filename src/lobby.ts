@@ -1,3 +1,4 @@
+import { bestStars, recordKey, type Difficulty } from "./difficulty";
 import { syncGameAddress } from "./landscape";
 import { changeArmory, claimStarChest, readArmory, starChests } from "./armory";
 import { armoryImage } from "./armory-art";
@@ -11,7 +12,7 @@ import { PlatformAdapter } from "./platform";
 export function setupLobby(platform: PlatformAdapter, icons: Record<string, string>) {
   const home = document.querySelector<HTMLElement>("#mission-home")!;
   const panel = home.querySelector<HTMLDialogElement>("dialog")!;
-  const stars = (id: string) => platform.bestFor?.(id) ?? (id === mission.id ? platform.best : 0);
+
 
   const medals = home.querySelector("#home-medals")!;
   panel.addEventListener("click", event => {
@@ -20,11 +21,12 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
     if (event.clientX < rect.left || event.clientX >= rect.right ||
         event.clientY < rect.top || event.clientY >= rect.bottom) panel.close();
   });
-  function setPreview(target:typeof mission){
+  function setPreview(target:typeof mission, difficulty:Difficulty){
     home.querySelector("#home-name")!.textContent=target.name;
     medals.replaceChildren();
-    const best = stars(target.id);
-    const mask = readArmory().claimedChests[target.id] ?? 0;
+    const key = recordKey(target.id,difficulty);
+    const best = bestStars(platform,target.id,difficulty);
+    const mask = readArmory().claimedChests[key] ?? 0;
     for (let i = 1; i <= starChests.length; i++) {
       const b = document.createElement("button");
       const claimed = Boolean(mask & (1 << (i-1)));
@@ -41,10 +43,10 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
         let message = claimed ? "已领取：" + contents : "达到 " + i + " 星可领取：" + contents;
         if (ready) {
           b.disabled = true;
-          const claim = () => changeArmory(a => claimStarChest(a,target.id,i,stars(target.id)));
+          const claim = () => changeArmory(a => claimStarChest(a,key,i,bestStars(platform,target.id,difficulty)));
           const paid = navigator.locks ? await navigator.locks.request("frontier-star-chests",claim) : claim();
           message = paid ? "已领取：" + contents : "领取未成功，请检查存档后重试。";
-          setPreview(target);
+          setPreview(target,difficulty);
           refreshArmory();
         }
         panel.querySelector("#reward-message")!.textContent = message;

@@ -201,7 +201,7 @@ export class Game {
   onSound = (_id: string) => {};
   private barrierUntil = 0;
   get profile() { return heroes[this.heroId]; }
-  constructor(readonly heroId: HeroId = "hero", readonly research: Research = {}, readonly towerLoadout: TowerGems = {}) {
+  constructor(readonly heroId: HeroId = "hero", readonly research: Research = {}, readonly towerLoadout: TowerGems = {}, private readonly enemyHealthScale = 1) {
     this.hero.hp = this.profile.hp;
     validate();
   }
@@ -721,7 +721,7 @@ export class Game {
       this.elapsed += dt;
       while (this.queue.length && this.queue[0].at <= this.elapsed) {
         const { type } = this.queue.shift()!,
-          hp = types[type].hp, lane = this.seq % (approaches.length || 1),
+          hp = Math.round(types[type].hp * this.enemyHealthScale), lane = this.seq % (approaches.length || 1),
           start = -(approaches[lane]?.total ?? 0);
         this.enemies.push(
           this.enemyPool.acquire({
