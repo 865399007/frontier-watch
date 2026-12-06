@@ -16,7 +16,7 @@ export interface PlatformAdapter {
 export class BrowserAdapter implements PlatformAdapter {
   best = 0;
   sound = true;
-  volume = 1;
+  volume = 0.35;
   private output?: GainNode;
   private master(ctx:AudioContext) {
     if (!this.output) {
@@ -73,7 +73,7 @@ export class BrowserAdapter implements PlatformAdapter {
   }
   toggle() {
     this.sound = !this.sound;
-    if(this.sound && !this.volume)this.setVolume(1);
+    if(this.sound && !this.volume)this.setVolume(0.35);
     this.save(this.best);
     this.play("build");
   }
