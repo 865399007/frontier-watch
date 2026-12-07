@@ -5,6 +5,10 @@ export const seasonIds=["spring","summer","autumn","winter"] as const;
 type SeasonMode="auto"|typeof seasonIds[number];
 export type SeasonWeights={value:T.Vector4};
 export const seasonDuration=4*60_000;
+const seasonalIncome = {food: 10, wood: 8, stone: 6} as const;
+function savedCount(value:unknown, fallback:number){
+  return typeof value==="number" && Number.isSafeInteger(value) && value>=0 ? value : fallback;
+}
 const transition=800;
 const isMode=(mode:unknown):mode is SeasonMode=>mode==="auto" || seasonIds.some(id=>id===mode);
 const vector=(index:number)=>new T.Vector4(0,0,0,0).setComponent(index,1);
@@ -13,25 +17,40 @@ export class TownCalendar{
   mode:SeasonMode;
   epoch:number;
   current:number;
+  private banked:number;
+  private firstPeriod:number;
   readonly weights:SeasonWeights;
   private from:T.Vector4;
   private to:T.Vector4;
   private changed:number;
 
   constructor(saved:unknown,now:number){
-    const data=saved as {mode?:unknown;epoch?:unknown}|null;
+    const data=saved as {mode?:unknown;epoch?:unknown;banked?:number;firstPeriod?:number}|null;
     this.mode=isMode(data?.mode)?data.mode:"auto";
     this.epoch=typeof data?.epoch==="number" && Number.isFinite(data.epoch) && data.epoch>0 && data.epoch<=now?data.epoch:now;
+    this.banked=savedCount(data?.banked,0);
+    this.firstPeriod=savedCount(data?.firstPeriod,this.period(now));
     this.current=this.index(now);
     this.to=vector(this.current);this.from=this.to.clone();this.weights={value:this.to.clone()};
     this.changed=now-transition;
   }
+  private period(now:number){
+    return Math.floor(Math.max(0,now-this.epoch)/seasonDuration);
+  }
+  harvests(now:number){
+    return this.banked + (this.mode==="auto" ? Math.max(0,this.period(now)-this.firstPeriod) : 0);
+  }
+  snapshot(){
+    return {mode:this.mode,epoch:this.epoch,banked:this.banked,firstPeriod:this.firstPeriod};
+  }
   private index(now:number){
-    return this.mode==="auto"?Math.floor(Math.max(0,now-this.epoch)/seasonDuration)%4:seasonIds.indexOf(this.mode);
+    return this.mode==="auto"?this.period(now)%4:seasonIds.indexOf(this.mode);
   }
   select(mode:SeasonMode,now:number){
+    this.banked=this.harvests(now);
     this.update(now);
     if(mode==="auto" && this.mode!=="auto")this.epoch=now-this.current*seasonDuration;
+    this.firstPeriod=this.period(now);
     this.mode=mode;this.update(now);
   }
   update(now:number){
@@ -53,8 +72,19 @@ export function townSeasonControl(){
   const map=document.getElementById("map")!;
   let saved:unknown;
   try{saved=JSON.parse(localStorage.getItem(key)??"null");}catch{}
-  const calendar=new TownCalendar(saved,Date.now());
-  function save(){try{localStorage.setItem(key,JSON.stringify({mode:calendar.mode,epoch:calendar.epoch}));}catch{}}
+  let calendar=new TownCalendar(saved,Date.now());
+  const weights=calendar.weights;
+  const counters=Object.entries(seasonalIncome).map(([id,yieldPerSeason])=>({
+    element:document.getElementById("town-"+id)!, yieldPerSeason
+  }));
+  let displayed=-1;
+  function showResources(now:number){
+    const harvests=calendar.harvests(now);
+    if(displayed===harvests)return;
+    for(const {element,yieldPerSeason} of counters)element.textContent=String(harvests*yieldPerSeason);
+    displayed=harvests;
+  }
+  function save(){try{localStorage.setItem(key,JSON.stringify(calendar.snapshot()));}catch{}}
   function setOpen(open:boolean){
     menu.hidden=!open;
     trigger.setAttribute("aria-expanded",String(open));
@@ -93,10 +123,18 @@ export function townSeasonControl(){
     if(!picker.contains(event.relatedTarget as Node|null))setOpen(false);
   });
   window.addEventListener("hashchange",()=>setOpen(false));
-  save();reflect();
-  return {weights:calendar.weights,update(){
+  if(!(saved && typeof saved==="object" && "firstPeriod" in saved))save();
+  window.addEventListener("storage",event=>{
+    if(event.key!==key || !event.newValue)return;
+    try{calendar=new TownCalendar(JSON.parse(event.newValue),Date.now());}catch{return;}
+    weights.value=calendar.weights.value;
+    showResources(Date.now());reflect();
+  });
+  reflect();showResources(Date.now());
+  return {weights,update(){
     const last=calendar.current;
-    calendar.update(Date.now());
+    const now=Date.now();
+    calendar.update(now);showResources(now);
     if(last!==calendar.current)reflect();
   }};
 }

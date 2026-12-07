@@ -356,3 +356,13 @@
 #loadout-picker button img {width:28px;height:28px;object-fit:contain;vertical-align:middle}
 #loadout-picker button[aria-pressed=true],#loadout-picker .primary {background:#36564f;color:#fff4d7;border-color:#bea776}
 #loadout-picker button:disabled {opacity:.55}
+
+#town-resources {
+  position:absolute;top:var(--top);left:var(--left);display:flex;align-items:center;
+  padding:.42em .2em;border:1px solid #9fae9c;border-radius:8px;
+  color:#344944;background:#e4e9dcf2;box-shadow:0 2px 5px #35473c30;
+  font:600 clamp(11px,1.5vw,16px)/1.2 "Microsoft YaHei",sans-serif;
+}
+#town-resources span {padding:0 .55em;white-space:nowrap}
+#town-resources span + span {border-left:1px solid #b6c0b0}
+#town-resources b {font-variant-numeric:tabular-nums}

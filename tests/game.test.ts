@@ -624,3 +624,20 @@ test("城内居民能从真实城门过桥和上下山，寻路不穿水面或�
   assert.equal(residentSurface(eastBridge.x,4),undefined);
   assert.equal(residentSurface(mountainRiverX(westGateZ),westGateZ+2),undefined);
 });
+
+test("主城资源只按自然换季结算，读档补发且手动换季不能重复领取",()=>{
+  const epoch=1_800_000_000_000;
+  const now=epoch+12*seasonDuration;
+  const calendar=new TownCalendar({mode:"auto",epoch},now);
+  assert.equal(calendar.harvests(now),0);
+  assert.equal(calendar.harvests(now+seasonDuration-1),0);
+  assert.equal(calendar.harvests(now+seasonDuration),1);
+  const resumed=new TownCalendar(calendar.snapshot(),now+5*seasonDuration);
+  assert.equal(resumed.harvests(now+5*seasonDuration),5);
+  resumed.select("winter",now+5*seasonDuration);
+  resumed.select("summer",now+6*seasonDuration);
+  assert.equal(resumed.harvests(now+8*seasonDuration),5);
+  resumed.select("auto",now+8*seasonDuration);
+  assert.equal(resumed.harvests(now+8*seasonDuration),5);
+  assert.equal(resumed.harvests(now+9*seasonDuration),6);
+});
