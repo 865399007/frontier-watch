@@ -60,17 +60,14 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
   status.hidden=true;
   tech.replaceChildren(nav,research,equip);
   const marketBody=element("div",undefined,"armory-market"),marketNav=element("div",undefined,"armory-head");
-  const categories=[
-    {name:"全部",art:"chest"}, {name:"材料",art:"splash"}, {name:"图鉴",art:"forge"},
-    {name:"道具",art:"slow"}, {name:"寻宝",art:"ticket"},
-  ] as const;
-  let category=0;
-  const rail=imageTabs(categories,category,i=>{
-    category=i;
+  const marketTabs=[{name:"抽奖",art:"ticket"},{name:"商品",art:"chest"}] as const;
+  let marketTab: typeof marketTabs[number]["name"]="商品";
+  const rail=imageTabs(marketTabs,1,i=>{
+    marketTab=marketTabs[i].name;
     renderMarket(readArmory());
     rail.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({preventScroll:true});
   });
-  rail.setAttribute("aria-label","珍宝阁分类");
+  rail.setAttribute("aria-label","珍宝阁分页");
   marketNav.className="market-footer";
   shop.after(marketNav);
   shop.replaceChildren(marketBody);
@@ -152,7 +149,7 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
     }
     const grid=element("div",undefined,"armory-shelf");
     {
-      for(const id of category===0 || category===1?selection(gemIds,4):[]){
+      for(const id of selection(gemIds,4)){
         const key=gemKey(id,1),g=gems[id],row=element("article",undefined,"armory-tile "+id);
         row.dataset.gem=id;
         const visual=tileArt("查看 "+label(key),id,()=>gemDetails(key),1);
@@ -164,7 +161,7 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
       }
     }
     {
-      for(const id of category===0 || category===3?selection(supplyIds,3):[]){
+      for(const id of selection(supplyIds,3)){
         const s=supplies[id], row=element("article",undefined,"armory-tile "+id);
         row.dataset.supply=id;
         const actions=element("div",undefined,"armory-tile-actions");
@@ -174,7 +171,7 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
         grid.append(row);
       }
     }
-    for(const id of category===0 || category===2?selection(families,2):[]){
+    for(const id of selection(families,2)){
       const t=towers[id],owned=a.diagrams.includes(id);
       const row=element("article",undefined,"armory-tile");
       const art=element("button",undefined,"armory-tile-art");
@@ -293,9 +290,10 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
     const refresh=iconButton(caption,"jade",()=>act(x=>refreshMarket(x,day,used),()=>"货架已刷新"),{
       text:caption+"（"+used+"/5）",disabled:price===undefined||a.jade<price,className:"market-refresh"
     });
-    Array.from(rail.children).forEach((b,i)=>b.setAttribute("aria-pressed",String(i===category)));
-    marketBody.replaceChildren(rail,category===4?drawPanel(a):marketShelf(a,day,used));
-    marketNav.replaceChildren(refresh,wallet);
+    Array.from(rail.children).forEach((b,i)=>b.setAttribute("aria-pressed",String(marketTabs[i].name===marketTab)));
+    marketBody.replaceChildren(rail,marketTab==="抽奖"?drawPanel(a):marketShelf(a,day,used));
+    marketNav.replaceChildren(wallet);
+    if(marketTab==="商品")marketNav.prepend(refresh);
   }
   function render(){
     const a=readArmory();
@@ -309,7 +307,12 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
   const checkDay=()=>{if(renderedDay!==marketDay())render();};
   window.setInterval(checkDay,1000);
   window.addEventListener("focus",checkDay);
-  window.addEventListener("hashchange",checkDay);
+  window.addEventListener("hashchange",()=>{
+    if(location.hash==="#shop" && marketTab!=="商品"){
+      marketTab="商品";
+      renderMarket(readArmory());
+    }else checkDay();
+  });
   window.addEventListener("storage",e=>{if(e.key===armoryKey || e.key===researchKey)render();});
   return render;
 }
