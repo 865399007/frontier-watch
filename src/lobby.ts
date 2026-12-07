@@ -1,3 +1,4 @@
+import { setupTownResources } from "./town-resources";
 import shopFrame from "./art/treasury/pavilion-storefront.webp";
 import workshopFrame from "./art/armory/workshop.webp";
 import tavernFrame from "./art/tavern/hall.webp";
@@ -13,6 +14,7 @@ import { mission } from "./missions";
 import { PlatformAdapter } from "./platform";
 
 export function setupLobby(platform: PlatformAdapter, icons: Record<string, string>) {
+  setupTownResources();
   const home = document.querySelector<HTMLElement>("#mission-home")!;
   const panel = home.querySelector<HTMLDialogElement>("dialog")!;
 
