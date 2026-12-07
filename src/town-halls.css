@@ -218,6 +218,11 @@
   background: #ccd9d7;
   box-shadow: inset 0 0 0 2px #edf2e9, 1px 3px 0 #526566;
 }
+#mission-home #shop-page:not([hidden]) {
+  --treasury-edge: #856b55;
+  background: #dcb78b url('./art/treasury/honey-wood.webp') repeat;
+  box-shadow: inset 0 0 0 2px #edd0a6, 1px 3px 0 #806750;
+}
 #mission-home:has(#shop-page:not([hidden])) .armory-overlay {
   background-color: #e7eee7;
 }
