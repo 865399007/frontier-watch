@@ -84,7 +84,29 @@
 #mission-home #shop-page .armory-draw {
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;
 }
-#shop-page .treasure-chest {width:auto;height:clamp(38px,8dvh,72px);object-fit:contain}
+#shop-page .treasure-chest {
+  display:block;position:relative;isolation:isolate;width:clamp(94px,21cqw,208px);aspect-ratio:96/75;
+  background:url('./chest.svg') center / contain no-repeat;transform-origin:50% 90%;
+}
+#shop-page .treasure-chest::after {
+  content:"";position:absolute;inset:0;opacity:0;background:url('./chest-open.svg') center / contain no-repeat;
+}
+#shop-page .is-revealing .treasure-chest {animation:pavilion-chest-reveal var(--reveal-time) both}
+#shop-page .is-revealing .treasure-chest::after {animation:pavilion-open-lid var(--reveal-time) steps(1,end) both}
+@keyframes pavilion-chest-reveal {
+  0%,35% {transform:rotate(0)}
+  10%,28% {transform:rotate(-7deg)}
+  19%,41% {transform:rotate(7deg)}
+  48% {transform:scale(1.05,.93)}
+  54.99% {background-image:url('./chest.svg')}
+  55% {background-image:none;transform:translateY(-7%) scale(1.06);filter:drop-shadow(0 0 12px #ffd15a)}
+  70%,100% {background-image:none;transform:none;filter:drop-shadow(0 0 5px #efb85b)}
+}
+@keyframes pavilion-open-lid {0% {opacity:0} 55%,100% {opacity:1}}
+@media(prefers-reduced-motion:reduce) {
+  #shop-page .is-revealing .treasure-chest {animation:none;background-image:none}
+  #shop-page .is-revealing .treasure-chest::after {animation:none;opacity:1}
+}
 #shop-page .treasure-draw-actions {display:flex;justify-content:center;gap:12px}
 #shop-page .market-refresh {display:flex;margin:9px auto 0}
 #mission-home #shop-page .armory-shelf {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr}
@@ -120,7 +142,6 @@
   #mission-home #shop-page .armory-wallet .armory-amount {min-height:22px;font-size:12px;padding:0 4px}
   #mission-home #shop-page .armory-amount img {width:17px;height:17px}
   #mission-home #shop-page .armory-draw {flex-direction:row;min-height:0;gap:8px;padding:3px;margin-bottom:4px}
-  #shop-page .treasure-chest {height:27px}
   #shop-page .treasure-draw-actions {gap:5px}
   #mission-home #shop-page .treasure-draw-actions button {min-height:28px;font-size:12px;padding:2px 5px}
   #mission-home #shop-page .treasure-draw-actions img {width:16px;height:18px}
@@ -375,3 +396,8 @@
 #mission-home #shop-page .armory-shelf .armory-tile-art {max-height:120px}
 
 
+
+#mission-home #shop-page .treasure-draw-actions button {
+  min-height:clamp(34px,5cqw,55px);padding:.25em .7em;font-size:clamp(13px,1.9cqw,22px);
+}
+#mission-home #shop-page .treasure-draw-actions img {width:1.55em;height:1.55em}

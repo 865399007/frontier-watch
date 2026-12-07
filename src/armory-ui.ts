@@ -61,8 +61,15 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
   tech.replaceChildren(nav,research,equip);
   const marketBody=element("div",undefined,"armory-market"),marketNav=element("div",undefined,"armory-head");
   const marketTabs=[{name:"抽奖",art:"ticket"},{name:"商品",art:"chest"}] as const;
+  let revealTimer:number|undefined;
+  function cancelReveal(){
+    window.clearTimeout(revealTimer);
+    revealTimer=undefined;
+  }
   let marketTab: typeof marketTabs[number]["name"]="商品";
   const rail=imageTabs(marketTabs,1,i=>{
+    if(marketTab===marketTabs[i].name)return;
+    cancelReveal();
     marketTab=marketTabs[i].name;
     renderMarket(readArmory());
     rail.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({preventScroll:true});
@@ -97,7 +104,7 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
     panel.replaceChildren(heading,...body);
     if(!overlay.open)overlay.showModal();
   }
-  window.addEventListener("hashchange",()=>{if(overlay.open)overlay.close();status.hidden=true;});
+  window.addEventListener("hashchange",()=>{cancelReveal();if(overlay.open)overlay.close();status.hidden=true;});
   function act<T>(change:(a:Armory)=>T|false,description:(result:T)=>string,after?:(result:T)=>void){
     const result=changeArmory(change);
     if(result===false){notify("操作未完成，请检查库存、货币或存档权限。");return;}
@@ -128,18 +135,34 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
   }
   function drawPanel(a:Armory){
     const bar=element("section",undefined,"armory-draw");
-    bar.append(armoryImage("chest","treasure-chest"));
+    const chest=element("span",undefined,"treasure-chest");
+    chest.setAttribute("aria-hidden","true");
+    bar.append(chest);
     const actions=element("div",undefined,"treasure-draw-actions");
     for(const n of [1,10] as const){
       const name=n===1?"单抽":"十连抽";
-      actions.append(iconButton(name,"ticket",()=>act(x=>drawTreasures(x,n),()=>"寻宝完成",rewards=>{
-        const counts=new Map<string,number>();
-        for(const item of rewards){
-          const name=item.includes(":")?label(item as GemKey):supplies[item as keyof typeof supplies].name;
-          counts.set(name,(counts.get(name)??0)+1);
-        }
-        detail("寻宝所得",Array.from(counts,([name,count])=>element("p",name+" × "+count)));
-      }),{disabled:a.tickets<3*n,text:name+" · "+3*n+"签"}));
+      actions.append(iconButton(name,"ticket",()=>{
+        if(revealTimer!==undefined)return;
+        const rewards=changeArmory(x=>drawTreasures(x,n));
+        if(!rewards){notify("抽奖未完成，请检查寻宝签或存档权限。");return;}
+        const duration=matchMedia("(prefers-reduced-motion: reduce)").matches?200:1200;
+        chest.style.setProperty("--reveal-time",duration+"ms");
+        bar.classList.add("is-revealing");
+        bar.setAttribute("aria-busy","true");
+        actions.querySelectorAll("button").forEach(button=>button.disabled=true);
+        revealTimer=window.setTimeout(()=>{
+          revealTimer=undefined;
+          render();
+          if(location.hash!=="#shop" || marketTab!=="抽奖")return;
+          const counts=new Map<string,number>();
+          for(const item of rewards){
+            const name=item.includes(":")?label(item as GemKey):supplies[item as keyof typeof supplies].name;
+            counts.set(name,(counts.get(name)??0)+1);
+          }
+          detail("寻宝所得",Array.from(counts,([name,count])=>element("p",name+" × "+count)));
+        },duration);
+        renderMarket(readArmory());
+      },{disabled:a.tickets<3*n,text:name+" · "+3*n+"签"}));
     }
     bar.append(actions);
     return bar;
@@ -293,7 +316,7 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
       text:caption+"（"+used+"/5）",disabled:price===undefined||a.jade<price,className:"market-refresh"
     });
     Array.from(rail.children).forEach((b,i)=>b.setAttribute("aria-pressed",String(marketTabs[i].name===marketTab)));
-    marketPanel.replaceChildren(marketTab==="抽奖"?drawPanel(a):marketShelf(a,day,used));
+    if(revealTimer===undefined)marketPanel.replaceChildren(marketTab==="抽奖"?drawPanel(a):marketShelf(a,day,used));
     refresh.classList.toggle("is-reserved",marketTab==="抽奖");
     marketNav.replaceChildren(refresh,wallet);
   }
