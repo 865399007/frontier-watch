@@ -307,8 +307,10 @@
 
 /* The illustrated shopfront includes the roof, sign, side desk and plinth.
    Anchor live controls to the corresponding openings in the artwork. */
-#mission-home #shop-page:not([hidden]) {
+#mission-home :is(#shop-page,#tech-page,#hero-page):not([hidden]) {
   width:min(94%,121dvh,1180px);aspect-ratio:1434/1097;height:auto;
+}
+#mission-home #shop-page:not([hidden]) {
   padding:0;border:0;border-radius:0;box-shadow:none;
   background:transparent url('./art/treasury/pavilion-storefront.webp') center / 100% 100% no-repeat;
   container-type:inline-size;
@@ -346,7 +348,7 @@
   overflow:auto;margin:0;gap:clamp(3px,.85cqw,12px);
 }
 @media (max-height:500px) and (min-aspect-ratio:3/2) {
-  #mission-home #shop-page:not([hidden]) {width:min(90%,158dvh);height:94dvh}
+  #mission-home :is(#shop-page,#tech-page,#hero-page):not([hidden]) {width:min(90%,158dvh);height:94dvh}
 }
 #mission-home #shop-page .armory-shelf .armory-tile {
   position:relative;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;
@@ -404,7 +406,6 @@
 
 /* The forge roof, sign and stone footing are painted into the workshop skin. */
 #mission-home #tech-page:not([hidden]) {
-  width:min(100%,133.33dvh);height:auto;aspect-ratio:4/3;
   padding:0;border:0;border-radius:0;box-shadow:none;
   background:transparent url('./art/armory/workshop.webp') center / 100% 100% no-repeat;
 }
@@ -440,7 +441,6 @@
 }
 #tech-page .tech-tree-feedback {color:#62452b}
 @media (max-height:500px) and (min-aspect-ratio:3/2) {
-  #mission-home #tech-page:not([hidden]) {width:min(94%,186dvh);height:94dvh}
   #mission-home #tech-page .armory-head {padding:0 0 3px;margin:0 0 3px}
   #mission-home #tech-page .armory-tabs .armory-button {min-height:26px;padding:1px 5px}
   #mission-home #tech-page .armory-tabs img {width:20px;height:20px}
@@ -508,7 +508,6 @@
 
 /* The nameplates and portraits are part of the illustrated tavern facade. */
 #mission-home #hero-page:not([hidden]) {
-  width:min(98%,129.9dvh);height:auto;aspect-ratio:1429/1100;
   padding:0;border:0;border-radius:0;box-shadow:none;
   background:transparent url('./art/tavern/hall.webp') center / 100% 100% no-repeat;
   container-type:inline-size;
@@ -544,6 +543,5 @@
 }
 #mission-home #hero-page article button:disabled::after {content:" ✔";color:#f3d695}
 @media (max-height:500px) and (min-aspect-ratio:3/2) {
-  #mission-home #hero-page:not([hidden]) {width:min(96%,178dvh);height:98dvh;aspect-ratio:auto}
   #mission-home #hero-page article ul {gap:1px;line-height:1.18}
 }
