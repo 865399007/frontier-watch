@@ -237,7 +237,8 @@
   border-radius: 9px 5px 8px 4px;
   box-shadow: inset 0 0 0 2px #cfac7c, 1px 2px 0 #746a51;
 }
-#mission-home #shop-page .armory-draw {
+#mission-home #shop-page .market-panel {
+  display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);min-height:0;min-width:0;margin:2px;
   background: url('./art/treasury/goods.webp') left center / auto 100% no-repeat,
               url('./art/treasury/purse.webp') right center / auto 100% no-repeat,
               #9ebdc1 url('./art/treasury/cloth.webp') center / auto 100% repeat-x;
@@ -362,4 +363,10 @@
 }
 #mission-home #shop-page .market-refresh:enabled {margin:0;min-height:26px;background:#536d62}
 #mission-home #shop-page .market-footer .armory-amount {background:#f1dfbb;color:#45382c;border-color:#b29568}
-#mission-home #shop-page .armory-market > .armory-draw {margin:2px;align-self:stretch;flex-direction:column;gap:1em}
+#mission-home #shop-page .market-panel > .armory-draw {
+  margin:0;min-height:0;flex-direction:column;gap:1em;
+  background:transparent;border:0;box-shadow:none;
+}
+#mission-home #shop-page .market-refresh.is-reserved {visibility:hidden}
+#mission-home #shop-page .market-panel > .armory-shelf {padding:clamp(4px,1dvh,9px)}
+

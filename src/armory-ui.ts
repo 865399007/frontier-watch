@@ -70,6 +70,8 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
   rail.setAttribute("aria-label","珍宝阁分页");
   marketNav.className="market-footer";
   shop.after(marketNav);
+  const marketPanel=element("div",undefined,"market-panel");
+  marketBody.append(rail,marketPanel);
   shop.replaceChildren(marketBody);
   const overlay=element("dialog",undefined,"armory-overlay"), panel=element("div",undefined,"armory-overlay-content");
   panel.id="armory-detail-content";
@@ -291,9 +293,9 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
       text:caption+"（"+used+"/5）",disabled:price===undefined||a.jade<price,className:"market-refresh"
     });
     Array.from(rail.children).forEach((b,i)=>b.setAttribute("aria-pressed",String(marketTabs[i].name===marketTab)));
-    marketBody.replaceChildren(rail,marketTab==="抽奖"?drawPanel(a):marketShelf(a,day,used));
-    marketNav.replaceChildren(wallet);
-    if(marketTab==="商品")marketNav.prepend(refresh);
+    marketPanel.replaceChildren(marketTab==="抽奖"?drawPanel(a):marketShelf(a,day,used));
+    refresh.classList.toggle("is-reserved",marketTab==="抽奖");
+    marketNav.replaceChildren(refresh,wallet);
   }
   function render(){
     const a=readArmory();
