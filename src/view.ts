@@ -432,9 +432,18 @@ export class View {
     const c = this.renderer.domElement;
     const townRoute = (target: EventTarget | null) =>
       target instanceof Element ? target.closest<HTMLElement>("[data-town-route]")?.dataset.townRoute : undefined;
-    for (const button of Array.from(document.querySelectorAll<HTMLButtonElement>("[data-town-route]"))) {
-      button.onclick = e => { if (e.detail === 0) location.hash = button.dataset.townRoute!; };
-    }
+    // Keep the town visible until the browser dispatches the tap's click.
+    // Opening a hall on pointerup can send that click to the item underneath.
+    let tappedTownRoute: string | undefined;
+    document.body.addEventListener("click", e => {
+      const route = e.detail === 0 ? townRoute(e.target) : tappedTownRoute;
+      tappedTownRoute = undefined;
+      if (route && !document.getElementById("town-page")!.hidden &&
+          (townRoute(e.target) || e.target === c)) {
+        location.hash = route;
+      }
+    });
+    window.addEventListener("hashchange", () => { tappedTownRoute = undefined; });
     document.getElementById("battle-reset")!.onclick = () => this.frameBattle(500);
     document.getElementById("town-reset")!.onclick = () => {
       const state = this.townControls;
@@ -533,6 +542,7 @@ export class View {
     const background = (e: PointerEvent) =>
       e.target === c || !!townRoute(e.target) || e.target === document.body;
     document.body.addEventListener("pointerdown", (e) => {
+      tappedTownRoute = undefined;
       if (isTown() && mapSurface(e.target)) this.townReset = undefined;
       if (e.pointerType === "mouse" && e.button === 2) {
         if (isPreview() || !mapSurface(e.target)) return;
@@ -630,7 +640,7 @@ export class View {
             1-2*(e.clientY-rect.top)/rect.height), this.townControls.camera);
           route = this.town.pick(this.ray);
         }
-        if (route) location.hash = route;
+        tappedTownRoute = route;
         return;
       }
       const p = this.point(e.clientX, e.clientY);
