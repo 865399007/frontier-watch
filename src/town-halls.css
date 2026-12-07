@@ -206,3 +206,66 @@
 @media(max-height:460px),(max-width:760px) {
   #mission-home #tech-page:not([hidden]) {width:min(64%,720px)}
 }
+
+/* Painted timber, mineral pigments and ink on pale celadon paper. */
+#mission-home #shop-page:not([hidden]),
+#mission-home:has(#shop-page:not([hidden])) .armory-overlay {
+  --treasury-ink: #344f47;
+  --treasury-edge: #75897b;
+  color: var(--treasury-ink);
+  border: 2px solid var(--treasury-edge);
+  border-radius: 11px 8px 10px 7px / 8px 10px 7px 11px;
+  background: #dce5d8 url('./art/treasury/fiber.webp') repeat;
+  box-shadow: inset 0 0 0 2px #edf1e1, inset 0 0 22px #8b9d8240, 1px 5px 12px #33483d38;
+}
+#mission-home #shop-page h1 {
+  color: #fff1cf;
+  background: linear-gradient(105deg,#8c4d40ee,#a2624eee 63%,#894d40ef), url('./art/treasury/fiber.webp');
+  border: 1px solid #694d3e;
+  border-radius: 9px 5px 8px 4px;
+  box-shadow: inset 0 0 0 2px #cfac7c, 1px 2px 0 #746a51;
+}
+#mission-home #shop-page .armory-draw {
+  background: url('./art/treasury/mountains.webp') center bottom / 100% 100% no-repeat,
+              url('./art/treasury/fiber.webp') repeat;
+  border: 1px solid #869888;
+  border-radius: 6px 9px 5px 8px;
+  box-shadow: inset 0 0 0 2px #f2f0db70;
+}
+#mission-home #shop-page .armory-shelf .armory-tile {
+  background: linear-gradient(155deg,#f4f3e48a,#e9eedf50), url('./art/treasury/fiber.webp');
+  border: 1px solid #92a28f;
+  border-radius: 7px 5px 8px 5px / 5px 7px 4px 8px;
+  box-shadow: inset 2px 0 #f5f1db99, 0 1px 1px #53615350;
+}
+#mission-home #shop-page .armory-shelf .armory-tile-art {
+  background: radial-gradient(ellipse at 50% 62%,#94aa9566,transparent 66%);
+}
+#mission-home #shop-page :is(.armory-tile h2,.armory-draw-sign) {
+  color: #344d43;
+  font-family: "Town Sign Song",SimSun,serif;
+}
+#mission-home #shop-page :is(.armory-wallet .armory-amount,.armory-grade,.armory-count) {
+  background: #e7ecde;
+  color: #374d40;
+  border: 1px solid #92a18e;
+  border-radius: 4px 2px 4px 3px;
+  box-shadow: none;
+}
+#mission-home #shop-page :is(.treasure-draw-actions,.armory-tile-actions) .armory-button:enabled,
+#mission-home #shop-page .market-refresh:enabled,
+#mission-home:has(#shop-page:not([hidden])) .armory-overlay .armory-button:enabled {
+  background: linear-gradient(110deg,#566f5ff5,#465f51ed),url('./art/treasury/fiber.webp');
+  color: #fff5db;
+  border: 1px solid #495f50;
+  border-radius: 5px 3px 5px 3px;
+  box-shadow: inset 0 0 0 1px #adc0a260, 0 1px #455548;
+}
+#mission-home #shop-page :is(.treasure-draw-actions,.armory-tile-actions) .armory-button:disabled,
+#mission-home #shop-page .market-refresh:disabled {
+  color: #656d61;
+  background: #d4ddce;
+  border: 1px solid #99a492;
+  border-radius: 5px 3px 5px 3px;
+  box-shadow: none;
+}
