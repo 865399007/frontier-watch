@@ -288,8 +288,19 @@
   width:min(84%,920px);height:min(81%,735px);
   padding:clamp(8px,1.7dvh,16px);
   background:#d9c4a4 url('./art/treasury/honey-wood.webp');
-  border:3px ridge #c7a372;border-radius:9px;
-  box-shadow:inset 0 0 0 3px #f3deae,inset 0 0 0 5px #ad8b60,0 5px 0 #846648,0 8px 16px #49392942;
+  --frame-corner:clamp(25px,5.8dvh,48px);
+  border:3px solid transparent;border-radius:5px;
+  box-shadow:0 6px 14px #49392955;
+}
+#mission-home #shop-page::after {
+  content:"";position:absolute;pointer-events:none;
+  inset:calc(var(--frame-corner) * -.32);
+  border:var(--frame-corner) solid transparent;
+  border-image:url('./art/treasury/pavilion-frame.webp') 60 / 1 stretch;
+}
+#mission-home #shop-page > h1,
+#mission-home #shop-page::before {
+  z-index:1;
 }
 #mission-home #shop-page::before {
   content:"";pointer-events:none;position:absolute;right:-1%;top:-7%;
