@@ -505,3 +505,45 @@
   --corner:url('./art/treasury/pavilion-corner.webp');
   background:var(--corner) left top / 1.5cqw auto no-repeat;
 }
+
+/* The nameplates and portraits are part of the illustrated tavern facade. */
+#mission-home #hero-page:not([hidden]) {
+  width:min(98%,129.9dvh);height:auto;aspect-ratio:1429/1100;
+  padding:0;border:0;border-radius:0;box-shadow:none;
+  background:transparent url('./art/tavern/hall.webp') center / 100% 100% no-repeat;
+  container-type:inline-size;
+}
+#mission-home #hero-page :is(h1,h2) {
+  position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);
+}
+#mission-home #hero-page .page-content {
+  position:absolute;inset:21.3% 9.3% 16.9% 17.45%;width:auto;overflow:visible;padding:0;
+  gap:3%;grid-template-columns:repeat(3,minmax(0,1fr));
+}
+#mission-home #hero-page .page-content article {
+  position:relative;display:block;margin:0;padding:0;background:transparent;
+  border:0;border-radius:1cqw;box-shadow:none;color:#483723;
+}
+#mission-home #hero-page article:is(:hover,:focus-within) {
+  box-shadow:inset 0 0 .45cqw .13cqw #fff0ae,0 0 .7cqw .2cqw #ffc45d;
+}
+#mission-home #hero-page article ul {
+  position:absolute;inset:45% 4% 14.5% 10%;padding:0;margin:0;
+  display:flex;flex-direction:column;gap:.8cqw;list-style:none;text-align:left;
+  font:500 clamp(10px,1.56cqw,26px)/1.32 "Microsoft YaHei",sans-serif;
+  overflow:auto;scrollbar-width:thin;
+}
+#mission-home #hero-page li {display:grid;grid-template-columns:1.55em minmax(0,1fr)}
+#mission-home #hero-page li span {color:#885729;font-weight:bold}
+#mission-home #hero-page article button:is(:enabled,:disabled) {
+  position:absolute;inset:auto 18% 4.5%;width:64%;height:8.7%;min-height:0;
+  margin:0;padding:0;border:.32cqw double #c49c50;border-radius:.75cqw;
+  background:linear-gradient(130deg,#586e60,#394e48);color:#fff0c8;
+  box-shadow:inset 0 0 0 1px #90744b,0 2px 3px #66492780;
+  font:700 clamp(12px,2.1cqw,34px)/1 "Town Sign Song",SimSun,serif;
+}
+#mission-home #hero-page article button:disabled::after {content:" ✔";color:#f3d695}
+@media (max-height:500px) and (min-aspect-ratio:3/2) {
+  #mission-home #hero-page:not([hidden]) {width:min(96%,178dvh);height:98dvh;aspect-ratio:auto}
+  #mission-home #hero-page article ul {gap:1px;line-height:1.18}
+}

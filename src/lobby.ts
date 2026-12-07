@@ -61,23 +61,6 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
       medals.append(b);
     }
   }
-  function card(title: string, description: string, image?: string) {
-    const row = document.createElement("article");
-    if (image) {
-      const img = new Image();
-      img.alt = "";
-      img.src = image;
-      row.append(img);
-    }
-    const details = document.createElement("div");
-    const heading = document.createElement("h2");
-    heading.textContent = title;
-    const note = document.createElement("p");
-    note.textContent = description;
-    details.append(heading, note);
-    row.append(details);
-    return row;
-  }
   const tech = home.querySelector<HTMLElement>("#tech-page .page-content")!;
   const shop = home.querySelector<HTMLElement>("#shop-page .page-content")!;
   const research=document.createElement("div");
@@ -90,8 +73,24 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
     const current = selectedHero();
     roster.replaceChildren(...heroIds.map(id => {
       const hero = heroes[id];
-      const entry = card(hero.name, hero.role + " · 生命 " + hero.hp + "\n" +
-        hero.skills.map((name,i) => name + " · " + hero.tips[i]).join("\n"), icons[id]);
+      const entry = document.createElement("article");
+      const heading = document.createElement("h2");
+      heading.textContent = hero.name;
+      entry.append(heading);
+      const notes = document.createElement("ul");
+      const descriptions = [hero.role, "生命 " + hero.hp,
+        ...hero.skills.map((skill, i) => skill + " · " + hero.tips[i])];
+      const marks = id === "hero" ? ["⚔", "♥", "⛨", "✚"]
+        : id === "frost" ? ["➶", "♥", "❄", "❖"] : ["⚒", "♥", "✹", "▦"];
+      descriptions.forEach((text, i) => {
+        const item = document.createElement("li");
+        const mark = document.createElement("span");
+        mark.setAttribute("aria-hidden", "true");
+        mark.textContent = marks[i];
+        item.append(mark, text);
+        notes.append(item);
+      });
+      entry.append(notes);
       const choose = document.createElement("button");
       choose.textContent = current === id ? "已出战" : "选择出战";
       choose.disabled = current === id;
@@ -109,7 +108,7 @@ export function setupLobby(platform: PlatformAdapter, icons: Record<string, stri
         }
         showRoster();
       };
-      entry.lastElementChild!.append(choose);
+      entry.append(choose);
       return entry;
     }));
   }
