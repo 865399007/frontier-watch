@@ -1,4 +1,4 @@
-import { migrateProduction, productionCount, productionInterval } from "../src/town-resources";
+import { productionCount, productionInterval } from "../src/town-resources";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { TownCalendar, seasonDuration } from "../src/town-seasons";
@@ -626,15 +626,10 @@ test("城内居民能从真实城门过桥和上下山，寻路不穿水面或�
   assert.equal(residentSurface(mountainRiverX(westGateZ),westGateZ+2),undefined);
 });
 
-test("主城资源按固定时间累计，保留旧库存和自动模式下的剩余时间",()=>{
-  const now=1_800_000_000_000;
-  const previous={mode:"auto",epoch:now-3*240_000-1000,firstPeriod:1,banked:2};
-  const migrated=migrateProduction(previous,now);
-  assert.equal(productionCount(migrated,now),4);
-  assert.equal(productionCount(migrated,now+productionInterval-1001),4);
-  assert.equal(productionCount(migrated,now+productionInterval-1000),5);
-  const manual=migrateProduction({...previous,mode:"winter"},now);
-  assert.equal(productionCount(manual,now),2);
-  assert.equal(productionCount(JSON.parse(JSON.stringify(manual)),now+8*productionInterval),10);
-  assert.equal(productionCount(migrateProduction(null,now),now),0);
+test("主城资源从零开始，每满一个固定周期产出一次",()=>{
+  const start=1_800_000_000_000;
+  assert.equal(productionCount(start,start),0);
+  assert.equal(productionCount(start,start+productionInterval-1),0);
+  assert.equal(productionCount(start,start+productionInterval),1);
+  assert.equal(productionCount(start,start+8*productionInterval),8);
 });
