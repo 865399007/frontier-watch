@@ -359,11 +359,10 @@
 
 #town-resources {
   position:absolute;top:var(--top);left:var(--left);display:flex;align-items:center;
-  padding:.42em .2em;border:1px solid #9fae9c;border-radius:8px;
-  color:#344944;background:#e4e9dcf2;box-shadow:0 2px 5px #35473c30;
+  padding:.42em .2em;
+  color:#344944;
   font:600 clamp(11px,1.5vw,16px)/1.2 "Microsoft YaHei",sans-serif;
 }
 #town-resources span {display:inline-flex;align-items:center;gap:.3em;padding:0 .5em;white-space:nowrap}
 #town-resources img {width:clamp(20px,2.1vw,26px);height:auto;flex:none}
-#town-resources span + span {border-left:1px solid #b6c0b0}
 #town-resources b {font-variant-numeric:tabular-nums}
