@@ -60,7 +60,19 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
   status.hidden=true;
   tech.replaceChildren(nav,research,equip);
   const marketBody=element("div",undefined,"armory-market"),marketNav=element("div",undefined,"armory-head");
-  shop.before(marketNav);
+  const categories=[
+    {name:"全部",art:"chest"}, {name:"材料",art:"splash"}, {name:"图鉴",art:"forge"},
+    {name:"道具",art:"slow"}, {name:"寻宝",art:"ticket"},
+  ] as const;
+  let category=0;
+  const rail=imageTabs(categories,category,i=>{
+    category=i;
+    renderMarket(readArmory());
+    rail.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({preventScroll:true});
+  });
+  rail.setAttribute("aria-label","珍宝阁分类");
+  marketNav.className="market-footer";
+  shop.after(marketNav);
   shop.replaceChildren(marketBody);
   const overlay=element("dialog",undefined,"armory-overlay"), panel=element("div",undefined,"armory-overlay-content");
   panel.id="armory-detail-content";
@@ -140,7 +152,7 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
     }
     const grid=element("div",undefined,"armory-shelf");
     {
-      for(const id of selection(gemIds,4)){
+      for(const id of category===0 || category===1?selection(gemIds,4):[]){
         const key=gemKey(id,1),g=gems[id],row=element("article",undefined,"armory-tile "+id);
         row.dataset.gem=id;
         const visual=tileArt("查看 "+label(key),id,()=>gemDetails(key),1);
@@ -152,7 +164,7 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
       }
     }
     {
-      for(const id of selection(supplyIds,3)){
+      for(const id of category===0 || category===3?selection(supplyIds,3):[]){
         const s=supplies[id], row=element("article",undefined,"armory-tile "+id);
         row.dataset.supply=id;
         const actions=element("div",undefined,"armory-tile-actions");
@@ -162,7 +174,7 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
         grid.append(row);
       }
     }
-    for(const id of selection(families,2)){
+    for(const id of category===0 || category===2?selection(families,2):[]){
       const t=towers[id],owned=a.diagrams.includes(id);
       const row=element("article",undefined,"armory-tile");
       const art=element("button",undefined,"armory-tile-art");
@@ -271,19 +283,23 @@ export function setupArmory(shop:HTMLElement,tech:HTMLElement,research:HTMLEleme
     return wrap;
   }
   let renderedDay="";
-  function render(){
-    const a=readArmory();
+  function renderMarket(a:Armory){
     const wallet=element("div",undefined,"armory-wallet");
     wallet.append(tinyAmount("jade",String(a.jade),"墨石"),tinyAmount("ticket",String(a.tickets),"寻宝签"));
     const day=marketDay(),used=a.marketDay===day?a.refreshes:0;
     renderedDay=day;
-    marketNav.replaceChildren(wallet);
     const price=refreshPrices[used];
     const caption=price===undefined?"今日刷新已用完":price===0?"免费刷新":"刷新 · "+price+" 墨石";
     const refresh=iconButton(caption,"jade",()=>act(x=>refreshMarket(x,day,used),()=>"货架已刷新"),{
       text:caption+"（"+used+"/5）",disabled:price===undefined||a.jade<price,className:"market-refresh"
     });
-    marketBody.replaceChildren(drawPanel(a),marketShelf(a,day,used),refresh);
+    Array.from(rail.children).forEach((b,i)=>b.setAttribute("aria-pressed",String(i===category)));
+    marketBody.replaceChildren(rail,category===4?drawPanel(a):marketShelf(a,day,used));
+    marketNav.replaceChildren(refresh,wallet);
+  }
+  function render(){
+    const a=readArmory();
+    renderMarket(a);
     nav.replaceChildren(imageTabs(stationTabs,station,i=>{station=i;status.hidden=true;render();}));
     research.hidden=station!==1;
     equip.hidden=station!==0;
