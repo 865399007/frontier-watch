@@ -1,3 +1,6 @@
+import shopFrame from "./art/treasury/pavilion-storefront.webp";
+import workshopFrame from "./art/armory/workshop.webp";
+import tavernFrame from "./art/tavern/hall.webp";
 import { bestStars, recordKey, type Difficulty } from "./difficulty";
 import { syncGameAddress } from "./landscape";
 import { changeArmory, claimStarChest, readArmory, starChests } from "./armory";
@@ -12,6 +15,16 @@ import { PlatformAdapter } from "./platform";
 export function setupLobby(platform: PlatformAdapter, icons: Record<string, string>) {
   const home = document.querySelector<HTMLElement>("#mission-home")!;
   const panel = home.querySelector<HTMLDialogElement>("dialog")!;
+
+  // Hidden halls share the startup image decode pass with the rest of the map.
+  for (const [id, src] of Object.entries({shop:shopFrame, tech:workshopFrame, hero:tavernFrame})) {
+    const frame = new Image();
+    frame.className = "hall-frame";
+    frame.alt = "";
+    frame.draggable = false;
+    frame.src = src;
+    home.querySelector("#" + id + "-page")!.prepend(frame);
+  }
 
 
   const medals = home.querySelector("#home-medals")!;

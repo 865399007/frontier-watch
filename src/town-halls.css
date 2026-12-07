@@ -312,7 +312,7 @@
 }
 #mission-home #shop-page:not([hidden]) {
   padding:0;border:0;border-radius:0;box-shadow:none;
-  background:transparent url('./art/treasury/pavilion-storefront.webp') center / 100% 100% no-repeat;
+  background:transparent;
   container-type:inline-size;
 }
 #mission-home #shop-page > h1 {
@@ -407,7 +407,7 @@
 /* The forge roof, sign and stone footing are painted into the workshop skin. */
 #mission-home #tech-page:not([hidden]) {
   padding:0;border:0;border-radius:0;box-shadow:none;
-  background:transparent url('./art/armory/workshop.webp') center / 100% 100% no-repeat;
+  background:transparent;
 }
 #mission-home #tech-page > h1 {
   position:absolute;width:1px;height:1px;padding:0;margin:0;
@@ -509,7 +509,7 @@
 /* The nameplates and portraits are part of the illustrated tavern facade. */
 #mission-home #hero-page:not([hidden]) {
   padding:0;border:0;border-radius:0;box-shadow:none;
-  background:transparent url('./art/tavern/hall.webp') center / 100% 100% no-repeat;
+  background:transparent;
   container-type:inline-size;
 }
 #mission-home #hero-page :is(h1,h2) {
@@ -544,4 +544,9 @@
 #mission-home #hero-page article button:disabled::after {content:" ✔";color:#f3d695}
 @media (max-height:500px) and (min-aspect-ratio:3/2) {
   #mission-home #hero-page article ul {gap:1px;line-height:1.18}
+}
+
+#mission-home .lobby-page > img.hall-frame {
+  position:absolute;inset:0;z-index:-1;width:100%;height:100%;
+  pointer-events:none;user-select:none;
 }
