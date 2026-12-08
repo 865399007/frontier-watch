@@ -950,6 +950,16 @@ export class View {
       mesh.scale.y=start.distanceTo(end);
       mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),end.sub(start).normalize());
     });
+    this.crossbows.forEach((rig,i)=>{
+      const tower=g.slots[i];
+      if(!rig || !tower)return;
+      const targets=g.targets(tower,nodes[i]);
+      if(!targets.length)return;
+      for(let barrel=0;barrel<(tower.branch===0?2:1);barrel++){
+        const enemy=targets[barrel]??targets[0];
+        rig.aim(barrel,new T.Vector3(enemy.p.x,enemy.type==="bat"?1.5:.68*unitScale,enemy.p.z));
+      }
+    });
     for (const {shot,target,time} of this.crossbowCues) {
       const rig = this.crossbows[shot.slot];
       if (!rig || g.slots[shot.slot]!==shot.tower) continue;

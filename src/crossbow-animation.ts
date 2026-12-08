@@ -15,6 +15,8 @@ export class CrossbowAnimation {
   private mixer:T.AnimationMixer;
   private action:T.AnimationAction;
   private sockets:T.Object3D[];
+  private pivots:T.Group[]=[];
+  private restYaw:number;
   private projectile:T.Group;
   private loadedArrows:T.Object3D[]=[];
   private start=-Infinity;
@@ -40,13 +42,43 @@ export class CrossbowAnimation {
     const stringPair=model.getObjectByName("String_02")!;
     const across=stringPair.position.clone().sub(left.position);
     const forward=new T.Vector3(-across.z,0,across.x).normalize();
+    this.restYaw=Math.atan2(forward.x,forward.z);
     arrow.quaternion.premultiply(new T.Quaternion().setFromUnitVectors(forward,shaftAxis));
     const center=new T.Box3().setFromObject(arrow,true).getCenter(new T.Vector3());
     arrow.position.sub(center);
     this.projectile.add(arrow);
+    const scene=left.parent!;
+    this.sockets.forEach((socket,index)=>{
+      const pivot=new T.Group();
+      const midpoint=socket.position.clone().lerp(scene.getObjectByName(index===0?"String_02":"String_04")!.position,.5);
+      pivot.position.copy(midpoint);
+      scene.add(pivot);
+      // Keep the baked tracks in their original coordinate system under the swivel.
+      const offset=new T.Group();
+      offset.position.copy(midpoint).negate();
+      pivot.add(offset);
+      const names=["BowAssembly"+index, ...[1,2].flatMap(n=>{
+        const suffix=String(n+index*2).padStart(2,"0");
+        return ["String_"+suffix,"Arrow_"+suffix];
+      })];
+      for(const name of names){
+        const part=scene.getObjectByName(name);
+        if(part)offset.add(part);
+      }
+      this.pivots.push(pivot);
+    });
   }
 
-  fire(barrel:number, _target:T.Vector3, time:number, interval:number, duration:number):BoltFlight[] {
+  aim(barrel:number,target:T.Vector3){
+    const pivot=this.pivots[barrel];
+    const direction=pivot.parent!.worldToLocal(target.clone()).sub(pivot.position);
+    pivot.rotation.set(-Math.atan2(direction.y,Math.hypot(direction.x,direction.z)),
+      Math.atan2(direction.x,direction.z),0,"YXZ");
+    pivot.rotateY(-this.restYaw);
+  }
+
+  fire(barrel:number, target:T.Vector3, time:number, interval:number, duration:number):BoltFlight[] {
+    this.aim(barrel,target);
     if(time!==this.start){
       this.start=time;
       this.duration=Math.min(interval,this.action.getClip().duration);
