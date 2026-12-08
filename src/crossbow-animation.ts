@@ -48,14 +48,17 @@ export class CrossbowAnimation {
     arrow.position.sub(center);
     this.projectile.add(arrow);
     const scene=left.parent!;
-    this.sockets.forEach((socket,index)=>{
+    // The topmost gears mark the turntable centers, ordered left to right on IV-A.
+    const bearings=scene.children.filter(part=>part.name.startsWith("Gear_"))
+      .sort((a,b)=>b.position.y-a.position.y).slice(0,this.sockets.length)
+      .sort((a,b)=>a.position.x-b.position.x);
+    this.sockets.forEach((_,index)=>{
       const pivot=new T.Group();
-      const midpoint=socket.position.clone().lerp(scene.getObjectByName(index===0?"String_02":"String_04")!.position,.5);
-      pivot.position.copy(midpoint);
+      pivot.position.copy(bearings[index].position);
       scene.add(pivot);
       // Keep the baked tracks in their original coordinate system under the swivel.
       const offset=new T.Group();
-      offset.position.copy(midpoint).negate();
+      offset.position.copy(pivot.position).negate();
       pivot.add(offset);
       const names=["BowAssembly"+index, ...[1,2].flatMap(n=>{
         const suffix=String(n+index*2).padStart(2,"0");
@@ -72,9 +75,8 @@ export class CrossbowAnimation {
   aim(barrel:number,target:T.Vector3){
     const pivot=this.pivots[barrel];
     const direction=pivot.parent!.worldToLocal(target.clone()).sub(pivot.position);
-    pivot.rotation.set(-Math.atan2(direction.y,Math.hypot(direction.x,direction.z)),
-      Math.atan2(direction.x,direction.z),0,"YXZ");
-    pivot.rotateY(-this.restYaw);
+    if(direction.x!==0 || direction.z!==0)
+      pivot.rotation.y=Math.atan2(direction.x,direction.z)-this.restYaw;
   }
 
   fire(barrel:number, target:T.Vector3, time:number, interval:number, duration:number):BoltFlight[] {
