@@ -79,7 +79,7 @@ export function loadTowerTier(type:TowerId, level:number, branch?:Branch){
     loadModel(id),
     type==="barracks" ? Promise.all([1,2,3].map(n=>loadModel("puppets/"+tier+"-"+n))) : [],
   ]).then(([scene,puppets])=>{
-    const structure=type==="mage" ? scene.getObjectByName("tower")! : scene;
+    const structure=type==="mage" ? scene.getObjectByName("tower")! : type==="arrow" ? scene.getObjectByName("TowerBody")! : scene;
     const model=normalized(scene,2.15+.12*Math.min(level-1,3),structure);
     model.animations=scene.animations;
     footprints.set(id,baseFootprint(model,structure));
