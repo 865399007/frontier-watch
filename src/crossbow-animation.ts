@@ -19,6 +19,9 @@ export class CrossbowAnimation {
   private restYaw:number;
   private projectile:T.Group;
   private loadedArrows:T.Object3D[]=[];
+  private releasePhase(barrel:number){
+    return (this.sockets.length===2 && barrel===0 ? 4 : 6)/48;
+  }
   private start=-Infinity;
   private duration=1;
 
@@ -90,7 +93,7 @@ export class CrossbowAnimation {
     const pair=socket.parent!.getObjectByName(barrel===1 && this.sockets.length>1 ? "String_04" : "String_02")!;
     const origin=socket.getWorldPosition(new T.Vector3()).lerp(pair.getWorldPosition(new T.Vector3()),.5);
     return [{bolt:this.projectile,origin,scale:socket.parent!.getWorldScale(new T.Vector3()),
-      start:time,end:time+duration}];
+      start:time+this.duration*this.releasePhase(barrel),end:time+duration}];
   }
 
   update(time:number) {
@@ -98,7 +101,10 @@ export class CrossbowAnimation {
     const phase=Math.min(1,(time-this.start)/this.duration);
     this.action.time=phase*this.action.getClip().duration;
     this.mixer.update(0);
-    for(const arrow of this.loadedArrows)arrow.visible=phase>=.9;
+    for(const arrow of this.loadedArrows){
+      const barrel=Number(arrow.name.slice(-2))>2 ? 1 : 0;
+      arrow.visible=phase<this.releasePhase(barrel) || phase>=.9;
+    }
     if(phase===1)this.start=-Infinity;
   }
 }
