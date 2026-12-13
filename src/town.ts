@@ -1447,7 +1447,7 @@ export function makeTown() {
     {route:"hero", group:tavern, height:4.8},
     {route:"shop", group:jewels, height:5.1},
     {route:"tech", group:arsenal, height:6.05},
-  ].filter(({route})=>!document.querySelector<HTMLElement>('[data-town-route="'+route+'"]')!.hidden).map(({route,group,height})=>{
+  ].map(({route,group,height})=>{
     extractWindProps(group);
     const model=seasonBatch(batch(group),"roof",weights);
     model.children[0].name=route;
@@ -1800,7 +1800,7 @@ export function makeTown() {
   portal.scale.setScalar(1.25);
   portal.renderOrder = 20;
   portal.rotation.x = -Math.PI / 2;
-  if(!document.getElementById("town-portal")!.hidden)scene.add(portal);
+  scene.add(portal);
   const mist=document.createElement("canvas");mist.width=mist.height=96;
   const ink=mist.getContext("2d")!;
   const wash=ink.createRadialGradient(48,48,0,48,48,48);
