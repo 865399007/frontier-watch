@@ -366,3 +366,5 @@
 #town-resources span {display:inline-flex;align-items:center;gap:.3em;padding:0 .5em;white-space:nowrap}
 #town-resources img {width:clamp(20px,2.1vw,26px);height:auto;flex:none}
 #town-resources b {font-variant-numeric:tabular-nums}
+
+#town-page [hidden] {display:none !important}
